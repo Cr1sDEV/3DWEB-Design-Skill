@@ -38,7 +38,7 @@ FOCUSES = {
     "perf": ("integracion", "Rendimiento"),
     "audit": ("experiencia", "Prueba de entrega"),
 }
-CASES = ("cassian", "seasats", "aurora", "samara", "silencio", "otros")
+CASES = ("cassian", "seasats", "aurora", "samara", "silencio", "abdulsamad", "otros")
 LIMIT = 32 * 1024 * 1024
 
 

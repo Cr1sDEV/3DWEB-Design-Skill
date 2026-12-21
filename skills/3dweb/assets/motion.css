@@ -135,14 +135,81 @@
   border-radius: 999px;
   transition: padding 220ms var(--fx-ease, ease), background-color 220ms ease, color 220ms ease;
 }
+[data-lead-drawer] {
+  pointer-events: none;
+}
+[data-lead-drawer][data-open="true"] {
+  pointer-events: auto;
+}
+[data-lead-edge], [data-lead-panel] {
+  transform: translateX(100%);
+  transition-timing-function: cubic-bezier(.76, 0, .24, 1);
+  transition-property: transform;
+}
+[data-lead-panel] {
+  transition-duration: 480ms;
+  transition-delay: 0ms;
+}
+[data-lead-edge] {
+  transition-duration: 520ms;
+  transition-delay: 80ms;
+}
+[data-lead-drawer][data-open="true"] [data-lead-edge],
+[data-lead-drawer][data-open="true"] [data-lead-panel] {
+  transform: translateX(0);
+}
+[data-lead-drawer][data-open="true"] [data-lead-edge] {
+  transition-duration: 680ms;
+  transition-delay: 0ms;
+}
+[data-lead-drawer][data-open="true"] [data-lead-panel] {
+  transition-duration: 760ms;
+  transition-delay: var(--lead-delay, 140ms);
+}
+[data-roll-btn] {
+  --fx-active: 0;
+}
+[data-roll-btn]:is(:focus-visible, :active, [aria-current="true"], [aria-current="step"], [aria-pressed="true"]) {
+  --fx-active: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-roll-btn]:not(:disabled, [aria-disabled="true"]):hover { --fx-active: 1; }
+}
+[data-roll-text] {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+[data-roll-text] > span,
+[data-roll-text]::after {
+  display: inline-block;
+  transition: transform 420ms cubic-bezier(.19, 1, .22, 1);
+}
+[data-roll-text]::after {
+  content: attr(data-roll-text);
+  position: absolute;
+  inset: 0;
+  transform: translateY(105%);
+}
+[data-roll-btn] [data-roll-text] > span {
+  transform: translateY(calc(var(--fx-active) * -105%));
+}
+[data-roll-btn] [data-roll-text]::after {
+  transform: translateY(calc((1 - var(--fx-active)) * 105%));
+}
 @media (prefers-reduced-motion: reduce) {
   [data-fx], [data-fx]::before, [data-fx]::after,
   [data-fx="arrow"] > [aria-hidden="true"],
-  [data-stamp], [data-drawer], [data-pill-expand] { transition: none; }
+  [data-stamp], [data-drawer], [data-pill-expand],
+  [data-lead-edge], [data-lead-panel],
+  [data-roll-text] > span, [data-roll-text]::after { transition: none; }
   [data-step-panel], [data-reveal-item], [data-marquee],
   [data-milestone="scanning"] [data-scan]::after,
   [data-scan="active"]::after { animation: none; }
   [data-reveal-item] { transform: none; }
+  [data-roll-text] > span { transform: none; }
+  [data-roll-text]::after { display: none; }
   [data-fx]:not(:disabled, [aria-disabled="true"]):active,
   [data-fx="arrow"] > [aria-hidden="true"] { transform: none; }
 }

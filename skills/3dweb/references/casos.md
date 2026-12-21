@@ -32,6 +32,12 @@ Elige por tarea; las medidas son de la referencia, no reglas fijas.
 
 **Adaptación.** Usa [stage-choreo.mjs](../assets/stage-choreo.mjs) + [motion.css](../assets/motion.css) (`revealChars`, `milestoneTrack`, `steppedDrawer`, `sheetObserver`) sobre scroll nativo o [step-scene.mjs](../assets/step-scene.mjs) sin secuestrar rueda ni ocultar cursor. Ofrece entrada directa sin compuerta bloqueante, pausa/silencio explícito para audio y respuesta inmediata en `prefers-reduced-motion`.
 
+## Abdulsamad · estudio claro y secuencias scrub
+
+[Abdul Samad](https://www.abdulsamad.co.uk/). Estudio claro (`#F5F6F7` papel, `#121212` tinta, único acento `#EEFD53`) con metáforas 3D ligadas al texto (globo hexagonal extruido en portada, hélice ADN interactiva por teclado en «Acerca»). Alterna bloques rápidos de 2 columnas con paralaje opuesto y escenarios `sticky` de pantalla completa que barren secuencias WebP (65–126 cuadros) en `<canvas>` con HUD vectorial/DOM encima, más cajón de navegación en dos tiempos (borde de acento adelantado `140 ms`) y píldoras CTA con texto rodante.
+
+**Adaptación.** Usa [stage-choreo.mjs](../assets/stage-choreo.mjs) (`frameScrub`, `columnParallax`, `revealChars`) y [motion.css](../assets/motion.css) (`[data-lead-drawer]`, `[data-roll-btn]`) sobre scroll nativo (`scroll-scene.mjs`) o pasos (`step-scene.mjs`). Conserva el cursor nativo (sin `cursor: none`) y el scroll nativo; cambia a secuencia compacta/vertical en móvil (`mobileQuery`), gestiona `Escape`/foco en el cajón y muestra cuadro estático sin anclar en `prefers-reduced-motion`.
+
 ## Otros usos
 
 - [AirPods Pro](https://www.apple.com/airpods-pro/): acerca detalle constructivo explicando el efecto en uso.

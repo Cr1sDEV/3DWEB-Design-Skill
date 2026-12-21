@@ -461,6 +461,139 @@ console.log('stage-choreo assertions passed');
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn("stage-choreo assertions passed", result.stdout)
 
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_stage_choreo_frame_scrub_and_column_parallax(self):
+        mod_url = (REPO / "skills/3dweb/assets/stage-choreo.mjs").as_uri()
+        script = f"""
+import assert from 'node:assert/strict';
+import {{ frameIndex, coverRect, frameScrub, columnParallax }} from {json.dumps(mod_url)};
+
+// frameIndex clamps safely and maps 0..1 across frames
+assert.equal(frameIndex(0, 11), 0);
+assert.equal(frameIndex(0.5, 11), 5);
+assert.equal(frameIndex(1, 11), 10);
+assert.equal(frameIndex(-0.5, 11), 0);
+assert.equal(frameIndex(2, 11), 10);
+assert.equal(frameIndex(0.5, 1), 0);
+
+// coverRect preserves aspect ratio for cover and contain
+const cov = coverRect(1600, 900, 400, 400, 'cover');
+assert.ok(Math.abs(cov.dh - 400) < 1e-6 && cov.dw > 400 && cov.dx < 0);
+const con = coverRect(1600, 900, 400, 400, 'contain');
+assert.ok(Math.abs(con.dw - 400) < 1e-6 && con.dh < 400 && con.dy > 0);
+const port = coverRect(900, 1600, 800, 400, 'cover');
+assert.ok(Math.abs(port.dw - 800) < 1e-6 && port.dh > 400 && port.dy < 0);
+
+// frameScrub with mock canvas and deferred loader
+const draws = [];
+const ctx = {{ clearRect() {{}}, drawImage: (img, dx, dy, dw, dh) => draws.push({{ id: img.id, dx, dy, dw, dh }}) }};
+const canvas = {{ width: 400, height: 400, getContext: () => ctx }};
+const pending = new Map();
+const loadImage = (url) => new Promise((resolve, reject) => {{ pending.set(url, {{ resolve, reject }}); }});
+const mediaListeners = [];
+const media = {{
+  matches: false,
+  addEventListener: (_, fn) => mediaListeners.push(fn),
+  removeEventListener: (_, fn) => {{
+    const idx = mediaListeners.indexOf(fn);
+    if (idx >= 0) mediaListeners.splice(idx, 1);
+  }},
+}};
+const motion = {{ matches: false }};
+
+const scrub = frameScrub(canvas, {{
+  count: 11,
+  src: (i) => `desk-${{i}}.webp`,
+  mobileSrc: (i) => `mob-${{i}}.webp`,
+  preload: 0,
+  staticFrame: 0,
+  media,
+  motion,
+  loadImage,
+}});
+
+// Load frame 0
+scrub.render(0);
+assert.ok(pending.has('desk-0.webp'));
+pending.get('desk-0.webp').resolve({{ id: 'desk-0', naturalWidth: 1600, naturalHeight: 900 }});
+await Promise.resolve();
+await Promise.resolve();
+assert.equal(scrub.state().drawn, 0);
+assert.equal(draws.at(-1).id, 'desk-0');
+
+// Jump to 0.5 (frame 5) while pending -> draws nearest loaded (frame 0), no blank flash
+const beforeCount = draws.length;
+scrub.render(0.5);
+assert.equal(scrub.state().index, 5);
+assert.equal(scrub.state().drawn, 0);
+assert.equal(draws.length, beforeCount + 1);
+assert.equal(draws.at(-1).id, 'desk-0');
+
+// Resolve frame 5 -> automatically redraws frame 5
+pending.get('desk-5.webp').resolve({{ id: 'desk-5', naturalWidth: 1600, naturalHeight: 900 }});
+await Promise.resolve();
+await Promise.resolve();
+assert.equal(scrub.state().drawn, 5);
+assert.equal(draws.at(-1).id, 'desk-5');
+
+// Switch media to mobile variant
+media.matches = true;
+scrub.render(0.5);
+assert.equal(scrub.state().mobile, true);
+assert.ok(pending.has('mob-5.webp'));
+pending.get('mob-5.webp').resolve({{ id: 'mob-5', naturalWidth: 900, naturalHeight: 1200 }});
+await Promise.resolve();
+await Promise.resolve();
+assert.equal(draws.at(-1).id, 'mob-5');
+
+// Reduced motion snaps to staticFrame (0)
+motion.matches = true;
+scrub.render(0.9);
+assert.equal(scrub.state().index, 0);
+
+// Queue one more pending mobile load, destroy, then resolve -> must NOT draw after destroy
+motion.matches = false;
+scrub.render(0.8);
+assert.ok(pending.has('mob-8.webp'));
+const countBeforeDestroy = draws.length;
+scrub.destroy();
+pending.get('mob-8.webp').resolve({{ id: 'mob-8', naturalWidth: 900, naturalHeight: 1200 }});
+await Promise.resolve();
+await Promise.resolve();
+assert.equal(draws.length, countBeforeDestroy);
+assert.equal(mediaListeners.length, 0);
+
+// columnParallax desktop, mobile cutoff & reduced motion
+let w = 1440;
+const colMotion = {{ matches: false }};
+const left = {{ style: {{ transform: '' }}, dataset: {{ parallaxSpeed: '-0.35' }} }};
+const right = {{ style: {{ transform: '' }}, dataset: {{ parallaxSpeed: '-1' }} }};
+const px = columnParallax([left, right], {{ maxShift: 48, minWidth: 769, width: () => w, motion: colMotion }});
+
+assert.deepEqual(px.update(1), [-16.8, -48]);
+assert.equal(left.style.transform, 'translate3d(0, -16.8px, 0)');
+assert.equal(right.style.transform, 'translate3d(0, -48px, 0)');
+
+w = 390;
+assert.deepEqual(px.update(1), [0, 0]);
+assert.equal(left.style.transform, '');
+assert.equal(right.style.transform, '');
+
+w = 1440;
+colMotion.matches = true;
+assert.deepEqual(px.update(1), [0, 0]);
+assert.equal(left.style.transform, '');
+assert.equal(right.style.transform, '');
+
+console.log('stage-choreo scrub & parallax assertions passed');
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True, encoding="utf8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("stage-choreo scrub & parallax assertions passed", result.stdout)
+
     def test_inventory(self):
         doc = {
             "asset": {"version": "2.0"},

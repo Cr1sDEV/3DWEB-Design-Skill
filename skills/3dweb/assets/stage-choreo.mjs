@@ -1,4 +1,4 @@
-// Accessible stage choreography: masked headline reveal, cumulative milestones, stepped drawer & sheet observer.
+// Accessible stage choreography: masked headline reveal, cumulative milestones, stepped drawer, sheet observer, frame scrub & column parallax.
 const isReduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function revealChars(el, { stagger = 26, by = 'char' } = {}) {
@@ -139,4 +139,189 @@ export function sheetObserver(sheetEl, onState, { threshold = 0.2 } = {}) {
   }, { threshold });
   io.observe(sheetEl);
   return () => io.disconnect();
+}
+
+export function frameIndex(progress, count) {
+  if (!count || count <= 1) return 0;
+  const clamped = Math.max(0, Math.min(1, Number(progress) || 0));
+  return Math.round(clamped * (count - 1));
+}
+
+export function coverRect(srcW, srcH, dstW, dstH, mode = 'cover') {
+  if (srcW <= 0 || srcH <= 0 || dstW <= 0 || dstH <= 0) {
+    return { dx: 0, dy: 0, dw: dstW, dh: dstH };
+  }
+  const scale = mode === 'contain'
+    ? Math.min(dstW / srcW, dstH / srcH)
+    : Math.max(dstW / srcW, dstH / srcH);
+  const dw = srcW * scale;
+  const dh = srcH * scale;
+  return { dx: (dstW - dw) / 2, dy: (dstH - dh) / 2, dw, dh };
+}
+
+export function frameScrub(canvas, {
+  count = 1,
+  src,
+  mobileSrc,
+  mobileQuery = '(max-aspect-ratio: 21/20)',
+  cover = true,
+  preload = 6,
+  staticFrame = 0,
+  motion,
+  media,
+  loadImage,
+  onFrame,
+  onReady,
+} = {}) {
+  const total = Math.max(1, Math.floor(count));
+  const safeStatic = Math.max(0, Math.min(total - 1, Math.floor(staticFrame)));
+  const mq = media ?? (typeof matchMedia === 'function' ? matchMedia(mobileQuery) : null);
+  const reduced = () => (motion ? !!motion.matches : isReduced());
+  const caches = { desktop: new Map(), mobile: new Map() };
+  const pending = { desktop: new Set(), mobile: new Set() };
+  let active = safeStatic;
+  let drawn = -1;
+  let readyFired = false;
+  let destroyed = false;
+
+  const variant = () => (mobileSrc && mq?.matches ? 'mobile' : 'desktop');
+  const urlFor = (v, i) => {
+    const fn = v === 'mobile' ? mobileSrc : src;
+    return typeof fn === 'function' ? fn(i) : '';
+  };
+  const loader = loadImage || ((url) => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = url;
+  }));
+
+  const nearestLoaded = (cache, target) => {
+    if (cache.has(target)) return target;
+    for (let d = 1; d < total; d++) {
+      if (target - d >= 0 && cache.has(target - d)) return target - d;
+      if (target + d < total && cache.has(target + d)) return target + d;
+    }
+    return -1;
+  };
+
+  const draw = (img, idx) => {
+    if (destroyed) return;
+    if (canvas?.getContext) {
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        const dstW = canvas.width || 0;
+        const dstH = canvas.height || 0;
+        const srcW = img.naturalWidth || img.width || dstW;
+        const srcH = img.naturalHeight || img.height || dstH;
+        const { dx, dy, dw, dh } = coverRect(srcW, srcH, dstW, dstH, cover ? 'cover' : 'contain');
+        ctx.clearRect?.(0, 0, dstW, dstH);
+        ctx.drawImage?.(img, dx, dy, dw, dh);
+      }
+    }
+    drawn = idx;
+    onFrame?.({ index: active, drawn: idx, count: total, mobile: variant() === 'mobile' });
+  };
+
+  const ensure = (v, i) => {
+    if (destroyed || i < 0 || i >= total) return;
+    if (caches[v].has(i) || pending[v].has(i)) return;
+    const url = urlFor(v, i);
+    if (!url) return;
+    pending[v].add(i);
+    Promise.resolve(loader(url, i, v)).then((img) => {
+      if (destroyed) return;
+      pending[v].delete(i);
+      caches[v].set(i, img);
+      if (!readyFired && (i === safeStatic || i === 0)) {
+        readyFired = true;
+        onReady?.({ index: i, count: total, mobile: v === 'mobile' });
+      }
+      if (v === variant() && (i === active || drawn === -1)) {
+        draw(img, i);
+      }
+    }, () => {
+      pending[v].delete(i);
+    });
+  };
+
+  const state = () => ({
+    index: active,
+    drawn,
+    count: total,
+    mobile: variant() === 'mobile',
+    loaded: caches[variant()].size,
+  });
+
+  function setFrame(index) {
+    if (destroyed) return state();
+    active = Math.max(0, Math.min(total - 1, Math.round(Number(index) || 0)));
+    const v = variant();
+    const cache = caches[v];
+    ensure(v, active);
+    for (let d = 1; d <= preload; d++) {
+      if (active - d >= 0) ensure(v, active - d);
+      if (active + d < total) ensure(v, active + d);
+    }
+    const show = nearestLoaded(cache, active);
+    if (show >= 0) draw(cache.get(show), show);
+    return state();
+  }
+
+  function render(progress) {
+    return setFrame(reduced() ? safeStatic : frameIndex(progress, total));
+  }
+
+  const onMedia = () => setFrame(active);
+  mq?.addEventListener?.('change', onMedia);
+
+  return {
+    render,
+    setFrame,
+    state,
+    destroy() {
+      destroyed = true;
+      pending.desktop.clear();
+      pending.mobile.clear();
+      mq?.removeEventListener?.('change', onMedia);
+    },
+  };
+}
+
+export function columnParallax(cols, { maxShift = 48, minWidth = 769, motion, width } = {}) {
+  const items = [...(cols || [])].map((c) => (
+    c?.el
+      ? { el: c.el, speed: Number(c.speed ?? 0) }
+      : { el: c, speed: Number(c?.dataset?.parallaxSpeed ?? 0) }
+  ));
+  const getWidth = () => (
+    typeof width === 'function' ? width()
+      : typeof width === 'number' ? width
+        : typeof innerWidth === 'number' ? innerWidth
+          : minWidth
+  );
+  const reduced = () => (motion ? !!motion.matches : isReduced());
+
+  function reset() {
+    for (const { el } of items) {
+      if (el?.style) el.style.transform = '';
+    }
+  }
+
+  function update(progress) {
+    const clamped = Math.max(0, Math.min(1, Number(progress) || 0));
+    const delta = (clamped - 0.5) * 2;
+    if (reduced() || getWidth() < minWidth) {
+      reset();
+      return items.map(() => 0);
+    }
+    return items.map(({ el, speed }) => {
+      const y = Math.round(delta * maxShift * speed * 100) / 100;
+      if (el?.style) el.style.transform = `translate3d(0, ${y}px, 0)`;
+      return y;
+    });
+  }
+
+  return { update, reset, destroy: reset };
 }

@@ -15,9 +15,10 @@ Define qué notar, qué dispara el cambio y cómo termina. Ajusta intensidad al 
 | Panel o diálogo | Fondo atenuado y entrada corta | Gestiona `Escape`, foco inicial, cierre y retorno |
 | Cambio de paso (1→4) | Direccional interrumpible | `aria-current="step"`, `[data-step-panel]` y `data-step-dir` desde pose visible |
 | Hito / ticket 3D | Barrido + sello + bandeja escalonada | `stage-choreo.mjs` (`milestoneTrack`, `steppedDrawer` `steps(N, end)`, `[data-scan]`, `[data-stamp]`) |
+| Cajón editorial y CTA rodante | Borde líder + texto vertical | `[data-lead-drawer]` (`--lead-delay`), `[data-roll-btn]`, `columnParallax` |
 | Cambio de vista | Fundido/máscara/elemento | Conserva URL, scroll y foco; fallback inmediato |
 
-Tiempos base: 90–150 ms pulsación, 160–240 ms controles, 240–400 ms vistas. Interrumpe desde valor visible (último gesto gana). Evita `transition: all` y lógica atada a `animationend`. Reutiliza [motion.css](../assets/motion.css) (`data-fx`, `data-step-panel`, `data-reveal`, `data-scan`, `data-stamp`, `data-drawer`, `data-marquee`, `data-pill-expand`) con [step-scene.mjs](../assets/step-scene.mjs) y [stage-choreo.mjs](../assets/stage-choreo.mjs).
+Tiempos base: 90–150 ms pulsación, 160–240 ms controles, 240–400 ms vistas. Interrumpe desde valor visible (último gesto gana). Evita `transition: all` y lógica atada a `animationend`. Reutiliza [motion.css](../assets/motion.css) (`data-fx`, `data-step-panel`, `data-reveal`, `data-scan`, `data-stamp`, `data-drawer`, `data-marquee`, `data-pill-expand`, `data-lead-drawer`, `data-roll-btn`) con [step-scene.mjs](../assets/step-scene.mjs) y [stage-choreo.mjs](../assets/stage-choreo.mjs).
 
 ## Fondos que acompañan el contenido
 

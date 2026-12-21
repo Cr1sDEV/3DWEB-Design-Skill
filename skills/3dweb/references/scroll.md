@@ -4,13 +4,13 @@
 
 Define por plano una duda, un protagonista, su acción y un intervalo de lectura. [Cassian](https://www.cassianstrategic.com/) transforma imagen en puntos y emblema; conserva silueta entre planos. Si encaja, usa nube de puntos con onda determinista reversible, sin imponer partículas.
 
-En tienda: conjunto → mecanismo → acabado, con precio y variante accesibles y sin audio automático. Para pasos `1→4` usa [pasos](pasos.md) (`--focus pasos`); para 3D sobre tipografía con hitos/lámina de contraste usa `--case silencio` ([stage-choreo.mjs](../assets/stage-choreo.mjs)); para piezas, `--focus inspeccion`.
+En tienda: conjunto → mecanismo → acabado, con precio y variante accesibles y sin audio automático. Para pasos `1→4` usa [pasos](pasos.md) (`--focus pasos`); para 3D sobre tipografía con hitos/lámina de contraste usa `--case silencio` ([stage-choreo.mjs](../assets/stage-choreo.mjs)); para secuencias WebP con HUD y columnas opuestas, `--case abdulsamad`; para piezas, `--focus inspeccion`.
 
 ## Implementación
 
 Usa [scroll-scene.mjs](../assets/scroll-scene.mjs) con tramo alto y panel `sticky` (`top` explícito, altura en `svh`). `scrollScene(tramo, panel, dibujar)` filtra progreso con amortiguación crítica; una sola fuente de tiempo, deriva la pose con `phase(p, inicio, fin)` sin doble interpolación.
 
-Fija encuadres por relación de aspecto; interpola orientación por arco corto y distancia logarítmica (no desde la caja que gira). Desfasa levemente objeto, luz y texto; asegura contraste antes del texto. Agrupa geometrías, prepara shaders antes del gesto, detén en reposo, llama a `refresh()` al cambiar contenido y `destroy()` al desmontar. Sin WebGL usa imágenes/controles; con movimiento reducido colapsa al panel y usa `go(0)`, `go(.5)`, `go(1)`.
+Fija encuadres por relación de aspecto; interpola orientación por arco corto y distancia logarítmica (no desde la caja que gira). Desfasa levemente objeto, luz y texto; asegura contraste antes del texto. Agrupa geometrías, prepara shaders antes del gesto, detén en reposo, llama a `refresh()` al cambiar contenido y `destroy()` al desmontar. Sin WebGL usa imágenes/controles; con movimiento reducido colapsa al panel y usa `go(0)`, `go(.5)`, `go(1)`. Para tomas fotorrealistas pre-renderizadas sin mallas pesadas, usa `frameScrub` y `columnParallax` de [stage-choreo.mjs](../assets/stage-choreo.mjs).
 
 ## Inspección
 
