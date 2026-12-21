@@ -1,0 +1,4 @@
+interface:
+  display_name: "3DWEB"
+  short_description: "Diseño web interactivo y modelos 3D optimizados"
+  default_prompt: "Usa $3dweb para crear una página de producto interactiva con un modelo 3D, controles accesibles y una experiencia móvil fluida."

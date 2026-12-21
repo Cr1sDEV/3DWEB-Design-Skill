@@ -1,0 +1,26 @@
+{
+  "refero-design": {
+    "repo": "referodesign/refero_skill",
+    "commit": "89174b88275f271584e65c6ee121252de818e5a8",
+    "folder": "refero-design",
+    "sha256": "0b0bc5f9a766ee3ddbe25f4c984b3a34a8c359e23d58eb38187386f1ceb0ebda"
+  },
+  "unslop": {
+    "repo": "heydamir/unslop",
+    "commit": "7b01aa91a3f0074dadc00d6d4b3d098ab12dcbfd",
+    "folder": "unslop",
+    "sha256": "28511394bba9a95ec7f321bbf05b965b0830f9dcf1b94806fcc7d26fe3a04d59"
+  },
+  "unslop-anything": {
+    "repo": "erkamyaman/unslop-anything",
+    "commit": "790064ca595e1218de6bcbed9c3d6da56bf666f4",
+    "folder": "unslop-anything",
+    "sha256": "695782b83a418e3f20556f8acd1838b85e582ae4683c6539933f8a99574b6ea2"
+  },
+  "vercel-react-best-practices": {
+    "repo": "vercel-labs/agent-skills",
+    "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+    "folder": "react-best-practices",
+    "sha256": "f1483bb162655d230068500396ae564963ac2d78173cfed5b00dcd8141581fa2"
+  }
+}
