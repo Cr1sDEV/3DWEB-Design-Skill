@@ -2,7 +2,7 @@
 
 ## Conversación
 
-Revisa archivos y decisiones previas. En web abierta haz 3–5 preguntas decisivas en una tanda con recomendación, omitiendo lo conocido: público/objeción, acción/destino, prueba disponible, estética a conservar/evitar, fidelidad 3D y dispositivos. Avanza lo independiente; si delega, decide lo reversible y declara supuestos.
+Revisa archivos y decisiones previas. En web abierta haz 3–5 preguntas decisivas en una tanda con recomendación, omitiendo lo conocido: público/objeción, acción/destino, prueba disponible, estética a conservar/evitar, fidelidad 3D y dispositivos. Antes de maquetar, ejecuta `--propose <tipo>` (o `--focus componentes`) y ofrece 2–3 opciones concretas (fondo, carrusel/3D, tarjetas y micro-UX) con recomendación para que el usuario elija. Avanza lo independiente; si delega, decide lo reversible y declara supuestos.
 
 ## Empresa existente
 

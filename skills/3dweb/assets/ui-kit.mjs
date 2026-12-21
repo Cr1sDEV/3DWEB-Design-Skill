@@ -1,0 +1,722 @@
+// Zero-dependency accessible UI & interaction primitives: 3D carousel, OTP code slots, rubber segment,
+// spotlight grid, scroll stack, fold send, tear ticket, signal orb, and non-invasive target reticle.
+const isReduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isFinePointer = () => typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+export function circularCarousel(root, {
+  count,
+  radius = 340,
+  tilt = -5,
+  dragFactor = 0.32,
+  snap = true,
+  initial = 0,
+  motion,
+  onChange,
+} = {}) {
+  const items = root?.querySelectorAll ? [...root.querySelectorAll('[data-carousel-item]')] : [];
+  const total = Math.max(1, Math.floor(count ?? (items.length || 1)));
+  const stepDeg = 360 / total;
+  const reduced = () => (motion ? !!motion.matches : isReduced());
+  const wrap = (i) => ((Math.round(i) % total) + total) % total;
+  let active = wrap(initial);
+  let angle = active * stepDeg;
+
+  function layout(deg = angle) {
+    const out = items.length ? items : Array.from({ length: total });
+    let bestIdx = 0;
+    let bestAbs = Infinity;
+    const rows = out.map((_, i) => {
+      const rel = ((i * stepDeg - deg + 540) % 360) - 180;
+      const abs = Math.abs(rel);
+      if (abs < bestAbs) { bestAbs = abs; bestIdx = i; }
+      const depth = (Math.cos((rel * Math.PI) / 180) + 1) / 2;
+      return {
+        index: i,
+        angle: +rel.toFixed(2),
+        depth: +depth.toFixed(4),
+        opacity: +(0.35 + 0.65 * depth).toFixed(3),
+        transform: `rotateY(${rel.toFixed(2)}deg) translateZ(${radius}px)`,
+        front: false,
+      };
+    });
+    if (rows[bestIdx]) rows[bestIdx].front = true;
+    return rows;
+  }
+
+  function apply() {
+    const rows = layout(angle);
+    if (root?.style?.setProperty) {
+      root.style.setProperty('--carousel-tilt', `${reduced() ? 0 : tilt}deg`);
+      root.style.setProperty('--carousel-angle', `${angle.toFixed(2)}deg`);
+    }
+    items.forEach((el, i) => {
+      const r = rows[i];
+      if (!r) return;
+      if (el?.style) {
+        el.style.transform = r.transform;
+        el.style.opacity = String(r.opacity);
+      }
+      if (el?.dataset) el.dataset.front = r.front ? 'true' : 'false';
+      el?.setAttribute?.('aria-hidden', r.depth < 0.25 ? 'true' : 'false');
+    });
+    return rows;
+  }
+
+  const state = () => ({ index: active, angle: +angle.toFixed(2), total, reduced: reduced() });
+
+  function go(idx) {
+    const nextIdx = wrap(idx);
+    const targetDeg = nextIdx * stepDeg;
+    const delta = ((targetDeg - angle + 540) % 360) - 180;
+    active = nextIdx;
+    angle += delta;
+    apply();
+    const s = state();
+    onChange?.(s);
+    return s;
+  }
+
+  function setAngle(deg) {
+    angle = Number(deg) || 0;
+    const rows = apply();
+    const frontRow = rows.find((r) => r.front);
+    if (frontRow) active = frontRow.index;
+    return state();
+  }
+
+  function drag(deltaPx) {
+    return setAngle(angle - (Number(deltaPx) || 0) * dragFactor);
+  }
+
+  function release() {
+    if (snap) {
+      const targetDeg = active * stepDeg;
+      const delta = ((targetDeg - angle + 540) % 360) - 180;
+      angle += delta;
+      apply();
+    }
+    const s = state();
+    onChange?.(s);
+    return s;
+  }
+
+  const onKey = (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault?.(); go(active + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault?.(); go(active - 1); }
+    else if (e.key === 'Home') { e.preventDefault?.(); go(0); }
+    else if (e.key === 'End') { e.preventDefault?.(); go(total - 1); }
+  };
+  root?.addEventListener?.('keydown', onKey);
+  apply();
+
+  return {
+    go,
+    next: () => go(active + 1),
+    prev: () => go(active - 1),
+    drag,
+    release,
+    setAngle,
+    layout,
+    state,
+    destroy() {
+      root?.removeEventListener?.('keydown', onKey);
+    },
+  };
+}
+
+export function codeSlots(root, {
+  length = 6,
+  pattern = /^\d$/,
+  onChange,
+  onComplete,
+} = {}) {
+  const total = Math.max(1, Math.floor(length));
+  const slots = root?.querySelectorAll ? [...root.querySelectorAll('[data-code-slot]')] : [];
+  const input = root?.querySelector ? root.querySelector('[data-code-input]') : null;
+  const live = root?.querySelector ? root.querySelector('[data-code-live]') : null;
+  let digits = Array(total).fill('');
+  let status = 'idle';
+  let caret = 0;
+
+  const value = () => digits.join('');
+  const state = () => ({
+    value: value(),
+    digits: [...digits],
+    caret,
+    status,
+    complete: digits.every(Boolean),
+    length: total,
+  });
+
+  function sync(message) {
+    const filled = digits.filter(Boolean).length;
+    if (root?.dataset) {
+      root.dataset.codeStatus = status;
+      root.dataset.codeFilled = String(filled);
+    }
+    slots.forEach((el, i) => {
+      el.textContent = digits[i] || '';
+      if (el?.dataset) {
+        el.dataset.filled = digits[i] ? 'true' : 'false';
+        el.dataset.active = status !== 'success' && i === Math.min(caret, total - 1) ? 'true' : 'false';
+      }
+    });
+    if (input) input.value = value();
+    if (live && typeof message === 'string') live.textContent = message;
+  }
+
+  function emit(maybeComplete = false) {
+    const s = state();
+    onChange?.(s);
+    if (maybeComplete && s.complete) onComplete?.(s.value, s);
+    return s;
+  }
+
+  function type(char) {
+    if (status === 'success') return state();
+    const ch = String(char ?? '');
+    if (!pattern.test(ch)) return state();
+    if (status === 'error') status = 'idle';
+    const emptyIdx = digits.indexOf('');
+    const idx = emptyIdx >= 0 ? emptyIdx : Math.min(caret, total - 1);
+    digits[idx] = ch;
+    caret = Math.min(total - 1, idx + 1);
+    sync();
+    return emit(true);
+  }
+
+  function paste(text) {
+    if (status === 'success') return state();
+    const clean = [...String(text ?? '')].filter((ch) => pattern.test(ch)).slice(0, total);
+    if (!clean.length) return state();
+    if (status === 'error') status = 'idle';
+    digits = Array.from({ length: total }, (_, i) => clean[i] || '');
+    caret = Math.min(total - 1, clean.length);
+    sync();
+    return emit(true);
+  }
+
+  function backspace() {
+    if (status === 'success') return state();
+    if (status === 'error') status = 'idle';
+    let idx = -1;
+    for (let i = total - 1; i >= 0; i--) {
+      if (digits[i]) { idx = i; break; }
+    }
+    if (idx < 0) return state();
+    digits[idx] = '';
+    caret = idx;
+    sync();
+    return emit(false);
+  }
+
+  function setStatus(next, message = '') {
+    if (!['idle', 'error', 'success'].includes(next)) return state();
+    status = next;
+    sync(message);
+    return state();
+  }
+
+  function reset(message = '') {
+    digits = Array(total).fill('');
+    caret = 0;
+    status = 'idle';
+    sync(message);
+    return state();
+  }
+
+  const onInput = (e) => {
+    const raw = e?.target?.value ?? '';
+    const clean = [...String(raw)].filter((ch) => pattern.test(ch)).slice(0, total);
+    digits = Array.from({ length: total }, (_, i) => clean[i] || '');
+    caret = Math.min(total - 1, clean.length);
+    if (status === 'error') status = 'idle';
+    sync();
+    emit(true);
+  };
+  const onPaste = (e) => {
+    const text = e?.clipboardData?.getData?.('text');
+    if (typeof text === 'string') {
+      e.preventDefault?.();
+      paste(text);
+    }
+  };
+  const onKey = (e) => {
+    if (e.key === 'Backspace' && !input) { e.preventDefault?.(); backspace(); }
+  };
+
+  input?.addEventListener?.('input', onInput);
+  input?.addEventListener?.('paste', onPaste);
+  root?.addEventListener?.('keydown', onKey);
+  sync();
+
+  return {
+    type,
+    paste,
+    backspace,
+    setStatus,
+    reset,
+    value,
+    state,
+    destroy() {
+      input?.removeEventListener?.('input', onInput);
+      input?.removeEventListener?.('paste', onPaste);
+      root?.removeEventListener?.('keydown', onKey);
+    },
+  };
+}
+
+export function rubberSegment(root, { items, initial = 0, onChange } = {}) {
+  const list = items
+    ? [...items]
+    : root?.querySelectorAll
+      ? [...root.querySelectorAll('[role="radio"], [data-segment]')]
+      : [];
+  const total = list.length;
+  let active = total ? clamp(Math.round(initial), 0, total - 1) : 0;
+  let lastDir = 0;
+  let lastSpan = 0;
+
+  const state = () => ({ index: active, total, dir: lastDir, span: lastSpan });
+
+  function apply() {
+    if (root?.style?.setProperty) {
+      root.style.setProperty('--seg-index', String(active));
+      root.style.setProperty('--seg-count', String(Math.max(1, total)));
+      root.style.setProperty('--seg-dir', String(lastDir));
+      root.style.setProperty('--seg-span', String(lastSpan));
+    }
+    list.forEach((btn, i) => {
+      const selected = i === active;
+      btn?.setAttribute?.('aria-checked', selected ? 'true' : 'false');
+      if (btn && 'tabIndex' in btn) btn.tabIndex = selected ? 0 : -1;
+      if (btn?.dataset) btn.dataset.active = selected ? 'true' : 'false';
+    });
+  }
+
+  function select(idx, focusEl = false) {
+    if (!total) return state();
+    const next = clamp(Math.round(Number(idx) || 0), 0, total - 1);
+    lastDir = Math.sign(next - active);
+    lastSpan = Math.abs(next - active);
+    active = next;
+    apply();
+    if (focusEl) list[active]?.focus?.();
+    const s = state();
+    onChange?.(s);
+    return s;
+  }
+
+  const clickHandlers = list.map((btn, i) => {
+    const fn = () => select(i, false);
+    btn?.addEventListener?.('click', fn);
+    return [btn, fn];
+  });
+  const onKey = (e) => {
+    if (!total) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault?.();
+      select((active + 1) % total, true);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault?.();
+      select((active - 1 + total) % total, true);
+    } else if (e.key === 'Home') {
+      e.preventDefault?.();
+      select(0, true);
+    } else if (e.key === 'End') {
+      e.preventDefault?.();
+      select(total - 1, true);
+    }
+  };
+  root?.addEventListener?.('keydown', onKey);
+  apply();
+
+  return {
+    select,
+    next: () => select(active + 1, false),
+    prev: () => select(active - 1, false),
+    state,
+    destroy() {
+      clickHandlers.forEach(([btn, fn]) => btn?.removeEventListener?.('click', fn));
+      root?.removeEventListener?.('keydown', onKey);
+    },
+  };
+}
+
+export function spotlightGrid(cards, { proximity = 80, motion } = {}) {
+  const list = [...(cards || [])];
+  const reduced = () => (motion ? !!motion.matches : isReduced());
+  const cleanups = [];
+
+  function clear() {
+    for (const card of list) {
+      card?.style?.setProperty?.('--spot-alpha', '0');
+    }
+  }
+
+  function point(x, y) {
+    if (reduced()) {
+      clear();
+      return list.map(() => ({ x: 0, y: 0, alpha: 0 }));
+    }
+    return list.map((card) => {
+      const r = card?.getBoundingClientRect?.() || { left: 0, top: 0, right: 0, bottom: 0 };
+      const lx = +(x - r.left).toFixed(1);
+      const ly = +(y - r.top).toFixed(1);
+      const dx = Math.max(r.left - x, 0, x - r.right);
+      const dy = Math.max(r.top - y, 0, y - r.bottom);
+      const dist = Math.hypot(dx, dy);
+      const alpha = dist === 0 ? 1 : dist < proximity ? +(1 - dist / proximity).toFixed(3) : 0;
+      if (card?.style?.setProperty) {
+        card.style.setProperty('--spot-x', `${lx}px`);
+        card.style.setProperty('--spot-y', `${ly}px`);
+        card.style.setProperty('--spot-alpha', String(alpha));
+      }
+      return { x: lx, y: ly, alpha };
+    });
+  }
+
+  function bind(container) {
+    if (!container?.addEventListener) return () => {};
+    const onMove = (e) => {
+      if (e?.pointerType === 'touch') return;
+      point(e.clientX, e.clientY);
+    };
+    const onLeave = () => clear();
+    container.addEventListener('pointermove', onMove, { passive: true });
+    container.addEventListener('pointerleave', onLeave);
+    const unbind = () => {
+      container.removeEventListener('pointermove', onMove);
+      container.removeEventListener('pointerleave', onLeave);
+    };
+    cleanups.push(unbind);
+    return unbind;
+  }
+
+  return {
+    point,
+    clear,
+    bind,
+    destroy() {
+      while (cleanups.length) cleanups.pop()();
+      clear();
+    },
+  };
+}
+
+export function scrollStack(items, {
+  step = 24,
+  scaleStep = 0.05,
+  minScale = 0.8,
+  dimStep = 0.16,
+  motion,
+} = {}) {
+  const list = [...(items || [])];
+  const total = list.length;
+  const reduced = () => (motion ? !!motion.matches : isReduced());
+
+  function reset() {
+    for (const el of list) {
+      if (el?.style) {
+        el.style.transform = '';
+        el.style.setProperty?.('--stack-dim', '0');
+      }
+    }
+  }
+
+  function update(progress) {
+    const clamped = clamp(Number(progress) || 0, 0, 1);
+    const pos = clamped * Math.max(0, total - 1);
+    const red = reduced();
+    return list.map((el, i) => {
+      const buried = Math.max(0, pos - i);
+      const scale = red ? 1 : +Math.max(minScale, 1 - buried * scaleStep).toFixed(4);
+      const y = red ? 0 : +(Math.min(i, pos) * step).toFixed(2);
+      const dim = red ? 0 : +Math.min(0.65, buried * dimStep).toFixed(3);
+      if (el?.style) {
+        el.style.transform = red ? '' : `translate3d(0, ${y}px, 0) scale(${scale})`;
+        el.style.setProperty?.('--stack-dim', String(dim));
+        if ('zIndex' in el.style) el.style.zIndex = String(i + 1);
+      }
+      return { index: i, scale, y, dim, buried: +buried.toFixed(4) };
+    });
+  }
+
+  return { update, reset, destroy: reset };
+}
+
+export function foldSend(btn, action, {
+  resetMs = 1700,
+  labels = {},
+  onState,
+} = {}) {
+  const text = {
+    idle: 'Enviar',
+    pending: 'Enviando…',
+    success: 'Enviado',
+    error: 'Reintentar',
+    ...labels,
+  };
+  const labelEl = btn?.querySelector ? btn.querySelector('[data-send-label]') : null;
+  let current = 'idle';
+  let timer = null;
+  let destroyed = false;
+
+  function set(next) {
+    current = next;
+    if (btn?.dataset) btn.dataset.sendState = next;
+    btn?.setAttribute?.('aria-busy', next === 'pending' ? 'true' : 'false');
+    if (btn && 'disabled' in btn) btn.disabled = next === 'pending';
+    if (labelEl) labelEl.textContent = text[next];
+    onState?.(next);
+    return next;
+  }
+
+  async function submit() {
+    if (destroyed || current === 'pending') return current;
+    if (timer) { clearTimeout(timer); timer = null; }
+    set('pending');
+    try {
+      await action?.();
+      if (destroyed) return current;
+      set('success');
+      if (resetMs > 0) {
+        timer = setTimeout(() => {
+          timer = null;
+          if (!destroyed && current === 'success') set('idle');
+        }, resetMs);
+      }
+    } catch {
+      if (destroyed) return current;
+      set('error');
+    }
+    return current;
+  }
+
+  function reset() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    return set('idle');
+  }
+
+  const onClick = (e) => { e?.preventDefault?.(); void submit(); };
+  btn?.addEventListener?.('click', onClick);
+  set('idle');
+
+  return {
+    submit,
+    reset,
+    state: () => current,
+    destroy() {
+      destroyed = true;
+      if (timer) { clearTimeout(timer); timer = null; }
+      btn?.removeEventListener?.('click', onClick);
+    },
+  };
+}
+
+export function tearTicket(root, { threshold = 0.72, onTear } = {}) {
+  const stub = root?.querySelector ? root.querySelector('[data-ticket-stub]') : null;
+  let current = 'intact';
+  let ratio = 0;
+
+  const state = () => ({ state: current, ratio, torn: current === 'torn' });
+
+  function sync() {
+    if (root?.dataset) root.dataset.ticketState = current;
+    root?.style?.setProperty?.('--tear-ratio', ratio.toFixed(3));
+    stub?.setAttribute?.('aria-pressed', current === 'torn' ? 'true' : 'false');
+  }
+
+  function tear() {
+    if (current === 'torn') return state();
+    current = 'torn';
+    ratio = 1;
+    sync();
+    const s = state();
+    onTear?.(s);
+    return s;
+  }
+
+  function pull(nextRatio) {
+    if (current === 'torn') return state();
+    ratio = clamp(Number(nextRatio) || 0, 0, 1);
+    if (ratio >= threshold) return tear();
+    sync();
+    return state();
+  }
+
+  function reset() {
+    current = 'intact';
+    ratio = 0;
+    sync();
+    return state();
+  }
+
+  const onClick = () => tear();
+  const onKey = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault?.(); tear(); }
+  };
+  stub?.addEventListener?.('click', onClick);
+  stub?.addEventListener?.('keydown', onKey);
+  sync();
+
+  return {
+    pull,
+    tear,
+    reset,
+    state,
+    destroy() {
+      stub?.removeEventListener?.('click', onClick);
+      stub?.removeEventListener?.('keydown', onKey);
+    },
+  };
+}
+
+export function signalOrb(el, { initial = 'idle', formatLabel, onChange } = {}) {
+  const allowed = new Set(['idle', 'listening', 'thinking', 'speaking']);
+  let current = allowed.has(initial) ? initial : 'idle';
+  let level = 0;
+
+  const state = () => ({ state: current, level });
+
+  function sync() {
+    if (el?.dataset) el.dataset.orbState = current;
+    el?.style?.setProperty?.('--orb-level', level.toFixed(3));
+    const label = formatLabel ? formatLabel(current) : `Estado: ${current}`;
+    el?.setAttribute?.('aria-label', label);
+  }
+
+  function setState(next) {
+    if (!allowed.has(next)) return state();
+    current = next;
+    sync();
+    const s = state();
+    onChange?.(s);
+    return s;
+  }
+
+  function setLevel(next) {
+    level = clamp(Number(next) || 0, 0, 1);
+    el?.style?.setProperty?.('--orb-level', level.toFixed(3));
+    return state();
+  }
+
+  sync();
+  return { setState, setLevel, state, destroy() {} };
+}
+
+// Non-invasive reticle helper: NEVER hides the native OS cursor (no `cursor: none`).
+export function targetReticle(el, {
+  selector = '[data-cursor-target]',
+  padding = 6,
+  motion,
+  pointer,
+} = {}) {
+  const reduced = () => (motion ? !!motion.matches : isReduced());
+  const fine = () => (pointer ? !!pointer.matches : isFinePointer());
+  const enabled = () => !reduced() && fine();
+  let locked = false;
+  let label = '';
+  let rect = null;
+  let x = 0;
+  let y = 0;
+  const cleanups = [];
+
+  const state = () => ({ enabled: enabled(), locked, label, rect, x, y });
+
+  function unlock() {
+    locked = false;
+    label = '';
+    rect = null;
+    if (el?.dataset) {
+      el.dataset.locked = 'false';
+      el.dataset.reticleLabel = '';
+    }
+    return state();
+  }
+
+  function lock(targetEl) {
+    if (!enabled() || !targetEl?.getBoundingClientRect) return unlock();
+    const r = targetEl.getBoundingClientRect();
+    locked = true;
+    label = targetEl.dataset?.cursorLabel || '';
+    rect = {
+      x: +(r.left - padding).toFixed(1),
+      y: +(r.top - padding).toFixed(1),
+      w: +(r.width + padding * 2).toFixed(1),
+      h: +(r.height + padding * 2).toFixed(1),
+    };
+    if (el?.dataset) {
+      el.dataset.locked = 'true';
+      el.dataset.reticleLabel = label;
+    }
+    if (el?.style?.setProperty) {
+      el.style.setProperty('--reticle-x', `${rect.x}px`);
+      el.style.setProperty('--reticle-y', `${rect.y}px`);
+      el.style.setProperty('--reticle-w', `${rect.w}px`);
+      el.style.setProperty('--reticle-h', `${rect.h}px`);
+    }
+    return state();
+  }
+
+  function move(nx, ny) {
+    if (!enabled()) return unlock();
+    x = Number(nx) || 0;
+    y = Number(ny) || 0;
+    if (!locked && el?.style?.setProperty) {
+      el.style.setProperty('--reticle-x', `${x}px`);
+      el.style.setProperty('--reticle-y', `${y}px`);
+    }
+    return state();
+  }
+
+  function bind(doc) {
+    if (!doc?.addEventListener) return () => {};
+    const onMove = (e) => {
+      if (e?.pointerType === 'touch') return;
+      move(e.clientX, e.clientY);
+    };
+    const onOver = (e) => {
+      const hit = e?.target?.closest?.(selector);
+      if (hit) lock(hit);
+    };
+    const onOut = (e) => {
+      const hit = e?.target?.closest?.(selector);
+      if (hit && !e?.relatedTarget?.closest?.(selector)) unlock();
+    };
+    const onFocusIn = (e) => {
+      const hit = e?.target?.closest?.(selector);
+      if (hit) lock(hit);
+    };
+    const onFocusOut = () => unlock();
+    doc.addEventListener('pointermove', onMove, { passive: true });
+    doc.addEventListener('pointerover', onOver);
+    doc.addEventListener('pointerout', onOut);
+    doc.addEventListener('focusin', onFocusIn);
+    doc.addEventListener('focusout', onFocusOut);
+    const unbind = () => {
+      doc.removeEventListener('pointermove', onMove);
+      doc.removeEventListener('pointerover', onOver);
+      doc.removeEventListener('pointerout', onOut);
+      doc.removeEventListener('focusin', onFocusIn);
+      doc.removeEventListener('focusout', onFocusOut);
+    };
+    cleanups.push(unbind);
+    return unbind;
+  }
+
+  unlock();
+  return {
+    lock,
+    unlock,
+    move,
+    bind,
+    enabled,
+    state,
+    destroy() {
+      while (cleanups.length) cleanups.pop()();
+      unlock();
+    },
+  };
+}

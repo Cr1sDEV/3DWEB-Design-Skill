@@ -63,6 +63,8 @@ class Sandbox(unittest.TestCase):
             self.assertTrue((base / "3dweb/assets/step-scene.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/studio-3d.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/stage-choreo.mjs").is_file())
+            self.assertTrue((base / "3dweb/assets/ui-kit.mjs").is_file())
+            self.assertTrue((base / "3dweb/references/componentes.md").is_file())
             self.assertTrue((base / "3dweb/references/pasos.md").is_file())
             self.assertTrue((base / "3dweb/scripts/review_glb.mjs").is_file())
             self.run_script(base / "3dweb/scripts/prepare.py", "--check", code=1)
@@ -98,6 +100,10 @@ class Sandbox(unittest.TestCase):
                          (prepare.HERE.parent / "assets/studio-3d.mjs").read_bytes())
         self.assertEqual((current / "assets/stage-choreo.mjs").read_bytes(),
                          (prepare.HERE.parent / "assets/stage-choreo.mjs").read_bytes())
+        self.assertEqual((current / "assets/ui-kit.mjs").read_bytes(),
+                         (prepare.HERE.parent / "assets/ui-kit.mjs").read_bytes())
+        self.assertEqual((current / "references/componentes.md").read_bytes(),
+                         (prepare.HERE.parent / "references/componentes.md").read_bytes())
         self.assertEqual((current / "references/pasos.md").read_bytes(),
                          (prepare.HERE.parent / "references/pasos.md").read_bytes())
         self.assertFalse(self.google.exists())
@@ -593,6 +599,228 @@ console.log('stage-choreo scrub & parallax assertions passed');
         )
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn("stage-choreo scrub & parallax assertions passed", result.stdout)
+
+    def test_propose_profiles_offer_three_curated_options(self):
+        for kind in prepare.PROFILES:
+            out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--propose", kind)
+            self.assertIn("A ·", out, kind)
+            self.assertIn("B ·", out, kind)
+            self.assertIn("C ·", out, kind)
+            self.assertIn("Evitar:", out, kind)
+            self.assertIn("Pregunta al usuario", out, kind)
+            self.assertLess(len(out), 2000, f"{kind} proposal exceeded 2000 chars ({len(out)})")
+
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_ui_kit_module_carousel_code_slots_micro_and_reticle(self):
+        mod_url = (REPO / "skills/3dweb/assets/ui-kit.mjs").as_uri()
+        css_text = (REPO / "skills/3dweb/assets/motion.css").read_text(encoding="utf-8")
+        self.assertNotIn("cursor: none", css_text)
+        self.assertNotIn("cursor:none", css_text)
+        script = f"""
+import assert from 'node:assert/strict';
+import {{
+  circularCarousel,
+  codeSlots,
+  rubberSegment,
+  spotlightGrid,
+  scrollStack,
+  foldSend,
+  tearTicket,
+  signalOrb,
+  targetReticle,
+}} from {json.dumps(mod_url)};
+
+const mkEl = (extra = {{}}) => {{
+  const attrs = {{}};
+  const vars = {{}};
+  const listeners = {{}};
+  return {{
+    dataset: {{}},
+    attrs,
+    vars,
+    textContent: '',
+    value: '',
+    disabled: false,
+    tabIndex: 0,
+    focused: false,
+    style: {{ transform: '', setProperty: (k, v) => {{ vars[k] = v; }} }},
+    setAttribute: (k, v) => {{ attrs[k] = v; }},
+    addEventListener: (t, fn) => {{ (listeners[t] ||= []).push(fn); }},
+    removeEventListener: (t, fn) => {{ listeners[t] = (listeners[t] || []).filter((f) => f !== fn); }},
+    emit: (t, ev = {{ preventDefault() {{}} }}) => {{ for (const fn of listeners[t] || []) fn(ev); }},
+    focus() {{ this.focused = true; }},
+    ...extra,
+  }};
+}};
+
+// 1. circularCarousel shortest-arc navigation, drag & reduced-motion tilt
+const cItems = [mkEl(), mkEl(), mkEl(), mkEl()];
+const cRoot = mkEl({{ querySelectorAll: () => cItems }});
+const motion = {{ matches: false }};
+const car = circularCarousel(cRoot, {{ radius: 320, tilt: -6, motion }});
+assert.equal(car.state().index, 0);
+assert.equal(cItems[0].dataset.front, 'true');
+car.prev();
+assert.equal(car.state().index, 3);
+assert.equal(car.state().angle, -90);
+car.drag(100);
+assert.equal(typeof car.state().angle, 'number');
+car.release();
+motion.matches = true;
+car.go(1);
+assert.equal(cRoot.vars['--carousel-tilt'], '0deg');
+car.destroy();
+
+// 2. codeSlots 6-digit paste, filtering, backspace, error & success lock
+const slots = Array.from({{ length: 6 }}, () => mkEl());
+const live = mkEl();
+const input = mkEl();
+const codeRoot = mkEl({{
+  querySelectorAll: () => slots,
+  querySelector: (sel) => (sel === '[data-code-input]' ? input : sel === '[data-code-live]' ? live : null),
+}});
+let completed = '';
+const otp = codeSlots(codeRoot, {{ length: 6, onComplete: (v) => {{ completed = v; }} }});
+otp.type('a');
+assert.equal(otp.value(), '');
+otp.type('4');
+otp.type('8');
+otp.backspace();
+assert.equal(otp.value(), '4');
+otp.paste('12-34 5678');
+assert.equal(otp.value(), '123456');
+assert.equal(completed, '123456');
+otp.setStatus('error', 'Código incorrecto');
+assert.equal(codeRoot.dataset.codeStatus, 'error');
+assert.equal(live.textContent, 'Código incorrecto');
+otp.type('9');
+assert.equal(codeRoot.dataset.codeStatus, 'idle');
+otp.setStatus('success', 'Verificado');
+assert.equal(codeRoot.dataset.codeStatus, 'success');
+const lockedVal = otp.value();
+otp.type('0');
+assert.equal(otp.value(), lockedVal);
+otp.reset();
+assert.equal(otp.value(), '');
+otp.destroy();
+
+// 3. rubberSegment radiogroup & arrow keys
+const segBtns = [mkEl(), mkEl(), mkEl()];
+const segRoot = mkEl({{ querySelectorAll: () => segBtns }});
+const seg = rubberSegment(segRoot, {{ items: segBtns }});
+assert.equal(segBtns[0].attrs['aria-checked'], 'true');
+assert.equal(segBtns[1].tabIndex, -1);
+segRoot.emit('keydown', {{ key: 'ArrowRight', preventDefault() {{}} }});
+assert.equal(seg.state().index, 1);
+assert.equal(segBtns[1].focused, true);
+assert.equal(segRoot.vars['--seg-index'], '1');
+segRoot.emit('keydown', {{ key: 'End', preventDefault() {{}} }});
+assert.equal(seg.state().index, 2);
+seg.destroy();
+
+// 4. spotlightGrid proximity & reduced motion
+const sCardA = mkEl({{ getBoundingClientRect: () => ({{ left: 0, top: 0, right: 100, bottom: 100 }}) }});
+const sCardB = mkEl({{ getBoundingClientRect: () => ({{ left: 140, top: 0, right: 240, bottom: 100 }}) }});
+const spMotion = {{ matches: false }};
+const grid = spotlightGrid([sCardA, sCardB], {{ proximity: 80, motion: spMotion }});
+const res = grid.point(50, 50);
+assert.equal(res[0].alpha, 1);
+assert.equal(res[1].alpha, 0);
+const near = grid.point(110, 50);
+assert.ok(near[0].alpha > 0.8 && near[1].alpha > 0.5, 'expected proximity bleed');
+spMotion.matches = true;
+assert.equal(grid.point(50, 50)[0].alpha, 0);
+grid.destroy();
+
+// 5. scrollStack compression & reduced motion
+const stCards = [mkEl(), mkEl(), mkEl()];
+const stMotion = {{ matches: false }};
+const stack = scrollStack(stCards, {{ step: 20, scaleStep: 0.05, minScale: 0.8, motion: stMotion }});
+const stEnd = stack.update(1);
+assert.ok(stEnd[0].scale < stEnd[2].scale);
+assert.ok(stEnd[0].dim > 0);
+stMotion.matches = true;
+assert.equal(stack.update(1)[0].scale, 1);
+stack.destroy();
+
+// 6. foldSend prevents double submit & handles error retry + success reset
+const fLabel = mkEl();
+const fBtn = mkEl({{ querySelector: () => fLabel }});
+let calls = 0;
+let shouldFail = true;
+let releaseAction;
+const sender = foldSend(fBtn, () => new Promise((res, rej) => {{
+  calls++;
+  releaseAction = () => (shouldFail ? rej(new Error('net')) : res('ok'));
+}}), {{ resetMs: 0 }});
+const p1 = sender.submit();
+const p2 = sender.submit();
+assert.equal(calls, 1);
+assert.equal(fBtn.disabled, true);
+assert.equal(fBtn.attrs['aria-busy'], 'true');
+releaseAction();
+await Promise.all([p1, p2]);
+assert.equal(sender.state(), 'error');
+assert.equal(fLabel.textContent, 'Reintentar');
+shouldFail = false;
+const p3 = sender.submit();
+releaseAction();
+await p3;
+assert.equal(sender.state(), 'success');
+assert.equal(fLabel.textContent, 'Enviado');
+sender.destroy();
+
+// 7. tearTicket pull threshold, keyboard tear & reset
+const stub = mkEl();
+const tRoot = mkEl({{ querySelector: () => stub }});
+let tornHits = 0;
+const ticket = tearTicket(tRoot, {{ threshold: 0.7, onTear: () => tornHits++ }});
+assert.equal(ticket.pull(0.4).torn, false);
+assert.equal(ticket.pull(0.8).torn, true);
+assert.equal(tornHits, 1);
+assert.equal(stub.attrs['aria-pressed'], 'true');
+ticket.reset();
+assert.equal(ticket.state().state, 'intact');
+stub.emit('keydown', {{ key: 'Enter', preventDefault() {{}} }});
+assert.equal(ticket.state().torn, true);
+ticket.destroy();
+
+// 8. signalOrb validates states & clamps level
+const orbEl = mkEl();
+const orb = signalOrb(orbEl, {{ initial: 'idle' }});
+orb.setState('invalid');
+assert.equal(orb.state().state, 'idle');
+orb.setState('speaking');
+orb.setLevel(1.8);
+assert.equal(orbEl.dataset.orbState, 'speaking');
+assert.equal(orbEl.vars['--orb-level'], '1.000');
+orb.destroy();
+
+// 9. targetReticle locks on fine pointer & disables on touch/reduced motion
+const retEl = mkEl();
+const rMotion = {{ matches: false }};
+const rPointer = {{ matches: true }};
+const target = mkEl({{ getBoundingClientRect: () => ({{ left: 20, top: 30, width: 100, height: 40 }}) }});
+target.dataset.cursorLabel = 'Ver';
+const ret = targetReticle(retEl, {{ padding: 6, motion: rMotion, pointer: rPointer }});
+assert.equal(ret.lock(target).locked, true);
+assert.equal(retEl.dataset.reticleLabel, 'Ver');
+assert.equal(retEl.vars['--reticle-w'], '112px');
+rPointer.matches = false;
+assert.equal(ret.lock(target).locked, false);
+rPointer.matches = true;
+rMotion.matches = true;
+assert.equal(ret.lock(target).locked, false);
+ret.destroy();
+
+console.log('ui-kit assertions passed');
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True, encoding="utf8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("ui-kit assertions passed", result.stdout)
 
     def test_inventory(self):
         doc = {

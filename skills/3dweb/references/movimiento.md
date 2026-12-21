@@ -18,13 +18,14 @@ Define qué notar, qué dispara el cambio y cómo termina. Ajusta intensidad al 
 | Cajón editorial y CTA rodante | Borde líder + texto vertical | `[data-lead-drawer]` (`--lead-delay`), `[data-roll-btn]`, `columnParallax` |
 | Cambio de vista | Fundido/máscara/elemento | Conserva URL, scroll y foco; fallback inmediato |
 
-Tiempos base: 90–150 ms pulsación, 160–240 ms controles, 240–400 ms vistas. Interrumpe desde valor visible (último gesto gana). Evita `transition: all` y lógica atada a `animationend`. Reutiliza [motion.css](../assets/motion.css) (`data-fx`, `data-step-panel`, `data-reveal`, `data-scan`, `data-stamp`, `data-drawer`, `data-marquee`, `data-pill-expand`, `data-lead-drawer`, `data-roll-btn`) con [step-scene.mjs](../assets/step-scene.mjs) y [stage-choreo.mjs](../assets/stage-choreo.mjs).
+Tiempos base: 90–150 ms pulsación, 160–240 ms controles, 240–400 ms vistas. Interrumpe desde valor visible (último gesto gana). Evita `transition: all` y lógica atada a `animationend`. Reutiliza [motion.css](../assets/motion.css) (`data-fx`, `data-step-panel`, `data-reveal`, `data-scan`, `data-stamp`, `data-drawer`, `data-marquee`, `data-pill-expand`, `data-lead-drawer`, `data-roll-btn`, `data-spotlight`, `data-rubber-segment`, `data-code-slots`, `data-reticle`) con [step-scene.mjs](../assets/step-scene.mjs), [stage-choreo.mjs](../assets/stage-choreo.mjs) y [ui-kit.mjs](../assets/ui-kit.mjs) (`--focus componentes|micro`).
 
 ## Fondos que acompañan el contenido
 
 - **Luz o textura:** desplaza reflejo en pseudo-elemento al cambiar variante; evita filtros grandes por cuadro.
 - **Ilustración por capas:** separa SVG y mueve un detalle reservando área de texto.
 - **Patrón generativo:** Canvas ligado a datos/selección; reutiliza geometría, limita FPS y no uses estado React por cuadro.
+- **Shaders WebGL atmosféricos:** `Light Rays`, `Plasma` o `Particle Rays` (`--focus carrusel`); máx. 1 por pantalla con fallback estático.
 - **Transición ambiental:** fundido por opacidad cancelando cargas antiguas; reserva imagen inicial.
 - **Lectura/tareas densas:** fondo estable, movimiento solo donde cambia el dato.
 

@@ -37,8 +37,73 @@ FOCUSES = {
     "visor": ("integracion", "Carga", "Cámara"),
     "perf": ("integracion", "Rendimiento"),
     "audit": ("experiencia", "Prueba de entrega"),
+    "componentes": ("componentes", "Selección y opciones", "Carruseles 3D"),
+    "carrusel": ("componentes", "Carruseles 3D", "Fondos WebGL"),
+    "micro": ("componentes", "Navegación y micro-UX", "Texto cinético"),
 }
 CASES = ("cassian", "seasats", "aurora", "samara", "silencio", "abdulsamad", "otros")
+PROFILES = {
+    "tienda": {
+        "titulo": "Tienda y configurador 3D",
+        "opciones": (
+            ("A · Recomendada", "Visor 3D PBR (`studio-3d.mjs`) + `rubberSegment` (variantes/acabados) + `spotlightGrid` (ventajas) + `foldSend` en consulta."),
+            ("B · Expresiva", "`circularCarousel` 3D de colecciones + `Flex Carousel` o `liquidDrag` en portada + `tearTicket` para cupón de bienvenida."),
+            ("C · Ligera", "Fotos fijas + `rubberSegment` + `spotlightGrid` + `codeSlots` (6 dígitos) si hay verificación de pedido o correo."),
+        ),
+        "evitar": "`captureWheel` atrapando el scroll, `cursor: none`, más de 1 fondo WebGL y `BoxGeometry` crudos.",
+        "foco": "--focus tienda componentes micro",
+    },
+    "saas": {
+        "titulo": "SaaS, producto digital e IA",
+        "opciones": (
+            ("A · Recomendada", "`Light Rays` (fondo único) + `spotlightGrid` Bento + `rubberSegment` (`Mensual/Anual`) + `signalOrb` si hay asistente."),
+            ("B · Expresiva", "`Plasma` satinado + `scrollStack` de módulos/casos + `signalOrb` interactivo + `foldSend` en demo."),
+            ("C · Ligera", "Fondo estático limpio + `Animated Content` sutil + `rubberSegment` + `foldSend` accesible."),
+        ),
+        "evitar": "Mezclar `Plasma` + `Particle Rays` + `Light Rays`, ocultamiento de contenido sin JS o exceso de blur.",
+        "foco": "--focus propio carrusel micro",
+    },
+    "portafolio": {
+        "titulo": "Portafolio y estudio creativo",
+        "opciones": (
+            ("A · Recomendada", "`scrollStack` de casos + `circularCarousel` + cajón `[data-lead-drawer]` (`--case abdulsamad`)."),
+            ("B · Expresiva", "`Gooey Nav` + `Flex Carousel`/`infiniteSpiral` + `curvedLoop` SVG + `targetReticle` respetando cursor nativo."),
+            ("C · Ligera", "Retícula editorial 2 columnas con `columnParallax` + `Fade Content` + `bounceCards` para equipo."),
+        ),
+        "evitar": "`cursor: none`, `infiniteSpiral` con blur alto en móvil y texto en loop sin pausa.",
+        "foco": "--focus style componentes --case abdulsamad",
+    },
+    "eventos": {
+        "titulo": "Eventos, cultura y reservas",
+        "opciones": (
+            ("A · Recomendada", "`tearTicket` (entrada rasgable) + `pinCluster` (sedes/mapa ≤7 pines) + `curvedLoop` con pausa."),
+            ("B · Expresiva", "`Particle Rays` (baja densidad en móvil) + `Gooey Nav` + `bounceCards` de artistas/speakers."),
+            ("C · Ligera", "Cartel editorial + `tearTicket` accesible con `Enter`/`Space` + `foldSend` para registro."),
+        ),
+        "evitar": "Superponer partículas densas sobre formularios o usar `tearTicket` horizontal en pantallas `<375 px`.",
+        "foco": "--focus componentes micro",
+    },
+    "auth": {
+        "titulo": "Verificación de correo, OTP y formularios",
+        "opciones": (
+            ("A · Recomendada", "`codeSlots` (6 dígitos con `<input>` único + autofill SMS + `aria-live`) + `foldSend` con reintento."),
+            ("B · Expresiva", "`codeSlots` + `rubberSegment` (`Correo/SMS`) + `tearTicket` como recibo/confirmación."),
+            ("C · Ligera", "Formulario nativo con `codeSlots` sin animaciones continuas ni WebGL."),
+        ),
+        "evitar": "Fondos WebGL detrás de inputs críticos, auto-borrado sin mensaje `aria-live` o `cursor: none`.",
+        "foco": "--focus micro ux",
+    },
+    "lanzamiento": {
+        "titulo": "Lanzamiento y campaña de producto",
+        "opciones": (
+            ("A · Recomendada", "`Light Rays` + visor 3D (`step-scene.mjs` 1→4) + `curvedLoop` con pausa + `foldSend` de lista de espera."),
+            ("B · Expresiva", "`Particle Rays` + `liquidDrag` entre vistas + `stage-choreo.mjs` (`--case silencio`) + `tearTicket` de acceso."),
+            ("C · Ligera", "Portada de alto contraste + `frameScrub` WebP + `codeSlots` para invitación de 6 dígitos."),
+        ),
+        "evitar": "Más de 1 protagonista 3D/WebGL simultáneo, audio automático o contenido invisible si falla WebGL.",
+        "foco": "--focus carrusel pasos",
+    },
+}
 LIMIT = 32 * 1024 * 1024
 
 
@@ -175,6 +240,9 @@ ROUTES = {
     "visor": ["threejs-interaction", "threejs-animation", "threejs-lighting"],
     "perf": ["threejs-performance"],
     "audit": ["accessibility", "unslop-anything", "seo"],
+    "componentes": ["frontend-design", "unslop", "accessibility"],
+    "carrusel": ["threejs-performance", "accessibility"],
+    "micro": ["unslop", "accessibility"],
 }
 PASSAGES = {
     BRIEF: r"1\. (?:Define el resultado|Identifica quién).*?\.",
@@ -240,11 +308,21 @@ def section(name, term, offline):
     return 0
 
 
+def propose(kind):
+    data = PROFILES[kind]
+    print(f"## Propuesta de componentes · {data['titulo']}")
+    for label, desc in data["opciones"]:
+        print(f"- **{label}:** {desc}")
+    print(f"- **Evitar:** {data['evitar']}")
+    print(f"> Pregunta al usuario qué opción prefiere (A, B, C o mezcla) antes de construir; amplía reglas con `{data['foco']}`.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--focus", nargs="+", choices=FOCUSES, help="Una o más tareas")
     parser.add_argument("--case", choices=CASES)
     parser.add_argument("--rubro", choices=SECTORS, help="Selecciona solo un ejemplo comercial")
+    parser.add_argument("--propose", choices=tuple(PROFILES), help="Propone 3 combinaciones de componentes para elegir")
     parser.add_argument("--react", action="store_true")
     parser.add_argument("--offline", "--read-only", action="store_true", help="Sin descargas ni escrituras")
     parser.add_argument("--extras", action="store_true", help=argparse.SUPPRESS)
@@ -261,7 +339,7 @@ def main():
         return section(*args.section, args.offline or args.extras)
     if args.install and args.offline:
         parser.error("--install requiere permitir escrituras")
-    focuses = list(dict.fromkeys(args.focus or ([] if args.case or args.rubro else ["web"])))
+    focuses = list(dict.fromkeys(args.focus or ([] if args.case or args.rubro or args.propose else ["web"])))
     if args.plan:
         for task in args.focus or ROUTES:
             print(task, *select([task], args.react))
@@ -285,6 +363,8 @@ def main():
         guide("rubros", args.rubro)
     if args.case:
         guide("casos", args.case)
+    if args.propose:
+        propose(args.propose)
     for name, path in found.items():
         print(f"[{name}] {excerpt(name, path, focuses)}")
     if errors:
