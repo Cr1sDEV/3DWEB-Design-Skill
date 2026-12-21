@@ -29,7 +29,7 @@ if __name__ == "__main__":
     entry = size(skill / "SKILL.md")
     guides = sum(size(p) for p in (skill / "references").glob("*.md"))
     print("3DWEB:", entry, "| guías opcionales:", guides)
-    for focus in ("web", "model", "ux", "perf", "audit"):
+    for focus in prepare.FOCUSES:
         with redirect_stdout(StringIO()) as out:
             prepare.context(found, focus, react=True)
         print(f"{focus} --react + 3DWEB:", entry + tokens(out.getvalue()))

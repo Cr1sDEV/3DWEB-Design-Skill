@@ -1,0 +1,54 @@
+/* Select the effects you need. Set --fx-fill and --fx-focus to match the page. */
+[data-fx] {
+  --fx-ease: cubic-bezier(.2, .75, .25, 1);
+  --fx-active: 0;
+  transition: transform 110ms var(--fx-ease);
+}
+[data-fx]:focus-visible {
+  outline: 3px solid var(--fx-focus, currentColor);
+  outline-offset: 4px;
+}
+[data-fx]:is(:focus-visible, :active, [aria-current="true"], [aria-pressed="true"]) {
+  --fx-active: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-fx]:not(:disabled, [aria-disabled="true"]):hover { --fx-active: 1; }
+}
+[data-fx]:not(:disabled, [aria-disabled="true"]):active { transform: scale(.98); }
+[data-fx="fill"], [data-fx="line"] {
+  position: relative;
+  isolation: isolate;
+}
+[data-fx="fill"] { overflow: hidden; }
+[data-fx="fill"]::before, [data-fx="line"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-origin: left;
+  transform: scaleX(var(--fx-active));
+  transition: transform 230ms var(--fx-ease);
+}
+[data-fx="fill"]::before {
+  z-index: -1;
+  background: var(--fx-fill, rgb(128 128 128 / 18%));
+}
+[data-fx="line"]::after {
+  inset-block-start: auto;
+  height: 2px;
+  background: currentColor;
+}
+[data-fx="fill"]:dir(rtl)::before, [data-fx="line"]:dir(rtl)::after {
+  transform-origin: right;
+}
+[data-fx="arrow"] > [aria-hidden="true"] {
+  display: inline-block;
+  transform: translateX(calc(var(--fx-active) * var(--fx-shift, 3px)));
+  transition: transform 160ms var(--fx-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-fx], [data-fx]::before, [data-fx]::after,
+  [data-fx="arrow"] > [aria-hidden="true"] { transition: none; }
+  [data-fx]:not(:disabled, [aria-disabled="true"]):active,
+  [data-fx="arrow"] > [aria-hidden="true"] { transform: none; }
+}

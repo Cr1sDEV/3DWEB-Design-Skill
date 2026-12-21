@@ -69,6 +69,22 @@ class Sandbox(unittest.TestCase):
         self.assertIn(prepare.BRIEF, errors)
         self.assertEqual(list(partial.iterdir()), [])
 
+    def test_update_preserves_previous_installation_and_includes_css(self):
+        current = self.base / "3dweb"
+        current.mkdir(parents=True)
+        old = "---\nname: 3dweb\n---\nMis ajustes"
+        (current / "SKILL.md").write_text(old)
+        args = ("--target", "codex", "--offline")
+        self.run_script(REPO / "install.py", *args, code=1)
+        self.assertEqual((current / "SKILL.md").read_text(), old)
+        for _ in range(2):
+            self.run_script(REPO / "install.py", "--update", *args, code=1)
+        copies = list((self.home / ".3dweb/backups").rglob("SKILL.md"))
+        self.assertEqual([p.read_text() for p in copies], [old])
+        self.assertEqual((current / "assets/motion.css").read_bytes(),
+                         (prepare.HERE.parent / "assets/motion.css").read_bytes())
+        self.assertFalse(self.google.exists())
+
     def test_unavailable_network_keeps_other_skills(self):
         with (contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()),
               patch.object(prepare, "download", side_effect=TimeoutError("timeout"))):
@@ -99,7 +115,7 @@ class Sandbox(unittest.TestCase):
         self.run_script(REPO / "install.py", "--check")
         for base in self.google, self.base:
             script = base / "3dweb/scripts/prepare.py"
-            for focus in ("web", "ux", "perf", "audit", "model"):
+            for focus in prepare.FOCUSES:
                 output = self.run_script(script, "--focus", focus, "--offline")
                 self.assertNotIn("Consulta ", output)
                 self.assertNotIn(prepare.REACT, output)

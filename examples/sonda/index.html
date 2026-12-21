@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sonda — Paisajes sonoros</title>
+    <link rel="stylesheet" href="../../skills/3dweb/assets/motion.css" />
+    <link rel="stylesheet" href="sonda.css" />
+    <script defer src="sonda.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg
+          viewBox="0 0 48 44"
+          aria-hidden="true"
+          stroke="currentColor"
+          stroke-width="5"
+        >
+          <path d="M4 17v12M12 9v25M20 2v40M28 7v30M36 12v20M44 16v10" />
+        </svg>
+        Sonda
+      </div>
+      <span class="subtitle">Paisajes sonoros</span>
+      <button id="about" data-fx="line" aria-haspopup="dialog">
+        El proyecto
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M4 16 16 4M4 4h12v12" />
+        </svg>
+      </button>
+    </header>
+
+    <main>
+      <div id="art" aria-hidden="true">
+        <div id="sun"></div>
+        <canvas id="waves"></canvas>
+      </div>
+      <div class="copy">
+        <p class="number">
+          Pieza <span id="index">01</span><span class="rule"></span>03
+        </p>
+        <div aria-live="polite" aria-atomic="true">
+          <h1>Marea</h1>
+          <p id="caption">Olas lentas y un pulso grave.</p>
+        </div>
+        <button data-fx="fill" id="listen">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path class="play" d="M5 2.5 17 10 5 17.5Z" />
+            <path class="pause" d="M4 3h4v14H4zM12 3h4v14h-4z" />
+          </svg>
+          <span>Escuchar</span>
+        </button>
+        <p id="error" role="status"></p>
+      </div>
+      <button
+        id="motion"
+        title="Pausar fondo"
+        aria-label="Pausar fondo"
+        data-fx="press"
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path class="pause" d="M5 3h3v14H5zM12 3h3v14h-3z" />
+          <path class="play" d="M5 2.5 17 10 5 17.5Z" />
+        </svg>
+      </button>
+    </main>
+
+    <nav aria-label="Elegir pieza">
+      <div class="list">
+        <button class="track" data-fx="line" aria-current="true">
+          <span>01</span>Marea
+        </button>
+        <button class="track" data-fx="line"><span>02</span>Bruma</button>
+        <button class="track" data-fx="line"><span>03</span>Duna</button>
+      </div>
+      <div class="arrows">
+        <button data-fx="arrow" id="prev" aria-label="Pieza anterior">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12H3m8-8-8 8 8 8" />
+          </svg>
+        </button>
+        <button data-fx="arrow" id="next" aria-label="Pieza siguiente">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 12h18m-8-8 8 8-8 8" />
+          </svg>
+        </button>
+      </div>
+    </nav>
+
+    <dialog aria-labelledby="project">
+      <div class="inside">
+        <h2 id="project">Sonda</h2>
+        <p>
+          Tres paisajes para escuchar con los ojos abiertos. Marea, Bruma y Duna
+          combinan ondas dibujadas con acordes que cambian lentamente.
+        </p>
+        <p>
+          Tu navegador genera tanto el sonido como el dibujo. Pulsa «Escuchar»
+          para empezar. Puedes detener el fondo y seguir escuchando la pieza.
+        </p>
+        <form method="dialog">
+          <button data-fx="fill" autofocus>Cerrar</button>
+        </form>
+      </div>
+    </dialog>
+  </body>
+</html>

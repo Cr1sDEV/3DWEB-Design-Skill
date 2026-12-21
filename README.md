@@ -1,10 +1,22 @@
 # 3DWEB
 
-Skill en español para **Codex y Antigravity**. Diseña páginas interactivas, construye modelos 3D y comprueba que el visitante pueda completar una acción en móvil y escritorio. Funciona con el stack del proyecto, incluido HTML sin framework.
+Skill en español para **Codex y Antigravity**. Crea páginas profesionales con una dirección visual adaptada a cada marca. Elige composición, tipografía, fondos y transiciones según lo que el visitante quiere hacer. El 3D es opcional. Funciona con el stack del proyecto, incluido HTML sin framework.
+
+## Dos formas de usar 3DWEB
+
+[![Sonda con ondas de tinta sobre papel y un sol naranja](examples/sonda/sonda.png)](examples/sonda/index.html)
+
+**Sonda · dirección visual y movimiento.** Abre [examples/sonda/index.html](examples/sonda/index.html) en la copia local del repositorio. Cambia de pieza, pulsa «Escuchar» y pausa el fondo mientras suena el audio. Los trazos de Canvas, la tipografía y el color forman un cartel interactivo. La demo usa los [efectos CSS de la skill](skills/3dweb/assets/motion.css) y respeta la preferencia de movimiento reducido.
 
 [![Demo Rama con la lámpara encendida en acabado musgo, control de giro y selector de color](examples/rama/rama.png)](examples/rama/index.html)
 
-**Prueba la demo.** Abre [examples/rama/index.html](examples/rama/index.html) desde la copia local del repositorio. Arrastra la lámpara, cambia el acabado y enciéndela. «Vista inicial» recupera el ángulo sin perder tu selección. También puedes usar el teclado. La geometría de revolución se proyecta en Canvas y la iluminación es simulada. El ejemplo funciona sin servidor ni red.
+**Rama · producto en 3D.** Abre [examples/rama/index.html](examples/rama/index.html) desde la copia local del repositorio. Arrastra la lámpara, cambia el acabado y enciéndela. «Vista inicial» recupera el ángulo sin perder tu selección. También puedes usar el teclado. La geometría de revolución se proyecta en Canvas y la iluminación es simulada. Ambas demos funcionan sin servidor ni red.
+
+## Cómo se adapta al proyecto
+
+La [guía de estilo](skills/3dweb/references/estilo.md) ofrece siete direcciones que se adaptan al contenido. Una revista puede priorizar la lectura y una apertura fotográfica. Una herramienta de uso diario necesita datos alineados y controles estables. Una web cultural admite una composición de cartel y fondos generativos.
+
+La [guía de movimiento](skills/3dweb/references/movimiento.md) vincula cada transición a una acción. Incluye fondos por capas, cambios de ambiente, patrones generativos, diálogo, selección, espera y confirmación. El recurso opcional [motion.css](skills/3dweb/assets/motion.css) ofrece un barrido para la acción principal, subrayado de enlaces, flechas direccionales y respuesta al pulsar.
 
 ## Instalar
 
@@ -26,7 +38,13 @@ Si tu sistema usa `python3` o `py -3`, sustituye `python` en los comandos. El in
 
 Abre una conversación nueva si el agente aún no muestra la skill. En Antigravity CLI también puedes usar `/skills reload`. Para instalar manualmente copia la carpeta completa [skills/3dweb](skills/3dweb) a uno de esos destinos. El agente completará las dependencias al primer uso.
 
+Para actualizar desde una copia anterior, ejecuta `git pull --ff-only` y después `python install.py --update`. Si hay diferencias, el instalador mueve cada carpeta anterior de 3DWEB a `~/.3dweb/backups/` e imprime su ubicación. Si personalizaste la skill, recupera tus cambios desde esa copia. Las cinco dependencias existentes se conservan.
+
 ## Qué pedirle
+
+> $3dweb Diseña una web para un festival de música. Usa una composición de cartel, un fondo que cambie con el artista y transiciones distintas para comprar, explorar y volver. Debe funcionar con movimiento reducido.
+
+> /3dweb Dale a mi estudio de arquitectura un estilo editorial. Aprovecha las imágenes existentes, ajusta tipografía y espacios y anima el paso entre proyectos. Evita el 3D.
 
 > $3dweb Crea una ficha de producto para una lámpara. Quiero cambiar su acabado, encenderla y verla desde varios ángulos. Conserva la elección al restablecer la cámara. Debe funcionar con teclado y en móvil.
 
@@ -55,9 +73,9 @@ Las cuatro descargas públicas requieren acceso a GitHub. Cada carpeta se compru
 
 ## Consumo de contexto
 
-Los modos `web`, `ux`, `model`, `perf` y `audit` seleccionan fragmentos de las guías. `--react` añade las reglas relevantes de Vercel. El agente consulta por separado [experiencia](skills/3dweb/references/experiencia.md), [modelado](skills/3dweb/references/modelado.md) e [integración](skills/3dweb/references/integracion.md) según el trabajo.
+Los modos `web`, `style`, `motion`, `ux`, `model`, `perf` y `audit` seleccionan fragmentos de las guías. `--react` añade las reglas relevantes de Vercel. El agente consulta por separado las referencias de estilo, movimiento, [experiencia](skills/3dweb/references/experiencia.md), [modelado](skills/3dweb/references/modelado.md) e [integración](skills/3dweb/references/integracion.md) según el trabajo.
 
-En una prueba local con `o200k_base`, la entrada de 3DWEB y los extractos de `web --react` sumaron **1.411 tokens**. Los cinco archivos `SKILL.md` completos sumaron 18.548. Abrir las tres guías opcionales de 3DWEB añadió 2.396. La comparación mide texto de instrucciones. El consumo total varía con el agente, las versiones instaladas, el código, las imágenes y las pruebas.
+En una prueba local con `o200k_base`, la entrada de 3DWEB y los extractos de `web --react` sumaron **1.447 tokens**. Con `motion --react` sumaron 1.449. Los cinco archivos `SKILL.md` completos sumaron 18.548. Abrir las cinco guías opcionales de 3DWEB añadiría 4.166. La comparación mide texto de instrucciones. El consumo total varía con el agente, las versiones instaladas, el código, las imágenes y las pruebas.
 
 ## Verificación
 
@@ -65,7 +83,7 @@ En una prueba local con `o200k_base`, la entrada de 3DWEB y los extractos de `we
 python -m unittest discover -s tests -v
 ```
 
-Para probar también la descarga y recuperación en un perfil temporal, define `TEST_3DWEB_NETWORK=1` antes de ejecutar las pruebas. La medición opcional se reproduce con `uv run --with tiktoken tests/measure_context.py`. La prueba de la demo usa Chrome y Playwright para Node.js con `node tests/rama.cjs`. Añade `--preview` para actualizar la captura.
+Para probar también la descarga y recuperación en un perfil temporal, define `TEST_3DWEB_NETWORK=1` antes de ejecutar las pruebas. La medición opcional se reproduce con `uv run --with tiktoken tests/measure_context.py`. Las demos se prueban con Chrome y Playwright para Node.js mediante `node tests/sonda.cjs` y `node tests/rama.cjs`. Añade `--preview` para actualizar cada captura.
 
 ## Licencia
 

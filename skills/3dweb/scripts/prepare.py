@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 SOURCES = json.loads((HERE / "sources.json").read_text(encoding="utf-8"))
 BRIEF = "mejorar-preguntas"
 REACT = "vercel-react-best-practices"
+FOCUSES = ("web", "style", "motion", "ux", "model", "perf", "audit")
 LIMIT = 32 * 1024 * 1024
 
 
@@ -134,9 +135,14 @@ def context(found, focus, react):
     sections = [(BRIEF, "SKILL.md", "Formula el encargo web", 0, 2)]
     if focus != "perf":
         sections.append(("refero-design", "SKILL.md", "Non-Negotiables", 10, 5))
-        guide = "motion" if focus == "ux" else "color" if focus == "model" else "typography"
+        guide = "motion" if focus in ("ux", "motion") else "color" if focus == "model" else "typography"
         sections.append(("refero-design", f"references/{guide}.md", "0. Context First", 3, 3))
-        if focus == "web":
+        if focus == "style":
+            sections.append(("refero-design", "references/color.md", "0. Context First", 3, 3))
+            sections.append(("unslop", "SKILL.md", "Direction", 3, 3))
+        elif focus == "motion":
+            sections.append(("unslop", "SKILL.md", "9. Motion", 3, 2))
+        elif focus == "web":
             sections.append(("unslop", "SKILL.md", "Direction", 2, 3))
         elif focus == "model":
             sections.append(("unslop", "SKILL.md", "8. Visuals", 0, 2))
@@ -148,6 +154,8 @@ def context(found, focus, react):
         sections.append(("unslop-anything", "reference/performance.md", "The rule", 0, 3))
     elif focus == "ux":
         sections.append(("unslop-anything", "reference/web.md", "The web floor", 1, 3))
+    elif focus == "motion":
+        sections.append(("unslop-anything", "reference/web.md", "The web floor", 6, 3))
     else:
         sections.append(("unslop-anything", "reference/web.md", "Two kinds of page", 1, 2))
     if react:
@@ -169,7 +177,7 @@ def context(found, focus, react):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--focus", choices=("web", "model", "ux", "perf", "audit"), default="web")
+    parser.add_argument("--focus", choices=FOCUSES, default="web")
     parser.add_argument("--react", action="store_true")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="Solo listar, sin escribir ni conectar")
