@@ -1,6 +1,6 @@
 ---
 name: 3dweb
-description: Web por rubro, tiendas, configuradores, scroll 3D, pasos (1→4) e inspección de piezas. UX, Three.js, GLB y rendimiento.
+description: Web por rubro, tiendas, configuradores, scroll 3D, pasos (1→4), 3D PBR no genérico e inspección de piezas. UX, Three.js, GLB y revisión.
 ---
 
 # 3DWEB
@@ -11,7 +11,7 @@ Ejecuta `python "<skill>/scripts/prepare.py" --focus tienda --rubro teclados` se
 
 - [Encargo](references/encargo.md): `empresa` | `propio`. Pregunta lo pendiente e investiga referencias.
 - [Tienda](references/tienda.md): `tienda` | `checkout` | `seo`. Elige [rubro](references/rubros.md) o [caso](references/casos.md).
-- [scroll](references/scroll.md) (cámara continua), [pasos](references/pasos.md) (Paso 1→4), `inspeccion` (tocar piezas).
-- [style](references/estilo.md), [ux](references/experiencia.md), [motion](references/movimiento.md), [model](references/modelado.md), [visor](references/integracion.md), `perf`, `audit`.
+- [scroll](references/scroll.md) (continuo), [pasos](references/pasos.md) (Paso 1→4), `inspeccion` (tocar piezas).
+- [style](references/estilo.md), [ux](references/experiencia.md), [motion](references/movimiento.md), [model](references/modelado.md) (`studio-3d.mjs` + `auditScene`, sin primitivas genéricas), [visor](references/integracion.md), `perf`, `audit`.
 
-Respeta stack/alcance. Prueba móvil, escritorio, flujo y fallos; corrige y resume pruebas y límites.
+Respeta stack/alcance. Tras cada cambio revisa capturas, estados y regresiones (`review_site.mjs --states --compare`), corrige y resume pruebas y límites.

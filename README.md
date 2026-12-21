@@ -18,7 +18,7 @@ La [guía de estilo](skills/3dweb/references/estilo.md) ofrece siete direcciones
 
 La [guía de movimiento](skills/3dweb/references/movimiento.md) vincula cada transición a una acción. Incluye fondos por capas, cambios de ambiente, patrones generativos, diálogo, selección, espera y confirmación. El recurso opcional [motion.css](skills/3dweb/assets/motion.css) ofrece un barrido para la acción principal, subrayado de enlaces, flechas direccionales y respuesta al pulsar.
 
-Para encargos comerciales e interactivos, la skill añade [encargo](skills/3dweb/references/encargo.md) (`empresa` o `propio`), [tienda](skills/3dweb/references/tienda.md) (`tienda`, `checkout`, `seo`), 13 [rubros](skills/3dweb/references/rubros.md) (incluye `electronica`), [casos](skills/3dweb/references/casos.md) de referencia, [scroll](skills/3dweb/references/scroll.md) cinematográfico 3D y [pasos](skills/3dweb/references/pasos.md) (`Paso 1 → 2 → 3 → 4`) con transiciones interrumpibles e inspección reversible de piezas. Incluye utilidades ES module opcionales: [scroll-scene.mjs](skills/3dweb/assets/scroll-scene.mjs), [step-scene.mjs](skills/3dweb/assets/step-scene.mjs) (`[data-step-status]`, `--step-progress`) e [inspect-parts.mjs](skills/3dweb/assets/inspect-parts.mjs).
+Para encargos comerciales e interactivos, la skill añade [encargo](skills/3dweb/references/encargo.md) (`empresa` o `propio`), [tienda](skills/3dweb/references/tienda.md) (`tienda`, `checkout`, `seo`), 13 [rubros](skills/3dweb/references/rubros.md) (incluye `electronica`), [casos](skills/3dweb/references/casos.md) de referencia, [scroll](skills/3dweb/references/scroll.md) cinematográfico 3D y [pasos](skills/3dweb/references/pasos.md) (`Paso 1 → 2 → 3 → 4`) con transiciones interrumpibles e inspección reversible de piezas. Incluye utilidades ES module opcionales: [scroll-scene.mjs](skills/3dweb/assets/scroll-scene.mjs), [step-scene.mjs](skills/3dweb/assets/step-scene.mjs) (`[data-step-status]`, `--step-progress`), [inspect-parts.mjs](skills/3dweb/assets/inspect-parts.mjs) y [studio-3d.mjs](skills/3dweb/assets/studio-3d.mjs) (`createStudio`, `bevelBox`, `surfaceTextures`, `contactShadow`, `fitDistance`, `auditScene`).
 
 ## Instalar
 
@@ -76,7 +76,7 @@ Cada descarga pública requiere acceso a GitHub y se verifica con su commit y su
 - `python skills/3dweb/scripts/prepare.py --section SKILL TEMA` lee una sección concreta de un especialista (`?` lista los títulos disponibles).
 - `python skills/3dweb/scripts/model_stats.py ruta/modelo.glb` resume mallas, triángulos, imágenes y extensiones de GLB o glTF 2.0. Excluye el peso de archivos externos y cuenta cada malla una vez.
 - `node skills/3dweb/scripts/review_glb.mjs modelo.glb vistas.png` genera una lámina de inspección de 6 vistas del GLB con `three`, `playwright` y Chromium locales (admite `chrome` o `msedge` al final).
-- `node skills/3dweb/scripts/review_site.mjs index.html carpeta-nueva` revisa escritorio, móvil con movimiento reducido y móvil sin WebGL usando Playwright.
+- `node skills/3dweb/scripts/review_site.mjs index.html carpeta-nueva --states --compare anterior/report.json` revisa escritorio, móvil con movimiento reducido, modo sin WebGL, canvas no vacío, cambio de estados y regresiones tras editar.
 
 ## Consumo de contexto
 

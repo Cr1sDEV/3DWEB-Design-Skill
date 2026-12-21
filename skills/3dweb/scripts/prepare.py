@@ -169,7 +169,7 @@ ROUTES = {
     "motion": ["unslop"],
     "fondos": ["unslop"],
     "ux": ["unslop-anything", "accessibility"],
-    "model": ["threejs-geometry", "threejs-materials"],
+    "model": ["threejs-geometry", "threejs-materials", "threejs-lighting"],
     "materiales": ["threejs-lighting", "threejs-materials"],
     "glb": ["threejs-asset-pipeline"],
     "visor": ["threejs-interaction", "threejs-animation", "threejs-lighting"],

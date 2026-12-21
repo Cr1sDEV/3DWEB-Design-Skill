@@ -61,6 +61,7 @@ class Sandbox(unittest.TestCase):
             self.assertTrue((base / "3dweb/SKILL.md").is_file())
             self.assertTrue((base / "3dweb/assets/scroll-scene.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/step-scene.mjs").is_file())
+            self.assertTrue((base / "3dweb/assets/studio-3d.mjs").is_file())
             self.assertTrue((base / "3dweb/references/pasos.md").is_file())
             self.assertTrue((base / "3dweb/scripts/review_glb.mjs").is_file())
             self.run_script(base / "3dweb/scripts/prepare.py", "--check", code=1)
@@ -92,6 +93,8 @@ class Sandbox(unittest.TestCase):
                          (prepare.HERE.parent / "assets/scroll-scene.mjs").read_bytes())
         self.assertEqual((current / "assets/step-scene.mjs").read_bytes(),
                          (prepare.HERE.parent / "assets/step-scene.mjs").read_bytes())
+        self.assertEqual((current / "assets/studio-3d.mjs").read_bytes(),
+                         (prepare.HERE.parent / "assets/studio-3d.mjs").read_bytes())
         self.assertEqual((current / "references/pasos.md").read_bytes(),
                          (prepare.HERE.parent / "references/pasos.md").read_bytes())
         self.assertFalse(self.google.exists())
@@ -340,6 +343,68 @@ console.log('step-scene assertions passed');
         )
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn("step-scene assertions passed", result.stdout)
+
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_studio_3d_module_bevel_fit_and_audit(self):
+        mod_url = (REPO / "skills/3dweb/assets/studio-3d.mjs").as_uri()
+        script = f"""
+import assert from 'node:assert/strict';
+import {{ fitDistance, auditScene }} from {json.dumps(mod_url)};
+
+// Portrait mobile needs farther camera distance than desktop landscape to avoid cropping
+const desktopDist = fitDistance(1.5, 16 / 9, 34, 1.08);
+const mobileDist = fitDistance(1.5, 9 / 16, 34, 1.08);
+assert.ok(mobileDist > desktopDist * 1.4, 'mobile distance should exceed desktop: ' + mobileDist + ' vs ' + desktopDist);
+
+const makeGroup = (children) => ({{
+  traverse(fn) {{
+    fn(this);
+    for (const c of children) c.traverse ? c.traverse(fn) : fn(c);
+  }},
+}});
+
+// 1. Generic raw BoxGeometry + unlit metal + single material + no shadow must FAIL audit
+const flatMat = {{ roughness: 0.4, metalness: 0.8, color: {{ getHex: () => 0x555555 }} }};
+const rawBox = () => ({{ isMesh: true, visible: true, geometry: {{ type: 'BoxGeometry', attributes: {{ position: {{ array: [0, 1, 2] }} }} }}, material: flatMat, userData: {{}} }});
+const genericRoot = makeGroup([rawBox(), rawBox(), rawBox(), rawBox()]);
+const bad = auditScene(genericRoot, {{ scene: {{ environment: null }} }});
+assert.equal(bad.ok, false);
+assert.ok(bad.issues.some((m) => /BoxGeometry/.test(m)), 'expected BoxGeometry issue: ' + bad.issues);
+assert.ok(bad.issues.some((m) => /scene\\.environment/.test(m)), 'expected missing env issue: ' + bad.issues);
+assert.ok(bad.issues.some((m) => /menos de 2 materiales/.test(m)), 'expected flat material issue: ' + bad.issues);
+assert.ok(bad.hints.some((m) => /sombra de contacto/.test(m)), 'expected shadow hint: ' + bad.hints);
+
+// 2. Crafted multi-material beveled scene + environment + contact shadow + InstancedMesh + partId must PASS
+const shellMat = {{ roughness: 0.36, metalness: 0.45, color: {{ getHex: () => 0xd5cec2 }} }};
+const brassMat = {{ roughness: 0.22, metalness: 0.90, color: {{ getHex: () => 0xb48a48 }} }};
+const goodRoot = makeGroup([
+  {{ isMesh: true, visible: true, geometry: {{ type: 'ExtrudeGeometry', attributes: {{ position: {{ array: [0, 1, 2] }} }} }}, material: shellMat, userData: {{ partId: 'chasis' }} }},
+  {{ isMesh: true, visible: true, isInstancedMesh: true, geometry: {{ type: 'ExtrudeGeometry', attributes: {{ position: {{ array: [0, 1, 2] }} }} }}, material: brassMat, userData: {{ partId: 'perilla' }} }},
+  {{ isMesh: true, visible: true, geometry: {{ type: 'LatheGeometry', attributes: {{ position: {{ array: [0, 1, 2] }} }} }}, material: brassMat, userData: {{ partId: 'dial' }} }},
+  {{ isMesh: true, visible: true, geometry: {{ type: 'PlaneGeometry' }}, material: {{ transparent: true }}, userData: {{ skipPick: true, isContactShadow: true }} }},
+]);
+const good = auditScene(goodRoot, {{ scene: {{ environment: {{ isTexture: true }} }} }});
+assert.equal(good.ok, true, 'expected crafted scene to pass, got issues: ' + good.issues);
+assert.equal(good.stats.hasShadow, true);
+assert.equal(good.stats.instanced, 1);
+assert.equal(good.stats.partIds.length, 3);
+assert.equal(good.hints.length, 0);
+
+// 3. NaN geometry must be caught
+const nanRoot = makeGroup([
+  {{ isMesh: true, visible: true, geometry: {{ type: 'BufferGeometry', attributes: {{ position: {{ array: [0, Number.NaN, 1] }} }} }}, material: shellMat, userData: {{}} }},
+]);
+const nanAudit = auditScene(nanRoot);
+assert.equal(nanAudit.ok, false);
+assert.ok(nanAudit.issues.some((m) => /NaN/.test(m)));
+console.log('studio-3d assertions passed');
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True, encoding="utf8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("studio-3d assertions passed", result.stdout)
 
     def test_inventory(self):
         doc = {

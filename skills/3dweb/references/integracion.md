@@ -2,14 +2,14 @@
 
 ## Carga y elección
 
-Para giro, [anotaciones](https://modelviewer.dev/examples/annotations/) o [variantes](https://modelviewer.dev/examples/scenegraph/) simples considera `model-viewer`. Para despiece, shaders o cámara narrativa usa el motor compatible; en Three.js configura [GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html) con decodificadores y entorno prefiltrado PBR.
+Para giro, [anotaciones](https://modelviewer.dev/examples/annotations/) o [variantes](https://modelviewer.dev/examples/scenegraph/) simples usa `model-viewer`. Para despiece, pasos o shaders usa Three.js con [studio-3d.mjs](../assets/studio-3d.mjs) (`createStudio`, `contactShadow`, `auditScene`) y [GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html) + entorno PBR prefiltrado.
 
-Entrega título, precio, controles y acción en HTML. Reserva espacio con [póster](https://modelviewer.dev/examples/loading/) del mismo encuadre hasta el primer cuadro válido. Difiere visores secundarios hasta visibilidad o intención; si falla WebGL/red/decodificación conserva imagen, opciones y botón de reintento. En React/Next limita el cliente al visor, usa importación dinámica, referencias por cuadro y una sola selección sin remontar el lienzo.
+Entrega título, precio, controles y acción en HTML. Reserva espacio con [póster](https://modelviewer.dev/examples/loading/) del mismo encuadre hasta el primer cuadro válido; difiere visores secundarios y conserva imagen, opciones y reintento si falla WebGL/red. En React/Next limita el cliente al visor con importación dinámica, refs por cuadro y una selección sin remontar el lienzo.
 
 ## Cámara e interacción
 
-- Encuadre mínimo para esfera de radio `r`: `r / sin(min(fovV, fovH) / 2)` (radianes) más margen; recalcula al redimensionar sin recentrar durante gestos.
-- En scroll/pasos asigna objetivo, detalle y texto por estado; interpola reversible sin capturar rueda, congela al intervenir y ofrece vistas manuales, reinicio y acceso directo con movimiento reducido.
+- Encuadre mínimo (`fitDistance`): `r / sin(min(fovV, fovH) / 2)` (radianes) + margen; recalcula en resize sin recentrar durante gestos.
+- En scroll/pasos asigna objetivo, detalle y texto por estado; interpola reversible sin capturar rueda, congela al intervenir y ofrece reinicio y acceso directo con movimiento reducido.
 - Giro horizontal: `touch-action: pan-y pinch-zoom`, umbral tap/arrastre, limpieza en `pointercancel` y `pointer-events: none` en fondos decorativos.
 - Proyecta anclajes al rectángulo real, oculta ocluidos y sincroniza lista HTML por ID.
 
