@@ -1,4 +1,5 @@
-"""Resolve 3DWEB skills and print only the guidance for the requested work."""
+"""Selecciona guías y especialistas de 3DWEB. Instala solo los necesarios."""
+from functools import lru_cache
 import argparse
 import hashlib
 import http.client
@@ -16,8 +17,38 @@ HERE = Path(__file__).resolve().parent
 SOURCES = json.loads((HERE / "sources.json").read_text(encoding="utf-8"))
 BRIEF = "mejorar-preguntas"
 REACT = "vercel-react-best-practices"
-FOCUSES = ("web", "style", "motion", "ux", "model", "perf", "audit")
+FOCUSES = {
+    "scroll": ("scroll", "Dirección", "Implementación", "Validación"),
+    "inspeccion": ("scroll", "Inspección", "Validación"),
+    "tienda": ("tienda", "Decisión", "Configuración"),
+    "checkout": ("tienda", "Carrito", "Pruebas"),
+    "seo": ("tienda", "Descubrimiento"),
+    "web": ("encargo", "Conversación", "Investigación visual"),
+    "empresa": ("encargo", "Conversación", "Empresa existente", "Investigación visual"),
+    "propio": ("encargo", "Conversación", "Proyecto propio", "Investigación visual"),
+    "style": ("estilo", "Decidir antes", "Llevarlo"),
+    "motion": ("movimiento", "Botones", "Verificación"),
+    "fondos": ("movimiento", "Fondos"),
+    "ux": ("experiencia", "Interacción", "Estados"),
+    "model": ("modelado", "Elegir", "Pasadas", "Aceptación"),
+    "materiales": ("modelado", "Pasadas", "Materiales"),
+    "glb": ("modelado", "Aceptación", "Archivo GLB"),
+    "visor": ("integracion", "Carga", "Cámara"),
+    "perf": ("integracion", "Rendimiento"),
+    "audit": ("experiencia", "Prueba de entrega"),
+}
+CASES = ("cassian", "seasats", "aurora", "samara", "otros")
 LIMIT = 32 * 1024 * 1024
+
+
+def guide(filename, *headings):
+    path = HERE.parent / "references" / (filename + ".md")
+    parts = re.split(r"(?m)^## ", path.read_text(encoding="utf-8-sig"))[1:]
+    for title in headings:
+        matches = [p for p in parts if p.casefold().startswith(title.casefold())]
+        if len(matches) != 1:
+            raise ValueError(f"Sección ambigua o ausente en {path.name}: {title}")
+        print("## " + matches[0].strip())
 
 
 def roots():
@@ -29,7 +60,7 @@ def roots():
     # A development checkout should never receive downloaded dependencies.
     primary = parent if parent.name == "skills" and (
         parent in (shared, codex, google) or parent.parent.name == ".agents"
-    ) else shared
+    ) else codex
     return list(dict.fromkeys([primary, shared, codex, google,
                                home / ".gemini/antigravity/skills"]))
 
@@ -58,13 +89,18 @@ def unpack(raw, source):
     return files
 
 
-def download(source):
-    url = f"https://codeload.github.com/{source['repo']}/zip/{source['commit']}"
+@lru_cache(maxsize=4)
+def archive(url):
     with urllib.request.urlopen(url, timeout=25) as response:
         raw = response.read(LIMIT + 1)
     if len(raw) > LIMIT:
         raise ValueError("descarga demasiado grande")
-    return unpack(raw, source)
+    return raw
+
+
+def download(source):
+    url = f"https://codeload.github.com/{source['repo']}/zip/{source['commit']}"
+    return unpack(archive(url), source)
 
 
 def publish(dest, files):
@@ -90,9 +126,9 @@ def valid(folder, name):
                           content, re.M))
 
 
-def resolve(locations, *, check=False, offline=False):
+def resolve(locations, names, *, check=False):
     found, errors = {}, {}
-    for name in [BRIEF, *SOURCES]:
+    for name in names:
         try:
             aliases = (name, "react-best-practices") if name == REACT else (name,)
             existing = next((base / alias for base in locations for alias in aliases
@@ -103,94 +139,154 @@ def resolve(locations, *, check=False, offline=False):
             dest = locations[0] / name
             if dest.exists() or dest.is_symlink():
                 raise ValueError(f"instalación incompleta, se conserva {dest}")
-            if check or (offline and name != BRIEF):
+            if check:
                 raise ValueError("ausente")
             files = ({"SKILL.md": (HERE / "mejorar-preguntas.md").read_bytes()}
                      if name == BRIEF else download(SOURCES[name]))
             publish(dest, files)
             found[name] = dest
-            print(f"+ {name} -> {dest}")
+            print(f"+ {name}", file=sys.stderr)
         except (OSError, ValueError, zipfile.BadZipFile, http.client.HTTPException, EOFError) as exc:
             errors[name] = str(exc)
             print(f"! {name}: {exc}", file=sys.stderr)
     return found, errors
 
 
-def extract(folder, filename, heading, start, count):
-    """Take whole markdown lines from a known section, bounded for local variants."""
-    try:
-        content = (folder / filename).read_text(encoding="utf-8-sig")
-    except (OSError, UnicodeError):
-        return ""
-    block = re.search(rf"^## {re.escape(heading)}[ \t]*\n(.*?)(?=^## |\Z)",
-                      content, re.M | re.S)
-    if not block:
-        return ""
-    lines = [line.strip() for line in block[1].splitlines() if line.strip()]
-    return "\n".join(lines[start:start + count])[:1100]
+# Match a relevant passage in the installed version. Never execute third-party scripts.
+ROUTES = {
+    "scroll": ["threejs-animation", "threejs-interaction", "threejs-performance"],
+    "inspeccion": ["threejs-interaction", "threejs-animation", "accessibility"],
+    "web": [BRIEF, "refero-design"],
+    "empresa": [BRIEF, "competitor-profiling", "refero-design"],
+    "propio": [BRIEF, "frontend-design"],
+    "tienda": ["cro", "copywriting", "frontend-design"],
+    "checkout": ["cro", "accessibility"],
+    "seo": ["seo"],
+    "style": ["frontend-design", "unslop", "refero-design"],
+    "motion": ["unslop"],
+    "fondos": ["unslop"],
+    "ux": ["unslop-anything", "accessibility"],
+    "model": ["threejs-geometry", "threejs-materials"],
+    "materiales": ["threejs-lighting", "threejs-materials"],
+    "glb": ["threejs-asset-pipeline"],
+    "visor": ["threejs-interaction", "threejs-animation", "threejs-lighting"],
+    "perf": ["threejs-performance"],
+    "audit": ["accessibility", "unslop-anything", "seo"],
+}
+PASSAGES = {
+    BRIEF: r"1\. (?:Define el resultado|Identifica quién).*?\.",
+    "refero-design": r"Did I synthesize [^?]+\?",
+    "unslop": r"\*\*Character\.\*\* [^.]+\.",
+    "unslop-anything": r"Frequently used controls [^.]+\.",
+    "frontend-design": r"Open with the most characteristic [^.]+\.",
+    "competitor-profiling": r"Every claim in a profile [^.]+\.",
+    "copywriting": r"Features: What it does\. Benefits: [^.]+\.",
+    "cro": r"Can a visitor understand [^?]+\?",
+    "seo": r"Title tags present [^\n]+",
+    "accessibility": r"Prefer native interactive elements [^.]+\.",
+    REACT: r"Use Promise.all\(\) for independent operations",
+    "threejs-geometry": r"Cut draw calls: [^\n]+",
+    "threejs-materials": r"glTF ORM: [^\n]+",
+    "threejs-lighting": r"Both renderers prefilter [^\n]+",
+    "threejs-animation": r"Call .mixer.update[^\n]+",
+    "threejs-interaction": r"const hits = raycaster.intersectObjects[^\n]+",
+    "threejs-performance": r"WebGLRenderer's .renderer.info. [^\n]+",
+    "threejs-asset-pipeline": r"Draco output needs [^\n]+",
+    "threejs-react-three-fiber": r".'demand'. renders only after React changes or .invalidate\(\).",
+}
+SECTORS = ("teclados", "audio", "muebles", "calzado", "mandos", "bolsos",
+           "relojes", "bicicletas", "gafas", "sofas", "joyas", "textiles")
 
 
-def context(found, focus, react):
-    # Read selected sections locally. Never run scripts from downloaded packages.
-    sections = [(BRIEF, "SKILL.md", "Formula el encargo web", 0, 2)]
-    if focus != "perf":
-        sections.append(("refero-design", "SKILL.md", "Non-Negotiables", 10, 5))
-        guide = "motion" if focus in ("ux", "motion") else "color" if focus == "model" else "typography"
-        sections.append(("refero-design", f"references/{guide}.md", "0. Context First", 3, 3))
-        if focus == "style":
-            sections.append(("refero-design", "references/color.md", "0. Context First", 3, 3))
-            sections.append(("unslop", "SKILL.md", "Direction", 3, 3))
-        elif focus == "motion":
-            sections.append(("unslop", "SKILL.md", "9. Motion", 3, 2))
-        elif focus == "web":
-            sections.append(("unslop", "SKILL.md", "Direction", 2, 3))
-        elif focus == "model":
-            sections.append(("unslop", "SKILL.md", "8. Visuals", 0, 2))
-        elif focus == "ux":
-            sections.append(("unslop", "SKILL.md", "9. Motion", 0, 3))
-        else:
-            sections.append(("unslop", "SKILL.md", "What good looks like", 0, 3))
-    if focus == "perf":
-        sections.append(("unslop-anything", "reference/performance.md", "The rule", 0, 3))
-    elif focus == "ux":
-        sections.append(("unslop-anything", "reference/web.md", "The web floor", 1, 3))
-    elif focus == "motion":
-        sections.append(("unslop-anything", "reference/web.md", "The web floor", 6, 3))
-    else:
-        sections.append(("unslop-anything", "reference/web.md", "Two kinds of page", 1, 2))
+def select(focuses, react):
+    names = list(dict.fromkeys(n for focus in focuses for n in ROUTES[focus]))
     if react:
-        sections.extend([
-            (REACT, "rules/bundle-conditional.md", "Conditional Module Loading", 0, 1),
-            (REACT, "rules/rerender-use-ref-transient-values.md",
-             "Use useRef for Transient Values", 0, 1),
-        ])
-    for name, filename, heading, start, count in sections:
-        if name not in found:
-            continue
-        folder = found[name]
-        excerpt = extract(folder, filename, heading, start, count)
-        if excerpt:
-            print(f"\n[{name} / {filename} / {heading}]\n{excerpt}")
-        else:
-            print(f"[{name}] Consulta {folder / 'SKILL.md'} ({heading})")
+        names.append(REACT)
+        if any(k in focuses for k in ("visor", "perf", "glb", "model", "materiales", "scroll", "inspeccion")):
+            names.append("threejs-react-three-fiber")
+    return names
+
+
+def excerpt(name, path, focuses):
+    content = (path / "SKILL.md").read_text(encoding="utf-8-sig")
+    pattern = PASSAGES[name]
+    if name == "unslop" and set(focuses) & {"motion", "fondos"}:
+        pattern = r"Keep motion that explains something[^\n]+"
+    match = re.search(pattern, content, re.I)
+    if match:
+        return match[0][:255].rstrip(":,")
+    # Local variants may have a different edition or language.
+    return next((line[:200] for line in content.splitlines()
+                 if 60 <= len(line) and line[0].isupper()), "Consultar " + str(path / "SKILL.md"))
+
+
+def section(name, term, offline):
+    found, errors = resolve(roots(), [name], check=offline)
+    if errors:
+        return 1
+    text = (found[name] / "SKILL.md").read_text(encoding="utf-8-sig")
+    parts = re.split(r"^## ", text, flags=re.M)[1:]
+    titles = [p.splitlines()[0] for p in parts]
+    hits = [p for title, p in zip(titles, parts) if term.casefold() == title.casefold()]
+    if not hits and term != "?":
+        hits = [p for title, p in zip(titles, parts) if term.casefold() in title.casefold()]
+    if len(hits) == 1:
+        print("## " + hits[0].strip())
+    else:
+        print(" | ".join(titles) or str(found[name] / "SKILL.md"))
+    return 0
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--focus", choices=FOCUSES, default="web")
+    parser.add_argument("--focus", nargs="+", choices=FOCUSES, help="Una o más tareas")
+    parser.add_argument("--case", choices=CASES)
+    parser.add_argument("--rubro", choices=SECTORS, help="Selecciona solo un ejemplo comercial")
     parser.add_argument("--react", action="store_true")
+    parser.add_argument("--offline", "--read-only", action="store_true", help="Sin descargas ni escrituras")
+    parser.add_argument("--extras", action="store_true", help=argparse.SUPPRESS)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true", help="Solo listar, sin escribir ni conectar")
-    mode.add_argument("--read-only", action="store_true", help="Extractos locales sin instalar")
-    parser.add_argument("--offline", action="store_true", help="Sin descargas")
+    mode.add_argument("--check", action="store_true", help="Verifica sin instalar")
+    mode.add_argument("--install", action="store_true", help="Preinstala todas o solo las indicadas")
+    mode.add_argument("--plan", action="store_true", help="Muestra rutas sin ejecutar")
+    mode.add_argument("--section", nargs=2, metavar=("SKILL", "TEMA"),
+                      help="Lee una sección del especialista. Usa ? como tema para listar")
     args = parser.parse_args()
-    found, errors = resolve(roots(), check=args.check or args.read_only, offline=args.offline)
-    if args.check:
-        for path in found.values():
-            print(path)
-    else:
-        context(found, args.focus, args.react)
-    return int(bool(errors))
+    if args.section:
+        if args.section[0] not in PASSAGES:
+            parser.error("Especialista desconocido. Consulta --plan --react")
+        return section(*args.section, args.offline or args.extras)
+    if args.install and args.offline:
+        parser.error("--install requiere permitir escrituras")
+    focuses = list(dict.fromkeys(args.focus or ([] if args.case or args.rubro else ["web"])))
+    if args.plan:
+        for task in args.focus or ROUTES:
+            print(task, *select([task], args.react))
+        print("Total:", len(PASSAGES))
+        return 0
+    names = select(focuses, args.react)
+    if (args.install or args.check) and not args.focus:
+        names = list(PASSAGES)
+    found, errors = resolve(roots(), names, check=args.check or args.offline or args.extras)
+    if args.install or args.check:
+        print(f"{len(found)}/{len(names)} disponibles", *found)
+        return int(bool(errors))
+    seen = set()
+    for task in focuses:
+        filename, *titles = FOCUSES[task]
+        for title in titles:
+            if (filename, title) not in seen:
+                guide(filename, title)
+                seen.add((filename, title))
+    if args.rubro:
+        guide("rubros", args.rubro)
+    if args.case:
+        guide("casos", args.case)
+    for name, path in found.items():
+        print(f"[{name}] {excerpt(name, path, focuses)}")
+    if errors:
+        print("Guías locales disponibles. Omitidas:", *errors, file=sys.stderr)
+    return 0
 
 
 if __name__ == "__main__":

@@ -22,5 +22,89 @@
     "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
     "folder": "react-best-practices",
     "sha256": "f1483bb162655d230068500396ae564963ac2d78173cfed5b00dcd8141581fa2"
+  },
+  "frontend-design": {
+    "repo": "anthropics/skills",
+    "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "folder": "frontend-design",
+    "sha256": "d43ace63d22e3502ab5c53b63138dafd0431ed5fd2fa63320285c8167ab27de6"
+  },
+  "threejs-geometry": {
+    "repo": "CloudAI-X/threejs-skills",
+    "commit": "0e181866f095b5f06d005133876e926515390d95",
+    "folder": "threejs-geometry",
+    "sha256": "bb02f6fbcf315505c4bf5776a1d164130c3839a02eee097758f5c2f496995880"
+  },
+  "threejs-materials": {
+    "repo": "CloudAI-X/threejs-skills",
+    "commit": "0e181866f095b5f06d005133876e926515390d95",
+    "folder": "threejs-materials",
+    "sha256": "68463da44a9326c5d054df0fa1ee9693d1ddbac06a869b2e6c0f0533f82cb210"
+  },
+  "threejs-lighting": {
+    "repo": "CloudAI-X/threejs-skills",
+    "commit": "0e181866f095b5f06d005133876e926515390d95",
+    "folder": "threejs-lighting",
+    "sha256": "1a9b6b96b17be05a2b69a280be7712ed328c37f4a04be44fdcf35133d3dd2a62"
+  },
+  "threejs-interaction": {
+    "repo": "CloudAI-X/threejs-skills",
+    "commit": "0e181866f095b5f06d005133876e926515390d95",
+    "folder": "threejs-interaction",
+    "sha256": "015152f895639dd8172f4a597236569e292bb69b306b4ae722cad4c20aff67e8"
+  },
+  "threejs-performance": {
+    "repo": "CloudAI-X/threejs-skills",
+    "commit": "0e181866f095b5f06d005133876e926515390d95",
+    "folder": "threejs-performance",
+    "sha256": "07eadc00869549618c20ab8d7dcfdccb5235a29ea5b847dda0b0c21a07fbc2d7"
+  },
+  "threejs-asset-pipeline": {
+    "repo": "CloudAI-X/threejs-skills",
+    "commit": "0e181866f095b5f06d005133876e926515390d95",
+    "folder": "threejs-asset-pipeline",
+    "sha256": "818f26bfcac29da5a0f98ea782a217d547014442f851511d30cb2345f775b222"
+  },
+  "threejs-animation": {
+    "repo": "CloudAI-X/threejs-skills",
+    "commit": "0e181866f095b5f06d005133876e926515390d95",
+    "folder": "threejs-animation",
+    "sha256": "3498e54a79a86001dacd64636dc71a9f98c6aa3580970bcdb6834dcc8903679b"
+  },
+  "threejs-react-three-fiber": {
+    "repo": "CloudAI-X/threejs-skills",
+    "commit": "0e181866f095b5f06d005133876e926515390d95",
+    "folder": "threejs-react-three-fiber",
+    "sha256": "9d7cec11688471d989b3f3d9fa709c5257da9f1be33905c02a0533f86bdc55b6"
+  },
+  "seo": {
+    "repo": "addyosmani/web-quality-skills",
+    "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+    "folder": "seo",
+    "sha256": "a1d9c068fc1269766034c20151ccea2c8993717a8525e90ba9ad20a6a5a4eb66"
+  },
+  "accessibility": {
+    "repo": "addyosmani/web-quality-skills",
+    "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+    "folder": "accessibility",
+    "sha256": "c8d5c13c7beef6d3fec5b66d8d2da7ce92f62c801c7c880c035260b5efdc55ce"
+  },
+  "cro": {
+    "repo": "coreyhaines31/marketingskills",
+    "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
+    "folder": "cro",
+    "sha256": "d67038dd3c1163f786c65b567ded3832cdbbebb8bc2416736ee397ab286655f4"
+  },
+  "competitor-profiling": {
+    "repo": "coreyhaines31/marketingskills",
+    "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
+    "folder": "competitor-profiling",
+    "sha256": "05265f14c1c34072d39e38bd264ef828d7649730abb9052b820971128e508d71"
+  },
+  "copywriting": {
+    "repo": "coreyhaines31/marketingskills",
+    "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
+    "folder": "copywriting",
+    "sha256": "8c69097a081eb85c9596044c2c200c9b117bf9f1620659f568c499a4db3dbdc6"
   }
 }

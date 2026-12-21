@@ -1,4 +1,4 @@
 interface:
   display_name: "3DWEB"
-  short_description: "Diseño web, fondos animados, interacciones y 3D"
-  default_prompt: "Usa $3dweb para crear una página con estilo propio, un fondo que acompañe el contenido y transiciones accesibles en los controles."
+  short_description: "Diseño web, tiendas y animación 3D al hacer scroll"
+  default_prompt: "Usa $3dweb para investigar mi sector, aclarar las decisiones pendientes y construir una web personalizada con una experiencia 3D útil."

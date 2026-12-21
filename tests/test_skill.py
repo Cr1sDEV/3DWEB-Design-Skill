@@ -43,7 +43,7 @@ class Sandbox(unittest.TestCase):
         dest = self.base / prepare.BRIEF
         dest.mkdir(parents=True)
         (dest / "SKILL.md").write_bytes((prepare.HERE / "mejorar-preguntas.md").read_bytes())
-        text = self.run_script(prepare.HERE / "prepare.py", "--read-only", code=1)
+        text = self.run_script(prepare.HERE / "prepare.py", "--read-only", code=0)
         self.assertIn(prepare.BRIEF, text)
         self.assertEqual(list(self.base.iterdir()), [dest])
 
@@ -58,13 +58,15 @@ class Sandbox(unittest.TestCase):
         self.assertTrue((self.base / "mejorar-preguntas/SKILL.md").is_file())
         for base in self.base, self.google:
             self.assertTrue((base / "3dweb/SKILL.md").is_file())
+            self.assertTrue((base / "3dweb/assets/scroll-scene.mjs").is_file())
+            self.assertTrue((base / "3dweb/scripts/review_glb.mjs").is_file())
             self.run_script(base / "3dweb/scripts/prepare.py", "--check", code=1)
 
     def test_broken_folder_is_preserved(self):
         partial = self.base / prepare.BRIEF
         partial.mkdir(parents=True)
         with contextlib.redirect_stderr(io.StringIO()), patch.object(prepare, "download") as dl:
-            _, errors = prepare.resolve([self.base], offline=True)
+            _, errors = prepare.resolve([self.base], [prepare.BRIEF], check=False)
         dl.assert_not_called()
         self.assertIn(prepare.BRIEF, errors)
         self.assertEqual(list(partial.iterdir()), [])
@@ -83,12 +85,14 @@ class Sandbox(unittest.TestCase):
         self.assertEqual([p.read_text() for p in copies], [old])
         self.assertEqual((current / "assets/motion.css").read_bytes(),
                          (prepare.HERE.parent / "assets/motion.css").read_bytes())
+        self.assertEqual((current / "assets/scroll-scene.mjs").read_bytes(),
+                         (prepare.HERE.parent / "assets/scroll-scene.mjs").read_bytes())
         self.assertFalse(self.google.exists())
 
     def test_unavailable_network_keeps_other_skills(self):
         with (contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()),
               patch.object(prepare, "download", side_effect=TimeoutError("timeout"))):
-            found, errors = prepare.resolve([self.base])
+            found, errors = prepare.resolve([self.base], list(prepare.PASSAGES))
         self.assertEqual(list(found), [prepare.BRIEF])
         self.assertEqual(set(errors), set(prepare.SOURCES))
 
@@ -109,6 +113,21 @@ class Sandbox(unittest.TestCase):
             with self.assertRaises(ValueError):
                 prepare.unpack(archive(path, body), source)
 
+    def test_all_focuses_sectors_and_cases_resolve_guides(self):
+        for focus in prepare.FOCUSES:
+            filename, *titles = prepare.FOCUSES[focus]
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                prepare.guide(filename, *titles)
+            self.assertTrue(out.getvalue().strip(), focus)
+        for sector in prepare.SECTORS:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                prepare.guide("rubros", sector)
+            self.assertTrue(out.getvalue().strip(), sector)
+        for case in prepare.CASES:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                prepare.guide("casos", case)
+            self.assertTrue(out.getvalue().strip(), case)
+
     @unittest.skipUnless(os.getenv("TEST_3DWEB_NETWORK") == "1", "requiere GitHub")
     def test_clean_install_and_repair_from_installed_skill(self):
         self.run_script(REPO / "install.py")
@@ -119,7 +138,7 @@ class Sandbox(unittest.TestCase):
                 output = self.run_script(script, "--focus", focus, "--offline")
                 self.assertNotIn("Consulta ", output)
                 self.assertNotIn(prepare.REACT, output)
-                self.assertLess(len(output), 4200)
+                self.assertLess(len(output), 8000)
         (self.base / prepare.REACT).rename(self.home / "reserva")
         output = self.run_script(script, "--react")
         self.assertIn(prepare.REACT, output)

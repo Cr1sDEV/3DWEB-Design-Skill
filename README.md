@@ -1,6 +1,6 @@
 # 3DWEB
 
-Skill en español para **Codex y Antigravity**. Crea páginas profesionales con una dirección visual adaptada a cada marca. Elige composición, tipografía, fondos y transiciones según lo que el visitante quiere hacer. El 3D es opcional. Funciona con el stack del proyecto, incluido HTML sin framework.
+Skill en español para **Codex y Antigravity**. Diseña sitios web por rubro, tiendas, configuradores, scroll cinematográfico 3D e inspección de piezas al tocarlas. El 3D es opcional. Funciona con el stack del proyecto, incluido HTML sin framework.
 
 ## Dos formas de usar 3DWEB
 
@@ -17,6 +17,8 @@ Skill en español para **Codex y Antigravity**. Crea páginas profesionales con 
 La [guía de estilo](skills/3dweb/references/estilo.md) ofrece siete direcciones que se adaptan al contenido. Una revista puede priorizar la lectura y una apertura fotográfica. Una herramienta de uso diario necesita datos alineados y controles estables. Una web cultural admite una composición de cartel y fondos generativos.
 
 La [guía de movimiento](skills/3dweb/references/movimiento.md) vincula cada transición a una acción. Incluye fondos por capas, cambios de ambiente, patrones generativos, diálogo, selección, espera y confirmación. El recurso opcional [motion.css](skills/3dweb/assets/motion.css) ofrece un barrido para la acción principal, subrayado de enlaces, flechas direccionales y respuesta al pulsar.
+
+Para encargos comerciales e interactivos, la skill añade [encargo](skills/3dweb/references/encargo.md) (`empresa` o `propio`), [tienda](skills/3dweb/references/tienda.md) (`tienda`, `checkout`, `seo`), 12 [rubros](skills/3dweb/references/rubros.md), [casos](skills/3dweb/references/casos.md) de referencia y [scroll](skills/3dweb/references/scroll.md) cinematográfico 3D con inspección reversible de piezas. Incluye utilidades ES module opcionales: [scroll-scene.mjs](skills/3dweb/assets/scroll-scene.mjs) e [inspect-parts.mjs](skills/3dweb/assets/inspect-parts.mjs).
 
 ## Instalar
 
@@ -38,7 +40,7 @@ Si tu sistema usa `python3` o `py -3`, sustituye `python` en los comandos. El in
 
 Abre una conversación nueva si el agente aún no muestra la skill. En Antigravity CLI también puedes usar `/skills reload`. Para instalar manualmente copia la carpeta completa [skills/3dweb](skills/3dweb) a uno de esos destinos. El agente completará las dependencias al primer uso.
 
-Para actualizar desde una copia anterior, ejecuta `git pull --ff-only` y después `python install.py --update`. Si hay diferencias, el instalador mueve cada carpeta anterior de 3DWEB a `~/.3dweb/backups/` e imprime su ubicación. Si personalizaste la skill, recupera tus cambios desde esa copia. Las cinco dependencias existentes se conservan.
+Para actualizar desde una copia anterior, ejecuta `git pull --ff-only` y después `python install.py --update`. Si hay diferencias, el instalador mueve cada carpeta anterior de 3DWEB a `~/.3dweb/backups/` e imprime su ubicación. Si personalizaste la skill, recupera tus cambios desde esa copia. Las dependencias existentes se conservan.
 
 ## Qué pedirle
 
@@ -52,30 +54,34 @@ Para actualizar desde una copia anterior, ejecuta `git pull --ff-only` y despué
 
 > $3dweb Revisa el GLB del configurador y el tiempo de carga en móvil. Reduce el peso conservando los detalles visibles, compara las dos versiones y comprueba qué sucede si falla el visor.
 
-## Cómo usa las cinco skills
+## Especialistas bajo demanda (19)
 
-| Recurso | Aporte |
+En lugar de cargar manuales completos, [prepare.py](skills/3dweb/scripts/prepare.py) instala y consulta solo los especialistas pertinentes para cada fase (`mejorar-preguntas` portátil más 18 repositorios fijados por commit y SHA-256 en [sources.json](skills/3dweb/scripts/sources.json)):
+
+| Categoría | Especialistas |
 | --- | --- |
-| [mejorar-preguntas](skills/3dweb/scripts/mejorar-preguntas.md) | Convierte el pedido en un objetivo verificable. Respeta la copia existente e incluye una edición portátil propia para equipos que carecen de ella. |
-| [refero-design](https://github.com/referodesign/refero_skill) | Investiga referencias y fija la dirección visual. Las [guías locales de Refero](https://doc.refero.design/skill/overview) permiten trabajar sin configurar MCP. |
-| [unslop](https://github.com/heydamir/unslop) | Aplica criterios de composición e identidad de Damir Sokolovsky, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). |
-| [unslop-anything](https://github.com/erkamyaman/unslop-anything) | Detecta fricción, controles inaccesibles y estados incompletos. |
-| [vercel-react-best-practices](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices) | Ajusta la carga de código y las actualizaciones frecuentes en React y Next.js. |
+| **Encargo y diseño** | [mejorar-preguntas](skills/3dweb/scripts/mejorar-preguntas.md) (incluida), [refero-design](https://github.com/referodesign/refero_skill), [unslop](https://github.com/heydamir/unslop), [unslop-anything](https://github.com/erkamyaman/unslop-anything), [frontend-design](https://github.com/anthropics/skills) |
+| **Conversión y calidad web** | [cro](https://github.com/coreyhaines31/marketingskills), [copywriting](https://github.com/coreyhaines31/marketingskills), [competitor-profiling](https://github.com/coreyhaines31/marketingskills), [seo](https://github.com/addyosmani/web-quality-skills), [accessibility](https://github.com/addyosmani/web-quality-skills) |
+| **Three.js y React** | [threejs-geometry](https://github.com/CloudAI-X/threejs-skills), [threejs-materials](https://github.com/CloudAI-X/threejs-skills), [threejs-lighting](https://github.com/CloudAI-X/threejs-skills), [threejs-animation](https://github.com/CloudAI-X/threejs-skills), [threejs-interaction](https://github.com/CloudAI-X/threejs-skills), [threejs-performance](https://github.com/CloudAI-X/threejs-skills), [threejs-asset-pipeline](https://github.com/CloudAI-X/threejs-skills), [threejs-react-three-fiber](https://github.com/CloudAI-X/threejs-skills), [vercel-react-best-practices](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices) |
 
-Al empezar el encargo el agente ejecuta [prepare.py](skills/3dweb/scripts/prepare.py). Busca instalaciones en las carpetas de skills compartidas, de Codex y de Antigravity. Reutiliza las que encuentra por ruta, aunque estén en la carpeta del otro agente. En una instalación doble, las que falten se guardan por defecto en `~/.agents/skills`.
+Al empezar el encargo el agente ejecuta [prepare.py](skills/3dweb/scripts/prepare.py) con uno o varios enfoques (por ejemplo, `--focus tienda --rubro teclados`). Busca instalaciones en las carpetas de skills compartidas, de Codex y de Antigravity, reutilizando las que encuentra por ruta. En una instalación estándar desde `install.py`, las que falten se guardan en `~/.agents/skills`; al ejecutarse desde `skills/3dweb`, usa la carpeta de skills del propio agente si corresponde.
 
-Las cuatro descargas públicas requieren acceso a GitHub. Cada carpeta se comprueba con la revisión y la suma SHA-256 de [sources.json](skills/3dweb/scripts/sources.json). El preparador lee Markdown y conserva las instalaciones anteriores, incluidas las personalizadas. Si encuentra un conflicto o una descarga falla, informa del problema, devuelve código 1 y permite usar los recursos disponibles. Un nuevo uso reintenta las dependencias ausentes.
+Cada descarga pública requiere acceso a GitHub y se verifica con su commit y suma SHA-256. El preparador solo lee Markdown y conserva las instalaciones anteriores, incluidas las personalizadas. Con `--install` o `--check` devuelve código 1 si falta alguna dependencia; durante una consulta normal muestra las guías locales disponibles y avisa por `stderr` si algún especialista se omitió.
 
-- `python install.py --offline` instala los archivos incluidos y reutiliza dependencias locales.
-- `python install.py --check` comprueba la instalación sin escribir ni conectarse.
-- `python skills/3dweb/scripts/prepare.py --read-only --focus ux` muestra los extractos locales para interacción sin instalar nada.
+- `python install.py --offline` instala los archivos incluidos y reutiliza dependencias locales (sin descargas externas).
+- `python install.py --check` comprueba la instalación y los 19 especialistas sin escribir ni conectarse.
+- `python skills/3dweb/scripts/prepare.py --plan --react` muestra el enrutamiento de tareas a especialistas sin ejecutar descargas.
+- `python skills/3dweb/scripts/prepare.py --offline --focus tienda --rubro teclados` muestra las secciones locales y los extractos disponibles sin escribir.
+- `python skills/3dweb/scripts/prepare.py --section SKILL TEMA` lee una sección concreta de un especialista (`?` lista los títulos disponibles).
 - `python skills/3dweb/scripts/model_stats.py ruta/modelo.glb` resume mallas, triángulos, imágenes y extensiones de GLB o glTF 2.0. Excluye el peso de archivos externos y cuenta cada malla una vez.
+- `node skills/3dweb/scripts/review_glb.mjs modelo.glb vistas.png` genera una lámina de inspección de 6 vistas del GLB con `three`, `playwright` y Chromium locales (admite `chrome` o `msedge` al final).
+- `node skills/3dweb/scripts/review_site.mjs index.html carpeta-nueva` revisa escritorio, móvil con movimiento reducido y móvil sin WebGL usando Playwright.
 
 ## Consumo de contexto
 
-Los modos `web`, `style`, `motion`, `ux`, `model`, `perf` y `audit` seleccionan fragmentos de las guías. `--react` añade las reglas relevantes de Vercel. El agente consulta por separado las referencias de estilo, movimiento, [experiencia](skills/3dweb/references/experiencia.md), [modelado](skills/3dweb/references/modelado.md) e [integración](skills/3dweb/references/integracion.md) según el trabajo.
+Los 18 enfoques combinables (`scroll`, `inspeccion`, `tienda`, `checkout`, `seo`, `web`, `empresa`, `propio`, `style`, `motion`, `fondos`, `ux`, `model`, `materiales`, `glb`, `visor`, `perf`, `audit`) seleccionan solo las secciones locales y fragmentos relevantes de cada especialista. Puedes añadir un ejemplo comercial con `--rubro` (12 sectores), un patrón observado con `--case` (`cassian`, `seasats`, `aurora`, `samara`, `otros`) y reglas de React/R3F con `--react`.
 
-En una prueba local con `o200k_base`, la entrada de 3DWEB y los extractos de `web --react` sumaron **1.447 tokens**. Con `motion --react` sumaron 1.449. Los cinco archivos `SKILL.md` completos sumaron 18.548. Abrir las cinco guías opcionales de 3DWEB añadiría 4.166. La comparación mide texto de instrucciones. El consumo total varía con el agente, las versiones instaladas, el código, las imágenes y las pruebas.
+El consumo total varía según los enfoques combinados, el agente, las versiones instaladas, el código, las imágenes y las pruebas. Puedes medir la comparación exacta en tu equipo con `uv run --with tiktoken tests/measure_context.py` una vez instaladas las 19 dependencias.
 
 ## Verificación
 

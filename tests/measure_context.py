@@ -22,14 +22,19 @@ def size(path):
 
 
 if __name__ == "__main__":
-    found, errors = prepare.resolve(prepare.roots(), check=True)
+    names = list(prepare.PASSAGES)
+    found, errors = prepare.resolve(prepare.roots(), names, check=True)
     if errors:
-        sys.exit("Faltan dependencias para medir la comparación completa.")
-    print("5 SKILL.md:", sum(size(p / "SKILL.md") for p in found.values()))
+        sys.exit(f"Faltan dependencias para medir la comparación completa ({len(found)}/{len(names)}).")
+    print(f"{len(names)} SKILL.md:", sum(size(p / "SKILL.md") for p in found.values()))
     entry = size(skill / "SKILL.md")
     guides = sum(size(p) for p in (skill / "references").glob("*.md"))
     print("3DWEB:", entry, "| guías opcionales:", guides)
     for focus in prepare.FOCUSES:
+        filename, *titles = prepare.FOCUSES[focus]
         with redirect_stdout(StringIO()) as out:
-            prepare.context(found, focus, react=True)
+            prepare.guide(filename, *titles)
+            for name in prepare.select([focus], react=True):
+                if name in found:
+                    print(f"[{name}] {prepare.excerpt(name, found[name], [focus])}")
         print(f"{focus} --react + 3DWEB:", entry + tokens(out.getvalue()))

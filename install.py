@@ -44,7 +44,7 @@ def main():
     locations = list(targets.values()) if args.target == "both" else [targets[args.target]]
     files = {p.relative_to(SKILL).as_posix(): p.read_bytes() for p in SKILL.rglob("*")
              if p.is_file() and not p.is_symlink() and "__pycache__" not in p.parts
-             and p.suffix in (".md", ".py", ".json", ".yaml", ".css")}
+             and p.suffix in (".md", ".py", ".json", ".yaml", ".css", ".mjs")}
     failed = False
     for base in locations:
         dest = base / "3dweb"
@@ -69,9 +69,20 @@ def main():
         else:
             prepare.publish(dest, files)
         print(f"3DWEB -> {dest}")
-    found, errors = prepare.resolve(list(dict.fromkeys(locations + prepare.roots())),
-                                    check=args.check, offline=args.offline)
-    print(f"Dependencias disponibles: {len(found)}/5")
+    search_roots = list(dict.fromkeys(locations + prepare.roots()))
+    names = list(prepare.PASSAGES)
+    if args.check:
+        found, errors = prepare.resolve(search_roots, names, check=True)
+    elif args.offline:
+        found_brief, err_brief = prepare.resolve(search_roots, [prepare.BRIEF], check=False)
+        found_ext, err_ext = prepare.resolve(
+            search_roots, [n for n in names if n != prepare.BRIEF], check=True
+        )
+        found = {**found_brief, **found_ext}
+        errors = {**err_brief, **err_ext}
+    else:
+        found, errors = prepare.resolve(search_roots, names, check=False)
+    print(f"Dependencias disponibles: {len(found)}/{len(names)}")
     return int(failed or bool(errors))
 
 

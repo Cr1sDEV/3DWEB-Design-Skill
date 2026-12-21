@@ -31,4 +31,6 @@ Elige la acción que despeje la duda del visitante. Implementa su efecto real ha
 
 ## Prueba de entrega
 
+Desde el proyecto con Playwright usa `node "<skill>/scripts/review_site.mjs" index.html carpeta-nueva`. Admite URL de localhost y al final `chrome` o `msedge` para un navegador instalado. Examina las capturas iniciales y los avisos en escritorio, móvil con movimiento reducido y móvil sin WebGL. Revisa manualmente carga tardía, accesibilidad y acciones. Sin Playwright usa el navegador disponible.
+
 Recorre la página a un ancho estrecho y otro amplio, con ratón, tacto emulado y teclado cuando estén disponibles. Verifica el orden de lectura, foco visible, contraste, zoom al 200 %, desplazamiento, ausencia de solapes y respuesta a acciones rápidas. Revisa consola y red. Compara el primer fotograma y el estado tras interactuar con las referencias elegidas. Corrige la mayor fricción y vuelve a probar el flujo sin efectuar compras ni envíos reales.
