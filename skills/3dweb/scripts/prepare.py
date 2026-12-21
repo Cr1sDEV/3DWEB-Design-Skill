@@ -19,6 +19,7 @@ BRIEF = "mejorar-preguntas"
 REACT = "vercel-react-best-practices"
 FOCUSES = {
     "scroll": ("scroll", "Dirección", "Implementación", "Validación"),
+    "pasos": ("pasos", "Cuándo usar pasos", "Arquitectura de transiciones", "Implementación", "Validación"),
     "inspeccion": ("scroll", "Inspección", "Validación"),
     "tienda": ("tienda", "Decisión", "Configuración"),
     "checkout": ("tienda", "Carrito", "Pruebas"),
@@ -155,6 +156,7 @@ def resolve(locations, names, *, check=False):
 # Match a relevant passage in the installed version. Never execute third-party scripts.
 ROUTES = {
     "scroll": ["threejs-animation", "threejs-interaction", "threejs-performance"],
+    "pasos": ["threejs-animation", "threejs-interaction", "accessibility"],
     "inspeccion": ["threejs-interaction", "threejs-animation", "accessibility"],
     "web": [BRIEF, "refero-design"],
     "empresa": [BRIEF, "competitor-profiling", "refero-design"],
@@ -202,7 +204,7 @@ def select(focuses, react):
     names = list(dict.fromkeys(n for focus in focuses for n in ROUTES[focus]))
     if react:
         names.append(REACT)
-        if any(k in focuses for k in ("visor", "perf", "glb", "model", "materiales", "scroll", "inspeccion")):
+        if any(k in focuses for k in ("visor", "perf", "glb", "model", "materiales", "scroll", "pasos", "inspeccion")):
             names.append("threejs-react-three-fiber")
     return names
 

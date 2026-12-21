@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import struct
 import subprocess
 import sys
@@ -59,6 +60,8 @@ class Sandbox(unittest.TestCase):
         for base in self.base, self.google:
             self.assertTrue((base / "3dweb/SKILL.md").is_file())
             self.assertTrue((base / "3dweb/assets/scroll-scene.mjs").is_file())
+            self.assertTrue((base / "3dweb/assets/step-scene.mjs").is_file())
+            self.assertTrue((base / "3dweb/references/pasos.md").is_file())
             self.assertTrue((base / "3dweb/scripts/review_glb.mjs").is_file())
             self.run_script(base / "3dweb/scripts/prepare.py", "--check", code=1)
 
@@ -87,6 +90,10 @@ class Sandbox(unittest.TestCase):
                          (prepare.HERE.parent / "assets/motion.css").read_bytes())
         self.assertEqual((current / "assets/scroll-scene.mjs").read_bytes(),
                          (prepare.HERE.parent / "assets/scroll-scene.mjs").read_bytes())
+        self.assertEqual((current / "assets/step-scene.mjs").read_bytes(),
+                         (prepare.HERE.parent / "assets/step-scene.mjs").read_bytes())
+        self.assertEqual((current / "references/pasos.md").read_bytes(),
+                         (prepare.HERE.parent / "references/pasos.md").read_bytes())
         self.assertFalse(self.google.exists())
 
     def test_unavailable_network_keeps_other_skills(self):
@@ -144,6 +151,132 @@ class Sandbox(unittest.TestCase):
         self.assertIn(prepare.REACT, output)
         self.assertNotIn("Consulta ", output)
         self.assertTrue((self.base / prepare.REACT / "SKILL.md").exists())
+
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_step_scene_module_transitions_and_interruption(self):
+        mod_url = (REPO / "skills/3dweb/assets/step-scene.mjs").as_uri()
+        script = f"""
+import assert from 'node:assert/strict';
+import {{ stepScene, blendPose, easeStep }} from {json.dumps(mod_url)};
+
+assert.equal(easeStep(0), 0);
+assert.equal(easeStep(1), 1);
+
+// Shortest arc & logarithmic zoom check
+const mid = blendPose({{ az: 3.0, dist: 1, target: [0, 0, 0] }}, {{ az: -3.0, dist: 4, target: [2, 4, 6] }}, 0.5);
+assert.ok(Math.abs(mid.az) > 3.0, 'expected shortest arc across PI boundary, got ' + mid.az);
+assert.ok(Math.abs(mid.dist - 2) < 1e-9, 'expected log zoom midpoint 2, got ' + mid.dist);
+assert.deepEqual(mid.target, [1, 2, 3]);
+
+let clock = 0;
+let queue = [];
+const frames = [];
+const motion = {{ matches: false, addEventListener() {{}}, removeEventListener() {{}} }};
+const raf = (cb) => {{ const id = queue.length + 1; queue.push({{ id, cb }}); return id; }};
+const caf = (id) => {{ queue = queue.filter((x) => x.id !== id); }};
+const stepTo = (dtMs) => {{
+  clock += dtMs;
+  const batch = queue.splice(0, queue.length);
+  for (const item of batch) item.cb(clock);
+}};
+const drain = (maxSteps = 40, dtMs = 60) => {{
+  for (let i = 0; i < maxSteps && queue.length; i++) stepTo(dtMs);
+}};
+
+const steps = [
+  {{ id: 'paso-1', az: 0, dist: 4, explode: 0 }},
+  {{ id: 'paso-2', az: 1.2, dist: 6, explode: 1 }},
+  {{ id: 'paso-3', az: 2.0, dist: 2, explode: 0.3 }},
+  {{ id: 'paso-4', az: -1.0, dist: 4, explode: 0 }},
+];
+
+const tour = stepScene(steps, (state) => frames.push(state), {{
+  duration: 0.4,
+  inspectIn: 0.2,
+  inspectOut: 0.2,
+  motion,
+  raf,
+  caf,
+  now: () => clock,
+}});
+
+// Initial frame settles cleanly at step 0 with no idle queue
+stepTo(0);
+assert.equal(frames.at(-1).index, 0);
+assert.equal(frames.at(-1).moving, false);
+assert.equal(queue.length, 0);
+
+// Sequential advance & clamp at step 3
+assert.equal(tour.next(), 1);
+drain();
+assert.equal(frames.at(-1).index, 1);
+assert.equal(frames.at(-1).pose.explode, 1);
+assert.equal(tour.next(), 2);
+drain();
+assert.equal(tour.next(), 3);
+drain();
+assert.equal(tour.next(), 3);
+assert.equal(tour.prev(), 2);
+drain();
+assert.equal(tour.go('paso-1'), 0);
+drain();
+assert.equal(frames.at(-1).index, 0);
+
+// Mid-transition interruption: start 0 -> 1, interrupt halfway with go(3)
+tour.go(1);
+stepTo(0);   // frame at startPose (0)
+stepTo(80);  // advance
+stepTo(80);  // ~40%
+stepTo(40);  // 50%
+const midState = frames.at(-1);
+assert.ok(midState.t > 0.1 && midState.t < 0.9, 'expected mid-flight t, got ' + midState.t);
+const interruptedExplode = midState.pose.explode;
+const interruptedAz = midState.pose.az;
+
+tour.go(3);
+stepTo(0); // very first frame of interrupted jump to step 3 must start from visible pose
+const firstJump = frames.at(-1);
+assert.equal(firstJump.index, 3);
+assert.ok(Math.abs(firstJump.pose.explode - interruptedExplode) < 1e-6, 'explode jumped on interrupt');
+assert.ok(Math.abs(firstJump.pose.az - interruptedAz) < 1e-6, 'az jumped on interrupt');
+drain();
+assert.equal(frames.at(-1).index, 3);
+assert.equal(frames.at(-1).moving, false);
+
+// Part inspection preserves active step index
+tour.inspect({{ part: 'wheel' }});
+drain();
+assert.equal(frames.at(-1).index, 3);
+assert.equal(frames.at(-1).focus.part, 'wheel');
+assert.equal(frames.at(-1).amount, 1);
+tour.inspect(null);
+drain();
+assert.equal(frames.at(-1).index, 3);
+assert.equal(frames.at(-1).amount, 0);
+assert.equal(frames.at(-1).focus, null);
+
+// Reduced motion snaps immediately
+motion.matches = true;
+tour.go(2);
+stepTo(0);
+assert.equal(frames.at(-1).index, 2);
+assert.equal(frames.at(-1).t, 1);
+assert.equal(frames.at(-1).moving, false);
+
+// Destroy cancels pending frames
+motion.matches = false;
+tour.go(0);
+assert.ok(queue.length > 0);
+tour.destroy();
+assert.equal(queue.length, 0);
+console.log('step-scene assertions passed');
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True, encoding="utf8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("step-scene assertions passed", result.stdout)
 
     def test_inventory(self):
         doc = {

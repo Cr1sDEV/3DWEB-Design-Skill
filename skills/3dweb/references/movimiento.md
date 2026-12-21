@@ -13,6 +13,7 @@ Decide qué debe notar la persona, qué desencadena el cambio y cómo termina. E
 | Filtro o pestaña | Indicador persistente que sigue la selección | Actualiza el estado semántico al pulsar. Conserva una forma o marca además del color |
 | Guardar o enviar | Texto de espera y confirmación al recibir respuesta | Reserva el ancho, evita el doble envío, anuncia el resultado y permite reintentar |
 | Panel o diálogo | Fondo atenuado y entrada corta desde su origen | Gestiona Escape, foco inicial, cierre y retorno del foco. La lógica funciona sin animación |
+| Cambio de paso (1→4) | Transición direccional interrumpible con indicador persistente | Marca `aria-current="step"`, anima `[data-step-panel]` según `data-step-dir` y parte de la pose visible al interrumpir |
 | Cambio de vista | Fundido cruzado, máscara direccional o elemento compartido | Conserva URL, scroll y foco. Si el navegador carece del efecto, aplica el cambio inmediato |
 
 Como punto de partida usa 90–150 ms para pulsaciones, 160–240 ms para controles y 240–400 ms para vistas. Entrada desacelerada, salida breve, cambio continuo entre estados equivalentes. Interrumpe la transición anterior desde su valor visible. El último gesto gana. Evita `transition: all` y la lógica dependiente de `animationend`.
@@ -25,7 +26,7 @@ Para CSS reutilizable consulta [motion.css](../assets/motion.css). Adapta única
 <button data-fx="arrow">Siguiente <span aria-hidden="true">→</span></button>
 ```
 
-Define `--fx-fill` para el barrido, `--fx-focus` para el anillo y `--fx-shift` con signo según la flecha. Todos los efectos admiten foco, presión y movimiento reducido. Ajusta `data-fx="line"` al contenido del enlace.
+Define `--fx-fill` para el barrido, `--fx-focus` para el anillo y `--fx-shift` con signo según la flecha. Para pasos guiados combina `data-step-panel` y `data-step-dir="next" | "prev"` con [step-scene.mjs](../assets/step-scene.mjs). Todos los efectos admiten foco, presión y movimiento reducido. Ajusta `data-fx="line"` al contenido del enlace.
 
 ## Fondos que acompañan el contenido
 

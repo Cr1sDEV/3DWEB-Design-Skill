@@ -8,7 +8,7 @@
   outline: 3px solid var(--fx-focus, currentColor);
   outline-offset: 4px;
 }
-[data-fx]:is(:focus-visible, :active, [aria-current="true"], [aria-pressed="true"]) {
+[data-fx]:is(:focus-visible, :active, [aria-current="true"], [aria-current="step"], [aria-pressed="true"]) {
   --fx-active: 1;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -46,9 +46,28 @@
   transform: translateX(calc(var(--fx-active) * var(--fx-shift, 3px)));
   transition: transform 160ms var(--fx-ease);
 }
+[data-step-panel] {
+  --step-shift: 12px;
+  --step-dur: 280ms;
+  animation: fx-step-in var(--step-dur) cubic-bezier(.2, .75, .25, 1) both;
+}
+[data-step-dir="prev"] [data-step-panel] {
+  --step-shift: -12px;
+}
+@keyframes fx-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--step-shift));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   [data-fx], [data-fx]::before, [data-fx]::after,
   [data-fx="arrow"] > [aria-hidden="true"] { transition: none; }
+  [data-step-panel] { animation: none; transition: none; }
   [data-fx]:not(:disabled, [aria-disabled="true"]):active,
   [data-fx="arrow"] > [aria-hidden="true"] { transform: none; }
 }

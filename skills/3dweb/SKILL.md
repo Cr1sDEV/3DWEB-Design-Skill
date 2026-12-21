@@ -1,6 +1,6 @@
 ---
 name: 3dweb
-description: Diseño web por rubro, tiendas, configuradores, scroll cinematográfico 3D y acercamiento de cámara al tocar piezas. Investigación, UX, Three.js, GLB y rendimiento.
+description: Diseño web por rubro, tiendas, configuradores, scroll cinematográfico 3D, recorridos por pasos (1→4) y acercamiento de cámara al tocar piezas. Investigación, UX, Three.js, GLB y rendimiento.
 ---
 
 # 3DWEB
@@ -11,7 +11,7 @@ Ejecuta `python "<skill>/scripts/prepare.py" --focus tienda --rubro teclados` ad
 
 - [Encargo](references/encargo.md) · `empresa` o `propio`. Pregunta lo pendiente. Investiga negocio y referencias online salvo restricción.
 - [Tienda](references/tienda.md) · `tienda`, `checkout`, `seo`. Elige [rubro](references/rubros.md) o [caso](references/casos.md) afín.
-- [scroll](references/scroll.md) · cámara cinematográfica reversible. Añade `inspeccion` para acercar y explicar la pieza tocada y volver al conjunto.
+- [scroll](references/scroll.md) · cámara cinematográfica reversible. Usa [pasos](references/pasos.md) (`pasos`) para transiciones discretas Paso 1→2→3→4 y añade `inspeccion` para acercar y explicar la pieza tocada y volver al conjunto.
 - [style](references/estilo.md), [ux](references/experiencia.md), [motion](references/movimiento.md), [model](references/modelado.md), [visor](references/integracion.md), `perf`, `audit`. Añade `--react` si procede.
 
 Respeta alcance y stack. Prueba móvil, escritorio, flujo y fallos. Corrige y repite. Resume pruebas, fuentes y límites.

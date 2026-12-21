@@ -1,4 +1,4 @@
 interface:
   display_name: "3DWEB"
-  short_description: "Diseño web, tiendas y animación 3D al hacer scroll"
+  short_description: "Diseño web, tiendas, scroll 3D y recorridos por pasos"
   default_prompt: "Usa $3dweb para investigar mi sector, aclarar las decisiones pendientes y construir una web personalizada con una experiencia 3D útil."

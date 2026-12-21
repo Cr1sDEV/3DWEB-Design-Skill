@@ -1,6 +1,6 @@
 # 3DWEB
 
-Skill en español para **Codex y Antigravity**. Diseña sitios web por rubro, tiendas, configuradores, scroll cinematográfico 3D e inspección de piezas al tocarlas. El 3D es opcional. Funciona con el stack del proyecto, incluido HTML sin framework.
+Skill en español para **Codex y Antigravity**. Diseña sitios web por rubro, tiendas, configuradores, scroll cinematográfico 3D, recorridos guiados por pasos (1→4) e inspección de piezas al tocarlas. El 3D es opcional. Funciona con el stack del proyecto, incluido HTML sin framework.
 
 ## Dos formas de usar 3DWEB
 
@@ -18,7 +18,7 @@ La [guía de estilo](skills/3dweb/references/estilo.md) ofrece siete direcciones
 
 La [guía de movimiento](skills/3dweb/references/movimiento.md) vincula cada transición a una acción. Incluye fondos por capas, cambios de ambiente, patrones generativos, diálogo, selección, espera y confirmación. El recurso opcional [motion.css](skills/3dweb/assets/motion.css) ofrece un barrido para la acción principal, subrayado de enlaces, flechas direccionales y respuesta al pulsar.
 
-Para encargos comerciales e interactivos, la skill añade [encargo](skills/3dweb/references/encargo.md) (`empresa` o `propio`), [tienda](skills/3dweb/references/tienda.md) (`tienda`, `checkout`, `seo`), 12 [rubros](skills/3dweb/references/rubros.md), [casos](skills/3dweb/references/casos.md) de referencia y [scroll](skills/3dweb/references/scroll.md) cinematográfico 3D con inspección reversible de piezas. Incluye utilidades ES module opcionales: [scroll-scene.mjs](skills/3dweb/assets/scroll-scene.mjs) e [inspect-parts.mjs](skills/3dweb/assets/inspect-parts.mjs).
+Para encargos comerciales e interactivos, la skill añade [encargo](skills/3dweb/references/encargo.md) (`empresa` o `propio`), [tienda](skills/3dweb/references/tienda.md) (`tienda`, `checkout`, `seo`), 12 [rubros](skills/3dweb/references/rubros.md), [casos](skills/3dweb/references/casos.md) de referencia, [scroll](skills/3dweb/references/scroll.md) cinematográfico 3D y [pasos](skills/3dweb/references/pasos.md) (`Paso 1 → 2 → 3 → 4`) con transiciones interrumpibles e inspección reversible de piezas. Incluye utilidades ES module opcionales: [scroll-scene.mjs](skills/3dweb/assets/scroll-scene.mjs), [step-scene.mjs](skills/3dweb/assets/step-scene.mjs) e [inspect-parts.mjs](skills/3dweb/assets/inspect-parts.mjs).
 
 ## Instalar
 
@@ -72,6 +72,7 @@ Cada descarga pública requiere acceso a GitHub y se verifica con su commit y su
 - `python install.py --check` comprueba la instalación y los 19 especialistas sin escribir ni conectarse.
 - `python skills/3dweb/scripts/prepare.py --plan --react` muestra el enrutamiento de tareas a especialistas sin ejecutar descargas.
 - `python skills/3dweb/scripts/prepare.py --offline --focus tienda --rubro teclados` muestra las secciones locales y los extractos disponibles sin escribir.
+- `python skills/3dweb/scripts/prepare.py --offline --focus pasos` muestra la guía para recorridos discretos Paso 1→4 con transiciones interrumpibles.
 - `python skills/3dweb/scripts/prepare.py --section SKILL TEMA` lee una sección concreta de un especialista (`?` lista los títulos disponibles).
 - `python skills/3dweb/scripts/model_stats.py ruta/modelo.glb` resume mallas, triángulos, imágenes y extensiones de GLB o glTF 2.0. Excluye el peso de archivos externos y cuenta cada malla una vez.
 - `node skills/3dweb/scripts/review_glb.mjs modelo.glb vistas.png` genera una lámina de inspección de 6 vistas del GLB con `three`, `playwright` y Chromium locales (admite `chrome` o `msedge` al final).
@@ -79,7 +80,7 @@ Cada descarga pública requiere acceso a GitHub y se verifica con su commit y su
 
 ## Consumo de contexto
 
-Los 18 enfoques combinables (`scroll`, `inspeccion`, `tienda`, `checkout`, `seo`, `web`, `empresa`, `propio`, `style`, `motion`, `fondos`, `ux`, `model`, `materiales`, `glb`, `visor`, `perf`, `audit`) seleccionan solo las secciones locales y fragmentos relevantes de cada especialista. Puedes añadir un ejemplo comercial con `--rubro` (12 sectores), un patrón observado con `--case` (`cassian`, `seasats`, `aurora`, `samara`, `otros`) y reglas de React/R3F con `--react`.
+Los 19 enfoques combinables (`scroll`, `pasos`, `inspeccion`, `tienda`, `checkout`, `seo`, `web`, `empresa`, `propio`, `style`, `motion`, `fondos`, `ux`, `model`, `materiales`, `glb`, `visor`, `perf`, `audit`) seleccionan solo las secciones locales y fragmentos relevantes de cada especialista. Puedes añadir un ejemplo comercial con `--rubro` (12 sectores), un patrón observado con `--case` (`cassian`, `seasats`, `aurora`, `samara`, `otros`) y reglas de React/R3F con `--react`.
 
 El consumo total varía según los enfoques combinados, el agente, las versiones instaladas, el código, las imágenes y las pruebas. Puedes medir la comparación exacta en tu equipo con `uv run --with tiktoken tests/measure_context.py` una vez instaladas las 19 dependencias.
 

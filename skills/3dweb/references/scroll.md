@@ -4,7 +4,7 @@
 
 Define por plano una duda, un protagonista, su acción y un intervalo de lectura. [Cassian](https://www.cassianstrategic.com/) transforma imagen en puntos y después en emblema. Conserva una silueta reconocible entre planos. Si la metáfora encaja, muestrea el modelo en una nube de puntos, desplázalos con una onda determinista y vuelve a las mismas coordenadas. No impongas partículas a cada marca.
 
-En tienda muestra conjunto → mecanismo → acabado. Deja el producto quieto mientras se explora. Para tocar piezas aplica `--focus inspeccion`. Mantén precio, variante y salto al configurador accesibles. Sin sonido automático.
+En tienda muestra conjunto → mecanismo → acabado. Deja el producto quieto mientras se explora. Para recorridos discretos con botones Paso 1 → 2 → 3 → 4 usa [pasos](pasos.md) (`--focus pasos`). Para tocar piezas aplica `--focus inspeccion`. Mantén precio, variante y salto al configurador accesibles. Sin sonido automático.
 
 ## Implementación
 
