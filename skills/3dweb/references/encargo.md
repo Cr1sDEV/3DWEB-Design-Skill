@@ -2,16 +2,16 @@
 
 ## Conversación
 
-Inspecciona archivos y decisiones previas. En una web abierta pregunta al usuario 3–5 cosas que cambien el diseño, en una tanda con alternativas y recomendación. Omite respuestas conocidas. Prioriza público y objeción, acción y destino, prueba disponible, estética que conservar o evitar, fidelidad 3D y dispositivos. Avanza lo independiente. Si delega, decide lo reversible y declara supuestos.
+Revisa archivos y decisiones previas. En web abierta haz 3–5 preguntas decisivas en una tanda con recomendación, omitiendo lo conocido: público/objeción, acción/destino, prueba disponible, estética a conservar/evitar, fidelidad 3D y dispositivos. Avanza lo independiente; si delega, decide lo reversible y declara supuestos.
 
 ## Empresa existente
 
-Confirma identidad por nombre, dominio, sector y mercado. Ante homónimos pide un dato distintivo. Examina oferta oficial, casos, precio, preguntas frecuentes y competencia directa. Separa hechos con URL de hipótesis. Identifica cómo decide el cliente y una brecha que la web puede resolver. Convierte esa brecha en el primer bloque, evidencia y acción. No inventes cifras, testimonios ni disponibilidad.
+Confirma nombre, dominio, sector y mercado (pide dato ante homónimos). Revisa oferta oficial, casos, precios, FAQ y competidores; separa hechos con URL de hipótesis. Convierte la brecha comercial en apertura, evidencia y acción. No inventes cifras, testimonios ni stock.
 
 ## Proyecto propio
 
-Parte del uso real. Define usuario, ocasión, promesa y gesto que la demuestra. Compara internamente dos estructuras por claridad, identidad, recursos y coste móvil. Elige la mejor. Si promete mezclar música en segundos, una sesión reproducible puede demostrarlo mejor que un catálogo. Identifica simulaciones.
+Define usuario, ocasión, promesa y gesto demostrativo. Compara dos estructuras por claridad, identidad, recursos y coste móvil; elige la mejor. Prefiere demo viva sobre catálogo cuando explique el valor. Etiqueta simulaciones.
 
 ## Investigación visual
 
-Revisa enlaces aportados y busca sitios reales por sector + decisión + interacción. Empieza con uno del rubro y otro de interacción. No expongas material privado. Inspecciona inicio, cambio y resultado, también en móvil si es posible. Conserva URL, observación y adaptación propia. Si falta acceso busca la fuente pública o [casos](casos.md) y declara límites. Evita copiar activos o código sin permiso. Detente al resolver la decisión.
+Revisa enlaces dados y busca referencias reales (rubro + interacción). Inspecciona inicio, cambio y resultado (también móvil). Registra URL, observación y adaptación propia; sin acceso usa [casos](casos.md) y declara límites. No copies activos ni código sin permiso.

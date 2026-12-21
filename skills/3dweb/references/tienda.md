@@ -2,22 +2,22 @@
 
 ## Decisión comercial
 
-Adopta el criterio de un especialista del sector. Identifica comprador, uso, motivo de devolución y prueba de valor. Busca en catálogo, preguntas frecuentes y competidores. Traduce cada descubrimiento a una decisión visual verificable. Si falta contexto pregunta por producto prioritario, mercado y moneda, variantes/stock, modo de venta y material disponible. No repitas la entrevista.
+Piensa como especialista del sector: comprador, uso, motivo de devolución y prueba de valor. Contrasta catálogo, FAQ y competidores y traduce hallazgos a decisiones visuales verificables. Si falta contexto pregunta producto estrella, mercado/moneda, variantes/stock, modo de venta y material.
 
-Un producto estrella admite configurar en portada. Para muchos productos abre con búsqueda, filtros y comparación, reserva el modelo para la ficha. Para un encargo único, muestra el proceso y cotiza. Deriva tipografía, ritmo, luz y controles de rasgos físicos de marca. Si el producto cambiara de sector, ¿qué interacción dejaría de tener sentido? Rediseña si ninguna.
+Un producto estrella admite configurar en portada; catálogos amplios abren con búsqueda, filtros y comparación; encargos únicos muestran proceso y cotización. Deriva estilo de rasgos físicos de marca: si al cambiar de rubro ninguna interacción sobra, rediseña.
 
 ## Configuración
 
-Resuelve primero la duda que impide comprar. Muestra precio, variante y acción cerca. Ofrece vistas útiles del [rubro](rubros.md), giro, reinicio y alternativa estática. Mantén cámara al comparar. Usa nombres y selección perceptible sin color. Vincula modelo, disponibilidad, precio, resumen y enlace compartible al mismo ID de variante. Explica incompatibilidades y evita cambiar opciones a escondidas. Ofrece un punto inicial atractivo y alcanzable en móvil.
+Resuelve primero la objeción de compra. Muestra precio, variante y acción cerca; ofrece vistas del [rubro](rubros.md), giro, reinicio y alternativa estática. Mantén cámara al comparar y selección perceptible sin color. Vincula modelo, stock, precio, resumen y URL al mismo ID de variante; explica incompatibilidades.
 
 ## Carrito
 
-Agrupa solo configuraciones idénticas. Conserva variantes al actualizar cantidades, eliminar, volver y recargar. Recalcula totales en unidades monetarias menores. En producción confirma precio, moneda y stock en servidor y usa el pago previsto por el proyecto. Evita pedidos duplicados. Si es demo etiqueta la simulación y no captures datos ni cobres. Distingue claramente lo simulado de lo conectado.
+Agrupa solo configuraciones idénticas. Conserva variantes al editar, volver o recargar; usa unidades monetarias menores. En producción valida precio, moneda y stock en servidor y evita duplicados. En demos etiqueta la simulación sin cobrar ni capturar datos.
 
 ## Pruebas
 
-Prueba la combinación más cara y una no disponible si existe. Cambia rápido de acabado, comprueba pieza y precio, abre un enlace directo, añade dos configuraciones, modifica cantidad, recarga, elimina y recupera foco. Prueba sin GPU, con zoom, teclado, tacto y movimiento reducido. Corrige fallos. No ejecutes una compra real.
+Prueba variante más cara y agotada (si existe), cambios rápidos, enlace directo, dos configuraciones en carrito, recarga, eliminación y foco. Prueba sin GPU, zoom, teclado, tacto y movimiento reducido sin compras reales.
 
 ## Descubrimiento
 
-Conserva nombre, fotos, descripción, precio y disponibilidad en HTML accesible. Usa títulos propios por producto y una estrategia de URL coherente con variantes. Si corresponde, verifica [ProductGroup, Product y Offer](https://developers.google.com/search/docs/appearance/structured-data/product-variants) frente al catálogo. Excluye reseñas inventadas y datos de prueba. Revisa la vista previa compartida y el enlace directo al SKU.
+Conserva nombre, fotos, descripción, precio y stock en HTML accesible. Títulos propios y URL coherente por variante; verifica [ProductGroup, Product y Offer](https://developers.google.com/search/docs/appearance/structured-data/product-variants) sin datos falsos ni reseñas inventadas. Revisa vista previa compartida y enlace al SKU.

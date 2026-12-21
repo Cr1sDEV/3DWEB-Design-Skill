@@ -2,27 +2,23 @@
 
 ## Decidir antes de decorar
 
-Parte del contenido y del visitante. Revisa los recursos disponibles, qué quiere encontrar el usuario, con qué frecuencia entra y qué le inspira confianza. Preserva las decisiones de marca explícitas. Si el estilo queda abierto, compara internamente dos composiciones que cambien la **estructura** y elige la que mejor presente el contenido real. Si ya hay una referencia clara, trabaja sobre ella.
-
-Define en pocas palabras el foco visual, la evidencia del producto, el gesto característico y el ritmo. Por ejemplo, para un estudio de paisaje, toma del plano de obra la retícula y de las fotos el tono de la página. Haz que elegir una estación cambie la vista del mismo jardín. Descarta los efectos que oculten las diferencias.
+Parte del contenido, visitante, frecuencia y confianza; preserva decisiones de marca. Si el estilo está abierto, compara dos composiciones estructurales distintas y elige la mejor. Fija foco visual, evidencia, gesto característico y ritmo antes de decorar.
 
 ## Familias para orientar el diseño
 
-Elige por necesidad y adáptalo a la marca. Una misma industria puede necesitar varias soluciones en recorridos distintos.
-
 | Necesidad | Composición y tipografía | Medio y movimiento |
 | --- | --- | --- |
-| **Editorial** · leer historias o explorar obras | Apertura asimétrica, titular expresivo, columna de lectura cómoda, pies discretos | Fotografía o ilustración a sangre. El subrayado anticipa el enlace y el recorte enlaza capítulos |
-| **Institucional** · transmitir confianza | Retícula regular, títulos claros, fechas, fuentes y acción visibles. Contraste alto y espaciado predecible | Fondo estable. El foco y la expansión de detalles son inmediatos |
-| **Producto digital** · demostrar una tarea | Muestra el flujo real con controles y datos plausibles. Jerarquía compacta, cifras tabulares y tipografía funcional | Selección persistente y transición corta entre estados. Mantén la ubicación de controles frecuentes |
-| **Comercio** · comparar y elegir | Fotografía consistente, escala de producto comparable, precio y variantes cerca de la acción | Fundido entre acabados con encuadre fijo. Confirma la selección en imagen y texto |
-| **Artesanal** · expresar origen y materia | Primeros planos de proceso, tonos del material, una voz tipográfica personal y márgenes generosos | Textura quieta, barrido de tinta o cambio de luz al elegir material |
-| **Cultural y experimental** · generar descubrimiento | Tipografía de cartel, composición por contraste de escala y un motivo construido desde la obra | El fondo responde al contenido, como ondas vinculadas a piezas sonoras. Proporciona pausa |
-| **Técnica** · investigar y operar | Columnas densas, unidades alineadas, rótulos sobrios, controles constantes y espacio para excepciones | Resalta solo el valor que cambia. Transiciones cortas, sin movimiento ambiental en áreas de trabajo |
+| **Editorial** | Apertura asimétrica, titular expresivo, lectura cómoda | Foto/ilustración a sangre; subrayado y recorte |
+| **Institucional** | Retícula regular, títulos claros, fuentes/fechas, alto contraste | Fondo estable; foco y expansión inmediatos |
+| **Producto digital** | Flujo real, datos plausibles, cifras tabulares | Selección persistente; controles estables |
+| **Comercio** | Foto consistente, escala comparable, precio/variantes junto a acción | Fundido entre acabados con encuadre fijo |
+| **Artesanal** | Detalle de proceso/materia, voz tipográfica, aire generoso | Textura quieta; barrido de tinta o cambio de luz |
+| **Cultural** | Tipografía de cartel, contraste de escala, motivo propio | Fondo ligado al contenido con pausa |
+| **Técnica** | Columnas densas, unidades alineadas, rótulos sobrios | Resalta solo el valor cambiado; sin movimiento ambiental |
 
 ## Llevarlo a código
 
-- Reutiliza variables de marca o define valores por función para fondo, superficie, tinta, acento, error, foco, tipografía, espacios y tiempos. Deriva separaciones de la altura del texto. Ajusta tamaños fluidos con límites legibles y prueba el idioma real.
-- Define el orden de lectura antes de repartir columnas. En móvil cambia el encuadre y el orden visual sin romper el recorrido del teclado. Comprueba el titular más largo, las imágenes ausentes y el zoom.
-- Alterna densidad, alineación o escala donde cambie la intención del contenido. Elimina cualquier fila de tarjetas, insignias, efectos o declaraciones que no aporte evidencia. Conserva patrones repetidos cuando ayuden a comparar.
-- Revisa la página quieta y luego en uso. Si al cambiar el nombre sirve igual para otra marca, sustituye un elemento genérico por un rasgo propio. Si un fondo compite con la lectura, desplázalo, reduce contraste o déjalo estático.
+- Define tokens por función (fondo, superficie, tinta, acento, error, foco, tipografía, espacios, tiempos) con escala fluida legible y espaciado derivado del texto.
+- Fija orden de lectura antes de repartir columnas; en móvil recompón sin romper el recorrido de teclado y prueba titulares largos, imágenes ausentes y zoom.
+- Alterna densidad/escala donde cambie la intención; elimina tarjetas, insignias o efectos sin evidencia y conserva repetición solo al comparar.
+- Revisa en reposo y uso: si cambiando el nombre sirve para otra marca, reemplaza lo genérico por un rasgo propio.

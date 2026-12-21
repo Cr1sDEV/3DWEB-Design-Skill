@@ -1,361 +1,153 @@
-// One clock for discrete multi-step 3D scenes (Paso 1 -> 2 -> 3 -> 4) with interruptible transitions.
-const DEFAULT_ANGLES = ['az', 'azimuth', 'rotY', 'yaw'];
-const DEFAULT_ZOOMS = ['dist', 'distance', 'zoom', 'scale'];
+// Discrete multi-step 3D clock (Paso 1 -> N) with interruptible transitions and optional DOM bind.
+const ANGLES=['az','azimuth','rotY','yaw'],ZOOMS=['dist','distance','zoom','scale'];
+export const unit=x=>Math.max(0,Math.min(1,x));
+export function easeStep(t){const x=unit(t);return x*x*x*(10+x*(6*x-15))}
+const isNum=v=>typeof v==='number'&&Number.isFinite(v);
+const isVec=v=>Array.isArray(v)&&v.every(isNum);
+const clone=p=>Object.fromEntries(Object.entries(p||{}).map(([k,v])=>[k,Array.isArray(v)?v.slice():v]));
 
-export const unit = (x) => Math.max(0, Math.min(1, x));
-
-// Quintic smoothstep: zero velocity and acceleration at both endpoints.
-export function easeStep(t) {
-  const x = unit(t);
-  return x * x * x * (10 + x * (6 * x - 15));
-}
-
-function isNumArray(v) {
-  return Array.isArray(v) && v.every((n) => typeof n === 'number' && Number.isFinite(n));
-}
-
-function clonePose(pose) {
-  const out = {};
-  for (const [k, v] of Object.entries(pose || {})) {
-    out[k] = Array.isArray(v) ? v.slice() : v;
+export function blendPose(a,b,t,{angles=ANGLES,zooms=ZOOMS}={}){
+  const k=unit(t),out={};
+  for(const key of new Set([...Object.keys(a||{}),...Object.keys(b||{})])){
+    const va=a?.[key],vb=b?.[key];
+    if(isNum(va)&&isNum(vb)){
+      out[key]=angles.includes(key)?va+Math.atan2(Math.sin(vb-va),Math.cos(vb-va))*k
+        :zooms.includes(key)&&va>0&&vb>0?va*Math.pow(vb/va,k):va+(vb-va)*k;
+    }else if(isVec(va)&&isVec(vb)&&va.length===vb.length){
+      out[key]=va.map((n,i)=>n+(vb[i]-n)*k);
+    }else{const v=vb!==undefined?vb:va;out[key]=Array.isArray(v)?v.slice():v}
   }
   return out;
 }
 
-export function blendPose(a, b, t, { angles = DEFAULT_ANGLES, zooms = DEFAULT_ZOOMS } = {}) {
-  const k = unit(t);
-  const out = {};
-  const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
-  for (const key of keys) {
-    const va = a?.[key];
-    const vb = b?.[key];
-    if (typeof va === 'number' && typeof vb === 'number' && Number.isFinite(va) && Number.isFinite(vb)) {
-      if (angles.includes(key)) {
-        out[key] = va + Math.atan2(Math.sin(vb - va), Math.cos(vb - va)) * k;
-      } else if (zooms.includes(key) && va > 0 && vb > 0) {
-        out[key] = va * Math.pow(vb / va, k);
-      } else {
-        out[key] = va + (vb - va) * k;
-      }
-    } else if (isNumArray(va) && isNumArray(vb) && va.length === vb.length) {
-      out[key] = va.map((n, i) => n + (vb[i] - n) * k);
-    } else {
-      const pick = vb !== undefined ? vb : va;
-      out[key] = Array.isArray(pick) ? pick.slice() : pick;
-    }
+function normSteps(steps){
+  if(typeof steps==='number'){
+    if(!Number.isInteger(steps)||steps<1)throw new RangeError('steps debe ser entero positivo o array no vacío');
+    return Array.from({length:steps},(_,i)=>({id:`paso-${i+1}`,index:i}));
   }
-  return out;
+  if(!Array.isArray(steps)||!steps.length)throw new RangeError('steps debe ser entero positivo o array no vacío');
+  return steps.map((s,i)=>{const p=clone(s);if(p.id==null||p.id==='')p.id=`paso-${i+1}`;return p});
 }
 
-function normalizeSteps(steps) {
-  if (typeof steps === 'number') {
-    if (!Number.isInteger(steps) || steps < 1) {
-      throw new RangeError('steps debe ser un entero positivo o un array no vacío');
-    }
-    return Array.from({ length: steps }, (_, i) => ({ id: `paso-${i + 1}`, index: i }));
-  }
-  if (!Array.isArray(steps) || steps.length < 1) {
-    throw new RangeError('steps debe ser un entero positivo o un array no vacío');
-  }
-  return steps.map((step, i) => {
-    const base = clonePose(step);
-    if (base.id === undefined || base.id === null || base.id === '') {
-      base.id = `paso-${i + 1}`;
-    }
-    return base;
-  });
-}
-
-export function stepScene(steps, render, options = {}) {
-  const list = normalizeSteps(steps);
-  const count = list.length;
-  const {
-    initial = 0,
-    duration = 0.72,
-    inspectIn = 0.78,
-    inspectOut = 0.56,
-    loop = false,
-    angles = DEFAULT_ANGLES,
-    zooms = DEFAULT_ZOOMS,
-    interpolate = null,
-    motion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false },
-    raf = typeof requestAnimationFrame === 'function' ? (cb) => requestAnimationFrame(cb) : null,
-    caf = typeof cancelAnimationFrame === 'function' ? (id) => cancelAnimationFrame(id) : null,
-    now = typeof performance === 'object' && performance.now ? () => performance.now() : () => Date.now(),
-  } = options;
-
-  const isReduced = () => Boolean(motion?.matches);
-  const resolveIndex = (target) => {
-    if (typeof target === 'string') {
-      const idx = list.findIndex((s) => s.id === target);
-      return idx >= 0 ? idx : -1;
-    }
-    if (typeof target === 'number' && Number.isFinite(target)) {
-      const i = Math.trunc(target);
-      if (loop) return ((i % count) + count) % count;
-      return Math.max(0, Math.min(count - 1, i));
-    }
+export function stepScene(steps,render,options={}){
+  const list=normSteps(steps),count=list.length;
+  const {initial=0,duration=.72,inspectIn=.78,inspectOut=.56,loop=false,angles=ANGLES,zooms=ZOOMS,
+    interpolate=null,motion=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false},
+    raf=typeof requestAnimationFrame==='function'?cb=>requestAnimationFrame(cb):null,
+    caf=typeof cancelAnimationFrame==='function'?id=>cancelAnimationFrame(id):null,
+    now=typeof performance==='object'&&performance.now?()=>performance.now():()=>Date.now()}=options;
+  const reduced=()=>Boolean(motion?.matches);
+  const prog=i=>count>1?i/(count-1):1;
+  const idxOf=v=>{
+    if(typeof v==='string')return list.findIndex(s=>s.id===v);
+    if(isNum(v)){const i=Math.trunc(v);return loop?((i%count)+count)%count:Math.max(0,Math.min(count-1,i))}
     return -1;
   };
-  const stepProgress = (i) => (count > 1 ? i / (count - 1) : 1);
-  const blend = (a, b, t) =>
-    interpolate ? interpolate(clonePose(a), clonePose(b), t) : blendPose(a, b, t, { angles, zooms });
+  const blend=(a,b,t)=>interpolate?interpolate(clone(a),clone(b),t):blendPose(a,b,t,{angles,zooms});
+  let from=Math.max(0,idxOf(initial)),to=from,dir=0,rawT=1,stepDur=duration;
+  let startPose=clone(list[to]),curPose=clone(list[to]),startProg=prog(to),curProg=startProg;
+  let focus=null,wanted=null,focusGen=0,mix=0,paused=false,frame=0,time=null,last='',dead=false;
+  const syncers=new Set(),progHooks=new Set(),unbinders=[];
+  const notify=()=>{for(const fn of syncers)fn()};
+  const notifyProg=p=>{for(const fn of progHooks)fn(p)};
+  const isMoving=()=>rawT<1||focus!==wanted||mix!==(wanted?1:0);
+  const schedule=()=>{if(!dead&&!frame&&raf)frame=raf(update)};
+  const refresh=()=>{last='';schedule()};
 
-  const startIdx = resolveIndex(initial);
-  let from = startIdx >= 0 ? startIdx : 0;
-  let to = from;
-  let dir = 0;
-  let rawT = 1;
-  let stepDur = duration;
-  let startPose = clonePose(list[to]);
-  let currentPose = clonePose(list[to]);
-  let startProgress = stepProgress(to);
-  let currentProgress = startProgress;
+  function update(ts){
+    frame=0;
+    if(dead||paused||(typeof document!=='undefined'&&document.hidden))return;
+    const red=reduced(),stamp=isNum(ts)?ts:now();
+    const dt=time===null?0:Math.min(.08,Math.max(.001,(stamp-time)/1000));
+    time=stamp;
+    if(red){rawT=1;focus=wanted;mix=focus?1:0}
+    else{
+      if(rawT<1)rawT=unit(rawT+dt/Math.max(.001,stepDur));
+      if(!focus&&wanted)focus=wanted;
+      if(focus){
+        mix=unit(mix+(focus===wanted?dt:-dt)/Math.max(.001,focus===wanted?inspectIn:inspectOut));
+        if(!mix)focus=wanted;
+      }
+    }
+    const t=easeStep(rawT);
+    curPose=rawT>=1?clone(list[to]):blend(startPose,list[to],t);
+    curProg=rawT>=1?prog(to):startProg+(prog(to)-startProg)*t;
+    const moving=isMoving();
+    if(moving)schedule();else time=null;
+    const key=[from,to,rawT,red,mix,focusGen,moving].join('/');
+    if(key===last)return;
+    last=key;notifyProg(curProg);
+    render({index:to,from,to,count,step:list[to],prevStep:list[from],pose:curPose,
+      t,rawT,progress:curProg,dir,reduced:red,focus,amount:easeStep(mix),closing:focus!==wanted,moving});
+  }
 
-  let focus = null;
-  let wanted = null;
-  let focusGen = 0;
-  let mix = 0;
+  function go(target,{immediate=false,duration:dur}={}){
+    if(dead)return to;
+    const idx=idxOf(target);if(idx<0)return to;
+    if(wanted!==null)focusGen++;
+    wanted=null;startPose=clone(curPose);startProg=curProg;
+    from=to;to=idx;dir=idx===from?0:idx>from?1:-1;stepDur=dur??list[to].duration??duration;
+    if(immediate||reduced()||(idx===from&&rawT>=1)){
+      rawT=1;curPose=clone(list[to]);curProg=prog(to);
+      if(immediate||reduced()){focus=null;mix=0}
+    }else rawT=0;
+    time=null;notify();notifyProg(curProg);refresh();return to;
+  }
+  const next=opts=>(!loop&&to>=count-1)?to:go(to+1,opts);
+  const prev=opts=>(!loop&&to<=0)?to:go(to-1,opts);
+  const inspect=sel=>{if(!dead){wanted=sel||null;focusGen++;time=null;refresh()}};
+  const pause=v=>{paused=Boolean(v);time=null;if(!paused)refresh()};
+  const current=()=>({index:to,id:list[to].id,step:list[to],count,moving:isMoving()});
 
-  let paused = false;
-  let frame = 0;
-  let time = null;
-  let last = '';
-  let destroyed = false;
-  const unbinders = [];
+  function bind(root,{onChange,formatStatus=(i,n)=>`Paso ${i+1} de ${n}`}={}){
+    if(!root||typeof root.addEventListener!=='function')return()=>{};
+    const ac=typeof AbortController==='function'?new AbortController():null,o=ac?{signal:ac.signal}:{};
+    const q=sel=>typeof root.querySelectorAll==='function'?[...root.querySelectorAll(sel)]:[];
+    const stepBtns=q('[data-step]'),prevBtns=q('[data-step-prev]'),nextBtns=q('[data-step-next]');
+    const navs=q('[data-step-nav]'),statuses=q('[data-step-status]'),bars=q('[data-step-progress]');
+    const isMatch=b=>b.dataset?.step===list[to].id||Number(b.dataset?.step)===to;
+    const setProg=p=>{
+      const v=p.toFixed(4);
+      root.style?.setProperty?.('--step-progress',v);
+      for(const el of bars)el.style?.setProperty?.('--step-progress',v);
+    };
+    const syncUI=()=>{
+      if(root.dataset){root.dataset.stepDir=dir<0?'prev':'next';root.dataset.stepIndex=String(to)}
+      for(const b of stepBtns)b.setAttribute('aria-current',isMatch(b)?'step':'false');
+      for(const b of prevBtns)b.disabled=!loop&&to<=0;
+      for(const b of nextBtns)b.disabled=!loop&&to>=count-1;
+      for(const el of statuses)el.textContent=formatStatus(to,count,list[to]);
+      setProg(curProg);
+      if(typeof onChange==='function')onChange(current());
+    };
+    const focusActive=()=>stepBtns.find(isMatch)?.focus?.();
+    for(const b of stepBtns)b.addEventListener('click',()=>{
+      const r=b.dataset?.step;go(r===''||Number.isNaN(Number(r))?r:Number(r));
+    },o);
+    for(const b of prevBtns)b.addEventListener('click',()=>prev(),o);
+    for(const b of nextBtns)b.addEventListener('click',()=>next(),o);
+    for(const nav of navs)nav.addEventListener('keydown',e=>{
+      const act=e.key==='ArrowRight'?next:e.key==='ArrowLeft'?prev:e.key==='Home'?()=>go(0):e.key==='End'?()=>go(count-1):null;
+      if(act){e.preventDefault();act();focusActive()}
+    },o);
+    root.addEventListener('keydown',e=>{if(e.key==='Escape'&&wanted)inspect(null)},o);
+    syncers.add(syncUI);progHooks.add(setProg);syncUI();
+    const unbind=()=>{ac?.abort();syncers.delete(syncUI);progHooks.delete(setProg)};
+    unbinders.push(unbind);return unbind;
+  }
 
-  const syncers = new Set();
-  const notifyUI = () => {
-    for (const fn of syncers) fn();
+  const envAc=typeof AbortController==='function'?new AbortController():null;
+  if(envAc){
+    const s={passive:true,signal:envAc.signal};
+    if(typeof document!=='undefined'&&document.addEventListener)
+      document.addEventListener('visibilitychange',()=>{time=null;refresh()},s);
+    motion?.addEventListener?.('change',()=>{time=null;refresh()},s);
+  }
+  const destroy=()=>{
+    if(dead)return;dead=true;
+    if(frame&&caf)caf(frame);frame=0;envAc?.abort();
+    while(unbinders.length)unbinders.pop()();
   };
-
-  function schedule() {
-    if (destroyed || frame || !raf) return;
-    frame = raf(update);
-  }
-
-  function update(ts) {
-    frame = 0;
-    if (destroyed || paused || (typeof document !== 'undefined' && document.hidden)) return;
-    const reduced = isReduced();
-    const stamp = typeof ts === 'number' ? ts : now();
-    let dt = 0;
-    if (time !== null) dt = Math.min(0.08, Math.max(0.001, (stamp - time) / 1000));
-    time = stamp;
-
-    if (reduced) {
-      rawT = 1;
-      focus = wanted;
-      mix = focus ? 1 : 0;
-    } else {
-      if (rawT < 1) rawT = unit(rawT + dt / Math.max(0.001, stepDur));
-      if (!focus && wanted) focus = wanted;
-      if (focus) {
-        const dur = focus === wanted ? inspectIn : inspectOut;
-        mix = unit(mix + (focus === wanted ? dt : -dt) / Math.max(0.001, dur));
-        if (mix === 0) focus = wanted;
-      }
-    }
-
-    const t = easeStep(rawT);
-    currentPose = rawT >= 1 ? clonePose(list[to]) : blend(startPose, list[to], t);
-    currentProgress = rawT >= 1 ? stepProgress(to) : startProgress + (stepProgress(to) - startProgress) * t;
-
-    const moving = rawT < 1 || focus !== wanted || mix !== (wanted ? 1 : 0);
-    if (moving) schedule();
-    else time = null;
-
-    const key = [from, to, rawT, reduced, mix, focusGen, moving].join('/');
-    if (key === last) return;
-    last = key;
-
-    render({
-      index: to,
-      from,
-      to,
-      count,
-      step: list[to],
-      prevStep: list[from],
-      pose: currentPose,
-      t,
-      rawT,
-      progress: currentProgress,
-      dir,
-      reduced,
-      focus,
-      amount: easeStep(mix),
-      closing: focus !== wanted,
-      moving,
-    });
-  }
-
-  function refresh() {
-    last = '';
-    schedule();
-  }
-
-  function go(target, { immediate = false, duration: overrideDur } = {}) {
-    if (destroyed) return to;
-    const idx = resolveIndex(target);
-    if (idx < 0) return to;
-
-    const exitingInspect = wanted !== null;
-    wanted = null;
-    if (exitingInspect) focusGen++;
-
-    // Always snapshot the currently visible pose so interrupting mid-flight never jumps.
-    startPose = clonePose(currentPose);
-    startProgress = currentProgress;
-    from = to;
-    to = idx;
-    dir = idx === from ? 0 : idx > from ? 1 : -1;
-    stepDur = overrideDur ?? list[to].duration ?? duration;
-
-    if (immediate || isReduced() || (idx === from && rawT >= 1)) {
-      rawT = 1;
-      currentPose = clonePose(list[to]);
-      currentProgress = stepProgress(to);
-      if (immediate || isReduced()) {
-        focus = null;
-        mix = 0;
-      }
-    } else {
-      rawT = 0;
-    }
-
-    time = null;
-    notifyUI();
-    refresh();
-    return to;
-  }
-
-  function next(opts) {
-    if (!loop && to >= count - 1) return to;
-    return go(to + 1, opts);
-  }
-
-  function prev(opts) {
-    if (!loop && to <= 0) return to;
-    return go(to - 1, opts);
-  }
-
-  function inspect(selection) {
-    if (destroyed) return;
-    wanted = selection || null;
-    focusGen++;
-    time = null;
-    refresh();
-  }
-
-  function pause(value) {
-    paused = Boolean(value);
-    time = null;
-    if (!paused) refresh();
-  }
-
-  function current() {
-    return {
-      index: to,
-      id: list[to].id,
-      step: list[to],
-      count,
-      moving: rawT < 1 || focus !== wanted || mix !== (wanted ? 1 : 0),
-    };
-  }
-
-  function bind(root, { onChange } = {}) {
-    if (!root || typeof root.addEventListener !== 'function') return () => {};
-    const controller = new AbortController();
-    const opts = { signal: controller.signal };
-    const stepBtns = [...root.querySelectorAll('[data-step]')];
-    const prevBtns = [...root.querySelectorAll('[data-step-prev]')];
-    const nextBtns = [...root.querySelectorAll('[data-step-next]')];
-    const navs = [...root.querySelectorAll('[data-step-nav]')];
-
-    const matchBtn = (btn) => {
-      const raw = btn.dataset.step;
-      return raw === list[to].id || Number(raw) === to;
-    };
-
-    const syncUI = () => {
-      root.dataset.stepDir = dir < 0 ? 'prev' : 'next';
-      root.dataset.stepIndex = String(to);
-      for (const btn of stepBtns) {
-        btn.setAttribute('aria-current', matchBtn(btn) ? 'step' : 'false');
-      }
-      for (const btn of prevBtns) btn.disabled = !loop && to <= 0;
-      for (const btn of nextBtns) btn.disabled = !loop && to >= count - 1;
-      if (typeof onChange === 'function') onChange(current());
-    };
-
-    for (const btn of stepBtns) {
-      btn.addEventListener('click', () => {
-        const raw = btn.dataset.step;
-        go(raw === '' || Number.isNaN(Number(raw)) ? raw : Number(raw));
-      }, opts);
-    }
-    for (const btn of prevBtns) btn.addEventListener('click', () => prev(), opts);
-    for (const btn of nextBtns) btn.addEventListener('click', () => next(), opts);
-
-    for (const nav of navs) {
-      nav.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowRight') {
-          e.preventDefault();
-          next();
-        } else if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          prev();
-        } else if (e.key === 'Home') {
-          e.preventDefault();
-          go(0);
-        } else if (e.key === 'End') {
-          e.preventDefault();
-          go(count - 1);
-        }
-      }, opts);
-    }
-
-    root.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && wanted) inspect(null);
-    }, opts);
-
-    syncers.add(syncUI);
-    syncUI();
-
-    const unbind = () => {
-      controller.abort();
-      syncers.delete(syncUI);
-    };
-    unbinders.push(unbind);
-    return unbind;
-  }
-
-  const envController = typeof AbortController === 'function' ? new AbortController() : null;
-  if (envController) {
-    const sig = { passive: true, signal: envController.signal };
-    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-      document.addEventListener('visibilitychange', () => {
-        time = null;
-        refresh();
-      }, sig);
-    }
-    if (motion && typeof motion.addEventListener === 'function') {
-      motion.addEventListener('change', () => {
-        time = null;
-        refresh();
-      }, sig);
-    }
-  }
-
-  function destroy() {
-    if (destroyed) return;
-    destroyed = true;
-    if (frame && caf) caf(frame);
-    frame = 0;
-    if (envController) envController.abort();
-    while (unbinders.length) unbinders.pop()();
-  }
-
   refresh();
-  return { go, next, prev, inspect, refresh, pause, bind, current, destroy };
+  return {go,next,prev,inspect,refresh,pause,bind,current,destroy};
 }

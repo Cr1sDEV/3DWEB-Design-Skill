@@ -1,51 +1,55 @@
 # Biblioteca comercial
 
-Son referencias públicas y propuestas para adaptarlas. No presupongas que cada ejemplo usa WebGL. Si no hay coincidencia, busca el mismo obstáculo de compra en otro sector. Consulta solo un apartado con `--rubro`. Para sitios institucionales prueba `--case cassian`, para casos geográficos seasats, para componentes aurora y para espacios samara.
+Referencias públicas para adaptar (no presupongas WebGL en cada ejemplo). Consulta un apartado con `--rubro`; usa `--case cassian|seasats|aurora|samara` para otros formatos.
 
 ## Teclados
 
-[Clavhello](https://clavhello.com/en/mechanical-keyboard-configurator) permite diseñar tecla a tecla en 3D. Compara leyendas en vista cenital y alturas de perfil. Ofrece pulsación real, preescucha voluntaria y distingue audio simulado de una grabación. Muestra formato, idioma y switch en el resumen.
+[Clavhello](https://clavhello.com/en/mechanical-keyboard-configurator): tecla a tecla 3D, leyendas cenitales, perfiles, pulsación y preescucha voluntaria (distingue simulado/grabado). Resumen con formato, idioma y switch.
+
+## Electronica
+
+Ratones, cámaras, wearables y hardware CNC: destaca peso, ergonomía y vista frontal/base (sensores, patines, puertos). Incluye despiece o pasos `1→4` para interior, prueba voluntaria etiquetada como simulada, variantes por acabado/switch/DPI y tabla técnica.
 
 ## Audio
 
-[Beosound Shape](https://customiser.bang-olufsen.com/) combina patrón, color y perfil sonoro. Deriva la retícula de los módulos. Comprueba dimensiones, conectividad y límite de piezas antes de presupuestar. Sin reproducción automática.
+[Beosound Shape](https://customiser.bang-olufsen.com/): patrón, color y perfil sonoro desde retícula modular; valida medidas, conectividad y límite de piezas sin autoplay.
 
 ## Muebles
 
-[USM](https://us.usm.com/pages/configurator-starter) orienta la configuración modular desde el tamaño. Da escala con medidas, ofrece vista de habitación y señala aperturas bloqueadas. Al cambiar ancho conserva módulos compatibles y desglosa el precio.
+[USM](https://us.usm.com/pages/configurator-starter): configuración modular por tamaño con medidas, vista de habitación, aperturas bloqueadas y desglose al cambiar ancho.
 
 ## Calzado
 
-[Nike By You](https://www.nike.com/help/a/what-is-nike-by-you/app) recorre zonas de la zapatilla en 3D. Vincula pieza, muestra y cámara local. Revisa suela, costuras y talla sin perder colores al consultar la guía de medidas.
+[Nike By You](https://www.nike.com/help/a/what-is-nike-by-you/app): zonas en 3D ligadas a cámara local; revisa suela, costuras y talla sin perder colores.
 
 ## Mandos
 
-[Xbox Design Lab](https://xboxdesignlab.xbox.com/en-us/controllers/elite-wireless-controller-series-2) separa botones, gatillos, cruceta y grabado. Acerca la cara activa, deja ver el reverso y diferencia cambios incluidos de extras. Comprueba legibilidad de símbolos.
+[Xbox Design Lab](https://xboxdesignlab.xbox.com/en-us/controllers/elite-wireless-controller-series-2): separa botones, gatillos, cruceta y grabado; muestra reverso y diferencia extras.
 
 ## Bolsos
 
-[XYZ Bag](https://www.xyzbag.com/configurator2/) permite elegir modelo y personalizar texto. Presenta la inscripción sobre la curvatura, valida caracteres y zona imprimible. Añade contexto de escala y capacidad en una vista abierta.
+[XYZ Bag](https://www.xyzbag.com/configurator2/): texto sobre curvatura validando caracteres/zona imprimible, escala y capacidad en vista abierta.
 
 ## Relojes
 
-[IWC](https://press.iwc.com/create-own-ingenieur-chronograph/) documenta su configurador 3D histórico. Alterna macro de esfera, muñeca y reverso. Compara pulidos bajo la misma luz y coloca el grabado a escala en la tapa.
+[IWC](https://press.iwc.com/create-own-ingenieur-chronograph/): macro de esfera, muñeca y reverso; compara pulidos con misma luz y grabado a escala.
 
 ## Bicicletas
 
-[BikeConfig](https://www.bikeconfig.com/) explora montajes 3D. Separa configuración de venta. Arranca por talla y compatibilidad de cuadro, conserva perfil lateral al cambiar componentes y alerta si una pieza obliga a sustituir otra.
+[BikeConfig](https://www.bikeconfig.com/): talla y compatibilidad de cuadro primero; conserva perfil lateral y alerta dependencias entre piezas.
 
 ## Gafas
 
-[Zakeke](https://www.zakeke.com/blog/3d-configurator/sunglasses/) ilustra personalización y precios dinámicos. Alterna frente y patillas, representa tinte sobre fondo neutro y expón puente, lente y largo. Ofrece medidas sin exigir cámara.
+[Zakeke](https://www.zakeke.com/blog/3d-configurator/sunglasses/): frente/patillas, tinte en fondo neutro y medidas de puente, lente y largo sin exigir cámara.
 
 ## Sofas
 
-[The Planner Studio](https://theplanner.studio/3d-configurator-for-sofas-chairs/) muestra planificación modular. Alterna planta acotada y vista de asiento. Verifica orientación de chaise longue desde una referencia explícita. Ofrece muestras de tela para decidir textura y color.
+[The Planner Studio](https://theplanner.studio/3d-configurator-for-sofas-chairs/): planta acotada + vista de asiento, orientación de chaise longue explícita y muestras de tela.
 
 ## Joyas
 
-[CustomMade](https://www.custommade.com/how-it-works/) usa renders durante la aprobación de un encargo. Separa boceto, revisión 3D y confirmación. Indica tamaño de piedra, talla y acabado. Incluye una vista en mano para juzgar proporción.
+[CustomMade](https://www.custommade.com/how-it-works/): separa boceto, revisión 3D y aprobación; tamaño de piedra, talla, acabado y vista en mano.
 
 ## Textiles
 
-[FREITAG](https://freitag.ch/en_NL/mission/circular-services/bag-customization) personaliza bolsos con lona recuperada. Para materiales irrepetibles conecta el recorte visible con la unidad disponible. Evita patrones duplicados. Confirma reserva o falta de stock antes de cobrar.
+[FREITAG](https://freitag.ch/en_NL/mission/circular-services/bag-customization): material irrepetible vinculado a la unidad real en stock sin patrones duplicados.

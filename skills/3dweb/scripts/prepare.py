@@ -49,7 +49,8 @@ def guide(filename, *headings):
         matches = [p for p in parts if p.casefold().startswith(title.casefold())]
         if len(matches) != 1:
             raise ValueError(f"Sección ambigua o ausente en {path.name}: {title}")
-        print("## " + matches[0].strip())
+        text = re.sub(r"\n{3,}", "\n\n", matches[0].strip())
+        print("## " + text)
 
 
 def roots():
@@ -196,7 +197,7 @@ PASSAGES = {
     "threejs-asset-pipeline": r"Draco output needs [^\n]+",
     "threejs-react-three-fiber": r".'demand'. renders only after React changes or .invalidate\(\).",
 }
-SECTORS = ("teclados", "audio", "muebles", "calzado", "mandos", "bolsos",
+SECTORS = ("teclados", "electronica", "audio", "muebles", "calzado", "mandos", "bolsos",
            "relojes", "bicicletas", "gafas", "sofas", "joyas", "textiles")
 
 
@@ -216,7 +217,7 @@ def excerpt(name, path, focuses):
         pattern = r"Keep motion that explains something[^\n]+"
     match = re.search(pattern, content, re.I)
     if match:
-        return match[0][:255].rstrip(":,")
+        return match[0].replace("**", "")[:195].rstrip(":,")
     # Local variants may have a different edition or language.
     return next((line[:200] for line in content.splitlines()
                  if 60 <= len(line) and line[0].isupper()), "Consultar " + str(path / "SKILL.md"))

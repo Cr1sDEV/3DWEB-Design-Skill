@@ -120,6 +120,13 @@ class Sandbox(unittest.TestCase):
             with self.assertRaises(ValueError):
                 prepare.unpack(archive(path, body), source)
 
+    def test_context_budget_stays_compact(self):
+        entry = (REPO / "skills/3dweb/SKILL.md").read_text(encoding="utf-8")
+        self.assertLess(len(entry), 1200)
+        for focus in prepare.FOCUSES:
+            out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--focus", focus)
+            self.assertLess(len(out), 3000, f"{focus} exceeded 3000 chars ({len(out)})")
+
     def test_all_focuses_sectors_and_cases_resolve_guides(self):
         for focus in prepare.FOCUSES:
             filename, *titles = prepare.FOCUSES[focus]
@@ -269,6 +276,62 @@ tour.go(0);
 assert.ok(queue.length > 0);
 tour.destroy();
 assert.equal(queue.length, 0);
+
+// DOM bind() updates status, --step-progress, aria-current="step", disabled bounds & focus
+const mkEl = (dataset = {{}}) => {{
+  const listeners = {{}};
+  const attrs = {{}};
+  const vars = {{}};
+  return {{
+    dataset,
+    attrs,
+    vars,
+    disabled: false,
+    textContent: '',
+    focused: false,
+    style: {{ setProperty: (k, v) => {{ vars[k] = v; }} }},
+    setAttribute: (k, v) => {{ attrs[k] = v; }},
+    addEventListener: (t, fn) => {{ (listeners[t] ||= []).push(fn); }},
+    focus() {{ this.focused = true; }},
+    emit(t, ev = {{ preventDefault() {{}} }}) {{ for (const fn of listeners[t] || []) fn(ev); }},
+  }};
+}};
+const btn0 = mkEl({{ step: '0' }}), btn1 = mkEl({{ step: '1' }}), btn2 = mkEl({{ step: '2' }}), btn3 = mkEl({{ step: '3' }});
+const prevBtn = mkEl(), nextBtn = mkEl(), navEl = mkEl(), statusEl = mkEl(), barEl = mkEl();
+const root = mkEl();
+root.querySelectorAll = (sel) => ({{
+  '[data-step]': [btn0, btn1, btn2, btn3],
+  '[data-step-prev]': [prevBtn],
+  '[data-step-next]': [nextBtn],
+  '[data-step-nav]': [navEl],
+  '[data-step-status]': [statusEl],
+  '[data-step-progress]': [barEl],
+}}[sel] || []);
+
+const boundTour = stepScene(4, () => {{}}, {{ motion, raf, caf, now: () => clock }});
+const unbind = boundTour.bind(root);
+assert.equal(statusEl.textContent, 'Paso 1 de 4');
+assert.equal(prevBtn.disabled, true);
+assert.equal(nextBtn.disabled, false);
+assert.equal(btn0.attrs['aria-current'], 'step');
+assert.equal(barEl.vars['--step-progress'], '0.0000');
+
+navEl.emit('keydown', {{ key: 'ArrowRight', preventDefault() {{}} }});
+assert.equal(boundTour.current().index, 1);
+assert.equal(statusEl.textContent, 'Paso 2 de 4');
+assert.equal(prevBtn.disabled, false);
+assert.equal(btn1.attrs['aria-current'], 'step');
+assert.equal(btn1.focused, true);
+
+navEl.emit('keydown', {{ key: 'End', preventDefault() {{}} }});
+assert.equal(boundTour.current().index, 3);
+assert.equal(statusEl.textContent, 'Paso 4 de 4');
+assert.equal(nextBtn.disabled, true);
+assert.equal(btn3.focused, true);
+drain();
+assert.equal(barEl.vars['--step-progress'], '1.0000');
+unbind();
+boundTour.destroy();
 console.log('step-scene assertions passed');
 """
         result = subprocess.run(

@@ -1,17 +1,17 @@
 ---
 name: mejorar-preguntas
-description: Aclara solicitudes de desarrollo web con el contexto del proyecto, criterios verificables y un alcance preciso. Entrega solo el prompt si se pide expresamente.
+description: Aclara pedidos web con contexto del proyecto, criterios verificables y alcance preciso.
 ---
 
 # Mejorar preguntas · edición portátil de 3DWEB
 
 ## Formula el encargo web
 
-1. Identifica quién usará la función, qué quiere conseguir y qué resultado podrá observar. Conserva los límites del pedido, su idioma y el formato de entrega.
-2. Localiza la ruta, los componentes y las pruebas que explican ese recorrido. Confirma el framework con el proyecto. Ante un fallo, reproduce el síntoma antes de elegir una causa.
-3. Escribe internamente el cambio más pequeño que resuelve el problema, qué debe seguir igual y cómo verificar ambas cosas. Aclara solo decisiones que bloqueen el trabajo.
-4. Para una interfaz incluye la acción principal, respuesta visible, alternativa de teclado o táctil y recuperación ante un error. Para datos, comprueba el contrato, la autorización y los estados de rechazo.
+1. Identifica quién usará la función, qué busca y qué resultado observable verá; conserva idioma, límites y formato.
+2. Localiza rutas, componentes y pruebas del recorrido. Confirma el stack y reproduce cualquier fallo antes de elegir causa.
+3. Define el cambio mínimo, qué debe seguir igual y cómo verificarlo. Pregunta solo lo que bloquee.
+4. En UI incluye acción principal, respuesta visible, teclado/táctil y error; en datos valida contrato, permisos y rechazo.
 
 ## Entrega
 
-Si se pidió reformular, devuelve el encargo listo para usar. Si se pidió implementar, actúa en el mismo turno, comprueba el recorrido y comunica las pruebas pendientes.
+Si pidieron reformular, entrega el encargo listo. Si pidieron implementar, actúa en el mismo turno, prueba el recorrido y reporta pendientes.

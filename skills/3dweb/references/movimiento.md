@@ -1,43 +1,33 @@
 # Movimiento con una función
 
-Decide qué debe notar la persona, qué desencadena el cambio y cómo termina. Elige un gesto característico para la marca y respuestas consistentes por tipo de control. Ajusta la intensidad al uso. Una web cultural admite más expresión que un panel de uso diario.
+Define qué notar, qué dispara el cambio y cómo termina. Ajusta intensidad al uso (más expresión en cultural, más sobriedad en operación diaria).
 
 ## Botones y transiciones
 
-| Función | Respuesta | Detalle de implementación |
+| Función | Respuesta | Implementación |
 | --- | --- | --- |
-| Acción destacada | Barrido de tinta o relleno radial | Capa inferior recortada con el radio del botón. Verifica contraste del texto en todo el barrido |
-| Enlace editorial | Línea que crece desde el inicio de lectura | Anima `scaleX` del subrayado sin variar el ancho del enlace |
-| Avanzar o volver | Flecha que se desplaza hacia el destino | Mueve solo el icono unos píxeles y conserva el área pulsable |
-| Acción frecuente | Presión corta y cambio de superficie | Aplica el hundimiento durante `:active`. Evita desplazar los controles vecinos |
-| Filtro o pestaña | Indicador persistente que sigue la selección | Actualiza el estado semántico al pulsar. Conserva una forma o marca además del color |
-| Guardar o enviar | Texto de espera y confirmación al recibir respuesta | Reserva el ancho, evita el doble envío, anuncia el resultado y permite reintentar |
-| Panel o diálogo | Fondo atenuado y entrada corta desde su origen | Gestiona Escape, foco inicial, cierre y retorno del foco. La lógica funciona sin animación |
-| Cambio de paso (1→4) | Transición direccional interrumpible con indicador persistente | Marca `aria-current="step"`, anima `[data-step-panel]` según `data-step-dir` y parte de la pose visible al interrumpir |
-| Cambio de vista | Fundido cruzado, máscara direccional o elemento compartido | Conserva URL, scroll y foco. Si el navegador carece del efecto, aplica el cambio inmediato |
+| Acción destacada | Barrido/relleno radial | Capa inferior recortada; asegura contraste en todo el barrido |
+| Enlace editorial | Línea desde inicio de lectura | Anima `scaleX` sin variar el ancho |
+| Avanzar o volver | Flecha hacia destino | Desplaza solo el icono manteniendo área pulsable |
+| Acción frecuente | Presión corta y superficie | Hundimiento en `:active` sin mover vecinos |
+| Filtro o pestaña | Indicador persistente | Estado semántico + marca no solo por color |
+| Guardar o enviar | Espera y confirmación | Reserva ancho, evita doble envío, anuncia y permite reintento |
+| Panel o diálogo | Fondo atenuado y entrada corta | Gestiona `Escape`, foco inicial, cierre y retorno |
+| Cambio de paso (1→4) | Direccional interrumpible | `aria-current="step"`, `[data-step-panel]` y `data-step-dir` desde pose visible |
+| Cambio de vista | Fundido/máscara/elemento | Conserva URL, scroll y foco; fallback inmediato |
 
-Como punto de partida usa 90–150 ms para pulsaciones, 160–240 ms para controles y 240–400 ms para vistas. Entrada desacelerada, salida breve, cambio continuo entre estados equivalentes. Interrumpe la transición anterior desde su valor visible. El último gesto gana. Evita `transition: all` y la lógica dependiente de `animationend`.
-
-Para CSS reutilizable consulta [motion.css](../assets/motion.css). Adapta únicamente los selectores necesarios. Ejemplos de uso con colores de la marca.
-
-```html
-<button data-fx="fill">Reservar</button>
-<a href="#coleccion" data-fx="line">Colección</a>
-<button data-fx="arrow">Siguiente <span aria-hidden="true">→</span></button>
-```
-
-Define `--fx-fill` para el barrido, `--fx-focus` para el anillo y `--fx-shift` con signo según la flecha. Para pasos guiados combina `data-step-panel` y `data-step-dir="next" | "prev"` con [step-scene.mjs](../assets/step-scene.mjs). Todos los efectos admiten foco, presión y movimiento reducido. Ajusta `data-fx="line"` al contenido del enlace.
+Tiempos base: 90–150 ms pulsación, 160–240 ms controles, 240–400 ms vistas. Interrumpe desde valor visible (último gesto gana). Evita `transition: all` y lógica atada a `animationend`. Reutiliza [motion.css](../assets/motion.css) (`data-fx="fill|line|arrow"`, `--fx-fill`, `--fx-focus`, `--fx-shift`, `data-step-panel` y `data-step-dir="next|prev"` con [step-scene.mjs](../assets/step-scene.mjs)).
 
 ## Fondos que acompañan el contenido
 
-- **Luz o textura.** Para una marca material, desplaza un reflejo en un pseudo-elemento al cambiar de variante. Una textura de papel puede permanecer quieta. Evita recalcular filtros grandes en cada cuadro.
-- **Ilustración por capas.** Separa planos de un SVG y mueve solo un detalle. Reserva un área estable para titulares y controles. En móvil cambia el recorte y simplifica el número de planos.
-- **Patrón generativo.** Vincula una forma a una propiedad de la obra o selección. Usa Canvas para trazos numerosos, reutiliza geometría y limita resolución y frecuencia. Evita actualizar el estado de React por fotograma.
-- **Transición ambiental.** Al elegir otra historia combina dos fondos por opacidad, mantén fijo el texto esencial y cancela cargas antiguas. Con fotografías o vídeo reserva una imagen inicial.
-- **Lectura o tareas densas.** Prefiere un fondo estable y dirige el movimiento al punto de cambio.
+- **Luz o textura:** desplaza reflejo en pseudo-elemento al cambiar variante; evita filtros grandes por cuadro.
+- **Ilustración por capas:** separa SVG y mueve un detalle reservando área de texto.
+- **Patrón generativo:** Canvas ligado a datos/selección; reutiliza geometría, limita FPS y no uses estado React por cuadro.
+- **Transición ambiental:** fundido por opacidad cancelando cargas antiguas; reserva imagen inicial.
+- **Lectura/tareas densas:** fondo estable, movimiento solo donde cambia el dato.
 
-Las capas decorativas quedan fuera del árbol accesible y usan `pointer-events: none`. Pausa los bucles cuando la pestaña esté oculta o el contenido fuera de vista. Si el movimiento continúa, ofrece una pausa accesible y conserva la elección. Con `prefers-reduced-motion: reduce` presenta una composición terminada y responde sin desplazamiento. Reacciona también si la preferencia cambia con la página abierta.
+Decorativos fuera del árbol accesible (`pointer-events: none`). Pausa fuera de vista o pestaña oculta, ofrece pausa accesible si sigue animando y responde en vivo a `prefers-reduced-motion: reduce`.
 
 ## Verificación
 
-Prueba reposo, entrada y salida rápidas, foco visible, toque sin hover y varias pulsaciones seguidas. Comprueba contraste al inicio, mitad y final, estado final sin JavaScript de animación, movimiento reducido y pausa. Revisa en móvil si hay desbordamiento, saltos o trabajo de dibujo en reposo. Mide antes de afirmar que una animación es fluida.
+Prueba reposo, entrada/salida rápida, foco, toque sin hover, pulsaciones repetidas, contraste en toda la transición, sin JS de animación, movimiento reducido, pausa y móvil (desbordamiento y trabajo en reposo). Mide antes de afirmar fluidez.

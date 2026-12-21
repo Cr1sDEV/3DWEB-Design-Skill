@@ -2,42 +2,24 @@
 
 ## Cuándo usar pasos
 
-Usa pasos guiados (`Paso 1 → Paso 2 → Paso 3 → Paso 4`) cuando el usuario necesite avanzar a su ritmo sin recorrer un tramo largo de scroll. Encajan en presentaciones con visor fijo, recorridos técnicos, configuradores guiados y móvil. Puedes usarlos en lugar del scroll continuo o combinarlos como saltos directos sobre la misma escena.
-
-Para narrativas continuas vinculadas a la rueda usa [scroll](scroll.md). Para tocar y acercar piezas concretas dentro del paso activo añade `--focus inspeccion`.
+Elige pasos (`Paso 1 → 2 → 3 → 4`) cuando el usuario deba avanzar a su ritmo sin scroll largo: visores fijos, recorridos técnicos, configuradores guiados y móvil. Combínalos con [scroll](scroll.md) como saltos directos (modo híbrido: scroll en escritorio, pasos en móvil/movimiento reducido) y añade `--focus inspeccion` para tocar piezas.
 
 ## Arquitectura de transiciones
 
-Asigna a cada paso una pregunta, un encuadre de cámara, un estado físico del modelo (ensamblado, despiece, corte o detalle) y una frase breve. Como punto de partida en producto: **Paso 1** conjunto → **Paso 2** mecanismo o interior → **Paso 3** material o detalle crítico → **Paso 4** configuración o acción.
+Por paso define: pregunta, encuadre, estado físico (ensamblado/despiece/detalle) y frase breve. Base en producto: **1** conjunto → **2** mecanismo → **3** detalle/material → **4** configuración/acción.
 
-- Interpola ángulos por arco corto (`az`, `azimuth`, `rotY`, `yaw`), distancias o zoom de forma logarítmica (`dist`, `distance`, `zoom`, `scale`) y vectores de objetivo elemento a elemento.
-- Haz cada transición interrumpible: si el usuario salta del Paso 1 al Paso 4 a mitad del Paso 2, parte siempre de la pose visible actual sin volver al origen ni dar tirones.
-- Acompaña el cambio con dirección coherente en el texto (`next` / `prev`) y conserva las variantes elegidas (acabado, color, switch, talla) entre pasos y al salir de una inspección.
+- Ángulos por arco corto (`az`/`azimuth`/`rotY`/`yaw`), zoom logarítmico (`dist`/`distance`/`zoom`/`scale`) y objetivos vectoriales lineales.
+- Interrumpible: saltar `1→4` a mitad de `1→2` parte de la pose visible sin saltos.
+- Dirección coherente en copy (`next`/`prev`) y variantes persistentes entre pasos e inspecciones.
 
 ## Implementación
 
-Reutiliza [step-scene.mjs](../assets/step-scene.mjs) junto con [motion.css](../assets/motion.css). El motor funciona en navegador sin dependencias y también admite reloj/RAF inyectados para pruebas.
+Usa [step-scene.mjs](../assets/step-scene.mjs) + [motion.css](../assets/motion.css): `stepScene(steps, render, { initial, duration, loop })` y `tour.bind(root, { onChange, formatStatus })`.
 
-```js
-import { stepScene } from './assets/step-scene.mjs';
-
-const steps = [
-  { id: 'conjunto', label: 'Paso 1', az: -2.4, el: 0.44, dist: 4.2, explode: 0 },
-  { id: 'mecanismo', label: 'Paso 2', az: -1.9, el: 0.50, dist: 4.9, explode: 1 },
-  { id: 'detalle', label: 'Paso 3', az: -2.7, el: 0.40, dist: 2.6, explode: 0.35 },
-  { id: 'configurar', label: 'Paso 4', az: -0.7, el: -0.52, dist: 4.1, explode: 0 },
-];
-
-const tour = stepScene(steps, ({ step, pose, amount, focus }) => {
-  // Actualiza cámara, despiece y copy desde pose (una sola fuente de verdad).
-});
-tour.bind(document.getElementById('recorrido'));
-```
-
-- Expón `Paso X de N`, botones `[data-step]` con `aria-current="step"`, controles Anterior/Siguiente (`[data-step-prev]` / `[data-step-next]`), contenedor `[data-step-nav]` con `ArrowLeft`/`ArrowRight`/`Home`/`End`, `Escape` para cerrar `inspect()` y un aviso `aria-live="polite"`.
-- Aplica `data-step-panel` al texto que cambia para animar la entrada según `data-step-dir="next" | "prev"`. Refleja el paso en la URL solo si aporta enlace compartible.
-- Detén el bucle cuando `moving` sea `false`. Con `prefers-reduced-motion: reduce`, salta al instante sin interpolación. Sin WebGL conserva el mismo selector de pasos con imágenes y descripciones estáticas.
+- Controles nativos: `[data-step]` (`aria-current="step"`), `[data-step-prev]`/`[data-step-next]`, `[data-step-nav]` (`ArrowLeft`/`ArrowRight`/`Home`/`End` mueven foco), `Escape` sale de `inspect()`.
+- `[data-step-status]` anuncia `Paso X de N`; `[data-step-progress]` y `root` reciben `--step-progress` (0–1).
+- `[data-step-panel]` anima según `data-step-dir="next"|"prev"`. Detén trabajo cuando `moving` sea `false`; con `prefers-reduced-motion: reduce` salta al instante. Sin WebGL conserva pasos con imágenes estáticas.
 
 ## Validación
 
-Recorre `1 → 2 → 3 → 4 → 3 → 2 → 1`, salta directo `1 → 4 → 2` e interrumpe a mitad de una transición comprobando continuidad visual. Prueba `inspect()` y su retorno al mismo paso, teclado (`Tab`, flechas, `Home`, `End`, `Escape`), persistencia de variantes, `prefers-reduced-motion`, redimensionado y móvil a 390 px sin solapes ni trabajo en reposo.
+Recorre `1→2→3→4→3→2→1`, salta `1→4→2`, interrumpe a mitad, prueba `inspect()` + retorno, teclado, persistencia de variantes, movimiento reducido, resize y móvil 390 px.

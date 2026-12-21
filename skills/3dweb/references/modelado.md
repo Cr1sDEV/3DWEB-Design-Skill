@@ -2,35 +2,35 @@
 
 ## Elegir la fuente
 
-Define escala, plano más cercano, ángulos disponibles y qué detalle demuestra la función. Para una réplica, prioriza CAD o modelo autorizado, dimensiones y fotos frontal, lateral, trasera y macro con focal comparable. Busca referencias públicas del modelo y versión correctos. Si faltan caras o medidas, identifica la aproximación y no prometas fidelidad industrial.
+Define escala, plano más cercano, ángulos y detalle funcional. Para réplica prioriza CAD/modelo autorizado, medidas y fotos frontal, lateral, trasera y macro con focal comparable; declara cualquier aproximación.
 
-- Producto mecánico o mobiliario. Usa perfiles, revolución, barridos, piezas instanciadas y biseles en unidades reales. Para CAD, controla la teselación en curvas, elimina internos invisibles y conserva pivotes, variantes y nombres que usa el visor.
-- Forma orgánica o artesanal. Usa escultura, escaneo o generación multivista disponible. Corrige reverso, simetría, huecos, topología, escala y UV antes de publicar. Revisa cualquier texto o logotipo deformado. Confirma permisos antes de enviar material privado a terceros.
-- Si piden girar, desmontar o configurar, entrega geometría real. Conserva original y fuente editable. Una composición de primitivas sin uniones, un render plano o un objeto de catálogo diferente sirven solo como borrador identificado.
+- Mecánico/mobiliario: perfiles, revolución, barridos, instancias y biseles en unidades reales. En CAD controla teselación, elimina internos invisibles y conserva pivotes/nombres.
+- Orgánico/artesanal: escultura, escaneo o multivista. Corrige reverso, simetría, huecos, escala, UV y texto deformado. No envíes material privado sin permiso.
+- Si piden girar, desmontar o configurar, entrega geometría real y guarda fuente editable; primitivas sin uniones solo valen como borrador identificado.
 
 ## Pasadas de realismo
 
-Para vidrio, metal cepillado o fibras usa también el apartado de materiales difíciles (`--focus materiales` si partes de una malla existente).
+Para vidrio, metal cepillado o fibras usa `--focus materiales`.
 
-1. **Forma.** Alinea cámara y referencia. Superpón siluetas en frontal, perfil y tres cuartos. Compara proporciones, huecos, ejes y apoyo en gris. Corrige perspectiva antes de deformar la malla. Revisa también desde atrás.
-2. **Fabricación.** Modela radios, espesores, rebajes, juntas y apoyos que cambian contorno o reflejos. Prueba piezas móviles hasta sus topes. Elimina intersecciones, parpadeo coplanar, normales invertidas y facetas bajo luz rasante. Hornea el microdetalle de alta a baja resolución cuando proceda.
-3. **Superficie.** Usa [PBR](https://www.khronos.org/gltf/pbr) a escala física. Separa metal expuesto, recubrimiento y plástico. Evita sombras pintadas en albedo. Comprueba costuras y densidad con cuadrícula. Con glTF, color base y emisión en sRGB, normales y datos sin conversión de color. En ORM, rojo oclusión, verde rugosidad y azul metalicidad. Enlaza la oclusión también en su campo.
-4. **Fotografía.** Prueba un entorno neutro y otro acorde al producto. Una fuente amplia describe la forma, el relleno conserva negros y el borde separa fondo y objeto. Comprueba reflejos continuos al girar, sombra de contacto coherente y blancos con detalle. Fija exposición y evita aplicar dos veces la conversión de salida. Para recursos reutilizables revisa [Poly Haven](https://polyhaven.com/license) y registra URL, autor y licencia.
+1. **Forma.** Superpón siluetas en gris (frontal, perfil, 3/4 y trasera). Corrige perspectiva, proporciones y apoyo antes de detallar.
+2. **Fabricación.** Modela radios, espesores, rebajes y juntas; prueba piezas móviles hasta topes. Elimina intersecciones, parpadeo coplanar, normales invertidas y facetas. En mallas procedurales articuladas aplica espesor antes de trasladar al pivote y respalda juntas móviles para evitar fugas de luz. Hornea microdetalle si procede.
+3. **Superficie.** [PBR](https://www.khronos.org/gltf/pbr) a escala física sin sombras pintadas en albedo; separa metal expuesto, recubrimiento y plástico. En glTF: albedo/emisión en sRGB; normales/datos sin conversión. ORM: R=oclusión (enlazada también en su campo), G=rugosidad, B=metalicidad.
+4. **Fotografía.** Prueba entorno neutro y uno acorde: luz principal amplia, relleno que preserve negros y borde que recorte silueta. Comprueba reflejos continuos, sombra de contacto y exposición sin doble conversión de salida. En [Poly Haven](https://polyhaven.com/license) registra URL, autor y licencia.
 
 ## Materiales difíciles
 
-- Metal cepillado. Ajusta orientación del cepillado y rugosidad bajo reflejos largos. La pintura cubriente se comporta como recubrimiento, aunque debajo haya metal.
-- Vidrio. Distingue transparencia de transmisión y refracción. Revisa espesor, caras, absorción, fondo y orden de capas. En Three.js parte de [Standard](https://threejs.org/docs/pages/MeshStandardMaterial.html) con entorno y reserva [Physical](https://threejs.org/docs/pages/MeshPhysicalMaterial.html) para transmisión, barniz o anisotropía visibles. Al usar transmisión física conserva opacidad 1.
-- Tejido, madera y cuero. Alinea trama o veta con el corte de cada pieza. Varía rugosidad y normal a escala sin ruido uniforme. Revisa repetición y parpadeo a distancia.
-- Ejemplo de cámara. Alinea barriletes concéntricos, retranquea el vidrio y define estrías según el zoom. Diferencia caucho, aluminio y lente con la misma luz. Ancla el dial al eje y vincula su giro con el control HTML.
+- **Metal cepillado:** orienta cepillado y rugosidad para reflejos largos; pintura cubriente actúa como recubrimiento.
+- **Vidrio:** distingue transparencia de transmisión/refracción. Usa [Standard](https://threejs.org/docs/pages/MeshStandardMaterial.html) por defecto y [Physical](https://threejs.org/docs/pages/MeshPhysicalMaterial.html) solo para transmisión, barniz o anisotropía (con opacidad 1 en transmisión).
+- **Tejido/madera/cuero:** alinea veta/trama al corte y varía rugosidad/normal sin ruido uniforme ni repetición evidente.
+- **Ejemplo cámara:** barriletes concéntricos, lente retranqueada, estrías según zoom y dial anclado al eje conectado al control HTML.
 
 ## Aceptación visual
 
-Compara original y versión web con cámara y luz idénticas, al zoom máximo y en móvil. Si falla la silueta en gris corrige geometría. Si solo falla iluminado, revisa normales, mapas y exposición. Para GLB/glTF usa `--focus glb` y repite tras comprimir. Revisa [la escena final](integracion.md), incluidas variantes y animaciones. Comunica defectos y vistas pendientes.
+Compara original y web con cámara y luz idénticas, al zoom máximo y en móvil. Falla silueta en gris → geometría; falla solo iluminado → normales, mapas o exposición. Para GLB usa `--focus glb` y repite tras comprimir; revisa [integración](integracion.md) y declara defectos pendientes.
 
 ## Archivo GLB
 
-Valida la exportación con [glTF Validator](https://github.com/KhronosGroup/glTF-Validator) local si está disponible. Una validación técnica no certifica realismo.
+Valida con [glTF Validator](https://github.com/KhronosGroup/glTF-Validator) si está disponible (no certifica realismo).
 
-- Inventario sin dependencias. `python "<skill>/scripts/model_stats.py" modelo.glb` antes y después. Cuenta por malla, excluye recursos externos, instancias, memoria GPU y FPS.
-- Inspección opcional. Desde un proyecto con Node, `three`, `playwright` y Chromium, ejecuta `node "<skill>/scripts/review_glb.mjs" modelo.glb vistas.png`. Añade `chrome` o `msedge` para el navegador instalado. Abre la lámina. Muestra la escena inicial en +Z, +X, −Z, dos diagonales y gris opaco bajo luz neutra. Usa un PNG nuevo. Para GLB autocontenido, sin Draco ni KTX2 obligatorios. Si falta alguna dependencia, compara capturas del visor disponible.
+- Inventario: `python "<skill>/scripts/model_stats.py" modelo.glb` antes/después (cuenta por malla; excluye externos, instancias, VRAM y FPS).
+- Lámina opcional (Node + `three` + `playwright`): `node "<skill>/scripts/review_glb.mjs" modelo.glb vistas.png` (+ `chrome`/`msedge`). Muestra +Z, +X, −Z, dos diagonales y gris neutro en PNG nuevo (sin Draco/KTX2).
