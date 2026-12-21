@@ -26,6 +26,12 @@ Elige por tarea; las medidas son de la referencia, no reglas fijas.
 
 **Adaptación.** Carga solo la variante activa, conserva altura de ojos y verticales, ofrece alternativa de fotos/plano y lleva la opción al presupuesto.
 
+## Silencio · escaparate 3D con hitos
+
+[Silencio](https://silencio.es/). Convierte 4 servicios en empaques 3D blancos iluminados con HDR sobre gradiente claro (`#dbdad9→#fff`), flotando **delante** de tipografía monumental fina (`z-index`). Cada hito activa un barrido de escaneo rojo, sello de estado y avance mecánico de ticket (`steps(N, end)`). Una lámina oscura redondeada (`#000`, `#dbdad9`) se superpone para mostrar casos antes del cierre colectivo en cesta y CTA píldora. En móvil entra sin compuerta, usa barra inferior fija, toque explícito para escanear y carrusel horizontal.
+
+**Adaptación.** Usa [stage-choreo.mjs](../assets/stage-choreo.mjs) + [motion.css](../assets/motion.css) (`revealChars`, `milestoneTrack`, `steppedDrawer`, `sheetObserver`) sobre scroll nativo o [step-scene.mjs](../assets/step-scene.mjs) sin secuestrar rueda ni ocultar cursor. Ofrece entrada directa sin compuerta bloqueante, pausa/silencio explícito para audio y respuesta inmediata en `prefers-reduced-motion`.
+
 ## Otros usos
 
 - [AirPods Pro](https://www.apple.com/airpods-pro/): acerca detalle constructivo explicando el efecto en uso.

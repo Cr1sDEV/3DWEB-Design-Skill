@@ -62,6 +62,7 @@ class Sandbox(unittest.TestCase):
             self.assertTrue((base / "3dweb/assets/scroll-scene.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/step-scene.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/studio-3d.mjs").is_file())
+            self.assertTrue((base / "3dweb/assets/stage-choreo.mjs").is_file())
             self.assertTrue((base / "3dweb/references/pasos.md").is_file())
             self.assertTrue((base / "3dweb/scripts/review_glb.mjs").is_file())
             self.run_script(base / "3dweb/scripts/prepare.py", "--check", code=1)
@@ -95,6 +96,8 @@ class Sandbox(unittest.TestCase):
                          (prepare.HERE.parent / "assets/step-scene.mjs").read_bytes())
         self.assertEqual((current / "assets/studio-3d.mjs").read_bytes(),
                          (prepare.HERE.parent / "assets/studio-3d.mjs").read_bytes())
+        self.assertEqual((current / "assets/stage-choreo.mjs").read_bytes(),
+                         (prepare.HERE.parent / "assets/stage-choreo.mjs").read_bytes())
         self.assertEqual((current / "references/pasos.md").read_bytes(),
                          (prepare.HERE.parent / "references/pasos.md").read_bytes())
         self.assertFalse(self.google.exists())
@@ -405,6 +408,58 @@ console.log('studio-3d assertions passed');
         )
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn("studio-3d assertions passed", result.stdout)
+
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_stage_choreo_module_milestones_drawer_and_reveal(self):
+        mod_url = (REPO / "skills/3dweb/assets/stage-choreo.mjs").as_uri()
+        script = f"""
+import assert from 'node:assert/strict';
+import {{ milestoneTrack, steppedDrawer }} from {json.dumps(mod_url)};
+
+const hits = [];
+const nodes = [{{ dataset: {{}} }}, {{ dataset: {{}} }}, {{ dataset: {{}} }}, {{ dataset: {{}} }}];
+const track = milestoneTrack(nodes, (s) => hits.push(s), {{ observe: false, scanMs: 0 }});
+
+const s1 = track.trigger(0);
+assert.equal(s1.count, 1);
+assert.equal(s1.allDone, false);
+assert.equal(nodes[0].dataset.milestone, 'done');
+
+track.trigger(2);
+track.trigger(1);
+assert.equal(track.state().count, 3);
+assert.deepEqual(track.state().visited, [0, 1, 2]);
+const s4 = track.trigger(3);
+assert.equal(s4.count, 4);
+assert.equal(s4.progress, 1);
+assert.equal(s4.allDone, true);
+
+track.reset();
+assert.equal(track.state().count, 0);
+assert.equal(nodes[0].dataset.milestone, 'idle');
+track.destroy();
+
+// Stepped drawer moves mechanically across stages 0..4 and finishes at 0% offset
+const vars = {{}};
+const drawerEl = {{ dataset: {{}}, style: {{ setProperty: (k, v) => {{ vars[k] = v; }} }} }};
+const drawer = steppedDrawer(drawerEl, {{ total: 4, steps: 6, peek: 0.88 }});
+assert.equal(drawerEl.dataset.drawerStage, '0');
+assert.equal(vars['--drawer-offset'], '88.00%');
+drawer.set(2);
+assert.equal(drawerEl.dataset.drawerStage, '2');
+assert.equal(vars['--drawer-offset'], '44.00%');
+drawer.finish(12);
+assert.equal(drawerEl.dataset.drawerStage, '4');
+assert.equal(vars['--drawer-offset'], '0.00%');
+assert.equal(vars['--drawer-steps'], '12');
+console.log('stage-choreo assertions passed');
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True, encoding="utf8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("stage-choreo assertions passed", result.stdout)
 
     def test_inventory(self):
         doc = {

@@ -2,7 +2,7 @@
 
 ## Cuándo usar pasos
 
-Elige pasos (`Paso 1 → 2 → 3 → 4`) cuando el usuario deba avanzar a su ritmo sin scroll largo: visores fijos, recorridos técnicos, configuradores guiados y móvil. Combínalos con [scroll](scroll.md) como saltos directos (modo híbrido: scroll en escritorio, pasos en móvil/movimiento reducido) y añade `--focus inspeccion` para tocar piezas.
+Elige pasos (`Paso 1 → 2 → 3 → 4`) cuando el usuario deba avanzar a su ritmo sin scroll largo: visores fijos, recorridos técnicos, configuradores guiados y móvil. Combínalos con [scroll](scroll.md) (modo híbrido), `--focus inspeccion` (piezas) o `--case silencio` + [stage-choreo.mjs](../assets/stage-choreo.mjs) para 3D sobre tipografía y hitos acumulativos.
 
 ## Arquitectura de transiciones
 

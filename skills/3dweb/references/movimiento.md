@@ -14,9 +14,10 @@ Define qué notar, qué dispara el cambio y cómo termina. Ajusta intensidad al 
 | Guardar o enviar | Espera y confirmación | Reserva ancho, evita doble envío, anuncia y permite reintento |
 | Panel o diálogo | Fondo atenuado y entrada corta | Gestiona `Escape`, foco inicial, cierre y retorno |
 | Cambio de paso (1→4) | Direccional interrumpible | `aria-current="step"`, `[data-step-panel]` y `data-step-dir` desde pose visible |
+| Hito / ticket 3D | Barrido + sello + bandeja escalonada | `stage-choreo.mjs` (`milestoneTrack`, `steppedDrawer` `steps(N, end)`, `[data-scan]`, `[data-stamp]`) |
 | Cambio de vista | Fundido/máscara/elemento | Conserva URL, scroll y foco; fallback inmediato |
 
-Tiempos base: 90–150 ms pulsación, 160–240 ms controles, 240–400 ms vistas. Interrumpe desde valor visible (último gesto gana). Evita `transition: all` y lógica atada a `animationend`. Reutiliza [motion.css](../assets/motion.css) (`data-fx="fill|line|arrow"`, `--fx-fill`, `--fx-focus`, `--fx-shift`, `data-step-panel` y `data-step-dir="next|prev"` con [step-scene.mjs](../assets/step-scene.mjs)).
+Tiempos base: 90–150 ms pulsación, 160–240 ms controles, 240–400 ms vistas. Interrumpe desde valor visible (último gesto gana). Evita `transition: all` y lógica atada a `animationend`. Reutiliza [motion.css](../assets/motion.css) (`data-fx`, `data-step-panel`, `data-reveal`, `data-scan`, `data-stamp`, `data-drawer`, `data-marquee`, `data-pill-expand`) con [step-scene.mjs](../assets/step-scene.mjs) y [stage-choreo.mjs](../assets/stage-choreo.mjs).
 
 ## Fondos que acompañan el contenido
 

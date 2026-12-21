@@ -4,7 +4,7 @@
 
 Define por plano una duda, un protagonista, su acción y un intervalo de lectura. [Cassian](https://www.cassianstrategic.com/) transforma imagen en puntos y emblema; conserva silueta entre planos. Si encaja, usa nube de puntos con onda determinista reversible, sin imponer partículas.
 
-En tienda: conjunto → mecanismo → acabado, con precio y variante accesibles y sin audio automático. Para pasos discretos `1→4` usa [pasos](pasos.md) (`--focus pasos`); para tocar piezas, `--focus inspeccion`.
+En tienda: conjunto → mecanismo → acabado, con precio y variante accesibles y sin audio automático. Para pasos `1→4` usa [pasos](pasos.md) (`--focus pasos`); para 3D sobre tipografía con hitos/lámina de contraste usa `--case silencio` ([stage-choreo.mjs](../assets/stage-choreo.mjs)); para piezas, `--focus inspeccion`.
 
 ## Implementación
 

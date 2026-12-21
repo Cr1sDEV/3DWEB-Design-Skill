@@ -11,7 +11,7 @@ Ejecuta `python "<skill>/scripts/prepare.py" --focus tienda --rubro teclados` se
 
 - [Encargo](references/encargo.md): `empresa` | `propio`. Pregunta lo pendiente e investiga referencias.
 - [Tienda](references/tienda.md): `tienda` | `checkout` | `seo`. Elige [rubro](references/rubros.md) o [caso](references/casos.md).
-- [scroll](references/scroll.md) (continuo), [pasos](references/pasos.md) (Paso 1→4), `inspeccion` (tocar piezas).
+- [scroll](references/scroll.md), [pasos](references/pasos.md) (1→4), `inspeccion` y `--case silencio` (`stage-choreo.mjs`).
 - [style](references/estilo.md), [ux](references/experiencia.md), [motion](references/movimiento.md), [model](references/modelado.md) (`studio-3d.mjs` + `auditScene`, sin primitivas genéricas), [visor](references/integracion.md), `perf`, `audit`.
 
 Respeta stack/alcance. Tras cada cambio revisa capturas, estados y regresiones (`review_site.mjs --states --compare`), corrige y resume pruebas y límites.
