@@ -2213,6 +2213,201 @@ console.log('magnetPull assertions passed');
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn("magnetPull assertions passed", result.stdout)
 
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_ui_kit_dialog_light_dismiss_in_view_pause_and_motion_css(self):
+        css = (REPO / "skills/3dweb/assets/motion.css").read_text(encoding="utf-8")
+        self.assertNotIn("cursor: none", css.lower())
+        self.assertNotIn("cursor:none", css.lower())
+        self.assertIn("[data-lazy-section]", css)
+        self.assertIn("content-visibility: auto", css)
+        self.assertIn("@supports (animation-timeline: view())", css)
+        self.assertIn("[data-reveal-scroll]", css)
+
+        mod_url = (REPO / "skills/3dweb/assets/ui-kit.mjs").as_uri()
+        script = f"""
+import assert from 'node:assert/strict';
+import {{ dialogLightDismiss, inViewPause }} from {json.dumps(mod_url)};
+
+const mkDialog = (rect = {{ left: 100, top: 100, right: 300, bottom: 260 }}) => {{
+  const attrs = {{}};
+  const listeners = new Map();
+  const dlg = {{
+    open: true,
+    closedCount: 0,
+    attrs,
+    listeners,
+    getAttribute: (k) => attrs[k] ?? null,
+    setAttribute: (k, v) => {{ attrs[k] = v; }},
+    getBoundingClientRect: () => rect,
+    addEventListener(t, fn) {{
+      if (!listeners.has(t)) listeners.set(t, new Set());
+      listeners.get(t).add(fn);
+    }},
+    removeEventListener(t, fn) {{
+      listeners.get(t)?.delete(fn);
+    }},
+    emit(t, ev = {{}}) {{
+      for (const fn of [...(listeners.get(t) || [])]) fn(ev);
+    }},
+    close() {{
+      this.open = false;
+      this.closedCount++;
+      this.emit('close');
+    }},
+  }};
+  return dlg;
+}};
+
+// 1. dialogLightDismiss null safety + Safari fallback mode
+const nullCtl = dialogLightDismiss(null);
+assert.equal(nullCtl.native, false);
+nullCtl.destroy();
+
+const dlg = mkDialog();
+let closeCallbacks = 0;
+const ctl = dialogLightDismiss(dlg, {{ onClose: () => {{ closeCallbacks++; }} }});
+assert.equal(ctl.native, false);
+assert.equal(dlg.attrs.closedby, 'any');
+
+// Inside click does not close
+dlg.emit('pointerdown', {{ target: dlg, clientX: 150, clientY: 150 }});
+dlg.emit('click', {{ target: dlg, clientX: 150, clientY: 150, detail: 1 }});
+assert.equal(dlg.open, true);
+
+// Child element click does not close
+const child = {{}};
+dlg.emit('pointerdown', {{ target: child, clientX: 50, clientY: 50 }});
+dlg.emit('click', {{ target: child, clientX: 50, clientY: 50, detail: 1 }});
+assert.equal(dlg.open, true);
+
+// Drag starting inside and ending outside does not close
+dlg.emit('pointerdown', {{ target: dlg, clientX: 150, clientY: 150 }});
+dlg.emit('click', {{ target: dlg, clientX: 20, clientY: 20, detail: 1 }});
+assert.equal(dlg.open, true);
+
+// Synthetic keyboard click at (0, 0) with detail 0 does not close
+dlg.emit('click', {{ target: dlg, clientX: 0, clientY: 0, detail: 0 }});
+assert.equal(dlg.open, true);
+
+// Backdrop click outside rect closes dialog and fires onClose exactly once
+dlg.emit('pointerdown', {{ target: dlg, clientX: 20, clientY: 20 }});
+dlg.emit('click', {{ target: dlg, clientX: 20, clientY: 20, detail: 1 }});
+assert.equal(dlg.open, false);
+assert.equal(dlg.closedCount, 1);
+assert.equal(closeCallbacks, 1);
+
+// Re-open & native close event still notifies onClose once
+dlg.open = true;
+dlg.close();
+assert.equal(closeCallbacks, 2);
+
+ctl.destroy();
+for (const set of dlg.listeners.values()) assert.equal(set.size, 0);
+
+// 2. dialogLightDismiss native closedBy mode skips fallback click listener
+globalThis.HTMLDialogElement = {{ prototype: {{ closedBy: 'any' }} }};
+try {{
+  const natDlg = mkDialog();
+  let natCloses = 0;
+  const natCtl = dialogLightDismiss(natDlg, {{ onClose: () => {{ natCloses++; }} }});
+  assert.equal(natCtl.native, true);
+  assert.equal(natDlg.attrs.closedby, 'any');
+  assert.equal(natDlg.listeners.get('click')?.size ?? 0, 0);
+  assert.equal(natDlg.listeners.get('pointerdown')?.size ?? 0, 0);
+  natDlg.close();
+  assert.equal(natCloses, 1);
+  natCtl.destroy();
+  assert.equal(natDlg.listeners.get('close')?.size ?? 0, 0);
+}} finally {{
+  delete globalThis.HTMLDialogElement;
+}}
+
+// 3. inViewPause combines IntersectionObserver + visibilitychange
+let observerCb = null;
+let observedEl = null;
+let disconnected = false;
+class FakeObserver {{
+  constructor(cb, opts) {{
+    observerCb = cb;
+    this.opts = opts;
+  }}
+  observe(el) {{ observedEl = el; }}
+  disconnect() {{ disconnected = true; }}
+}}
+const docListeners = new Map();
+const mockDoc = {{
+  hidden: false,
+  visibilityState: 'visible',
+  addEventListener(t, fn) {{
+    if (!docListeners.has(t)) docListeners.set(t, new Set());
+    docListeners.get(t).add(fn);
+  }},
+  removeEventListener(t, fn) {{
+    docListeners.get(t)?.delete(fn);
+  }},
+  emit(t) {{
+    for (const fn of [...(docListeners.get(t) || [])]) fn();
+  }},
+}};
+const targetEl = {{ id: 'stage' }};
+const transitions = [];
+const ivp = inViewPause(targetEl, (active, info) => transitions.push({{ active, ...info }}), {{
+  threshold: 0.1,
+  Observer: FakeObserver,
+  doc: mockDoc,
+}});
+assert.equal(observedEl, targetEl);
+assert.equal(ivp.active(), true);
+
+// Leave viewport -> pauses
+observerCb([{{ isIntersecting: false, intersectionRatio: 0 }}]);
+assert.equal(ivp.active(), false);
+assert.deepEqual(transitions.at(-1), {{ active: false, inView: false, visible: true }});
+
+// Duplicate out-of-view or hidden tab while already paused does not emit redundant transitions
+observerCb([{{ isIntersecting: false, intersectionRatio: 0 }}]);
+mockDoc.hidden = true;
+mockDoc.visibilityState = 'hidden';
+mockDoc.emit('visibilitychange');
+assert.equal(transitions.length, 1);
+
+// Returning to viewport while tab is still hidden keeps it paused
+observerCb([{{ isIntersecting: true, intersectionRatio: 0.5 }}]);
+assert.equal(ivp.active(), false);
+assert.equal(transitions.length, 1);
+
+// Tab becomes visible while in view -> resumes
+mockDoc.hidden = false;
+mockDoc.visibilityState = 'visible';
+mockDoc.emit('visibilitychange');
+assert.equal(ivp.active(), true);
+assert.deepEqual(transitions.at(-1), {{ active: true, inView: true, visible: true }});
+
+// Tab hidden while in view -> pauses
+mockDoc.hidden = true;
+mockDoc.visibilityState = 'hidden';
+mockDoc.emit('visibilitychange');
+assert.equal(ivp.active(), false);
+assert.deepEqual(transitions.at(-1), {{ active: false, inView: true, visible: false }});
+
+// Destroy cleans observer and document listener
+ivp.destroy();
+assert.equal(disconnected, true);
+assert.equal(ivp.active(), false);
+assert.equal(docListeners.get('visibilitychange')?.size ?? 0, 0);
+const countBefore = transitions.length;
+observerCb([{{ isIntersecting: true }}]);
+assert.equal(transitions.length, countBefore);
+
+console.log('dialogLightDismiss & inViewPause assertions passed');
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True, encoding="utf8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("dialogLightDismiss & inViewPause assertions passed", result.stdout)
+
     def test_inventory(self):
         doc = {
             "asset": {"version": "2.0"},

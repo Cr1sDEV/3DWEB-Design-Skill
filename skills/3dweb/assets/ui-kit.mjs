@@ -1757,3 +1757,130 @@ export function magnetPull(target, {
     },
   };
 }
+
+// Accessible <dialog closedby="any"> light-dismiss fallback for browsers without HTMLDialogElement.prototype.closedBy (e.g. Safari).
+export function dialogLightDismiss(dialogEl, { onClose } = {}) {
+  const proto = typeof HTMLDialogElement !== 'undefined' ? HTMLDialogElement?.prototype : null;
+  const nativeSupported = Boolean(proto && 'closedBy' in proto);
+  if (!dialogEl) return { native: nativeSupported, destroy() {} };
+
+  if (dialogEl.getAttribute?.('closedby') !== 'any') {
+    dialogEl.setAttribute?.('closedby', 'any');
+  }
+
+  let downInside = false;
+  let suppressNativeClose = false;
+
+  const isOutside = (e) => {
+    const r = dialogEl.getBoundingClientRect?.();
+    if (!r) return false;
+    const x = Number(e?.clientX);
+    const y = Number(e?.clientY);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const left = Number(r.left) || 0;
+    const top = Number(r.top) || 0;
+    const right = r.right != null ? Number(r.right) : left + (Number(r.width) || 0);
+    const bottom = r.bottom != null ? Number(r.bottom) : top + (Number(r.height) || 0);
+    if (right <= left || bottom <= top) return false;
+    return x < left || x > right || y < top || y > bottom;
+  };
+
+  const onPointerDown = (e) => {
+    if (dialogEl.open === false) { downInside = false; return; }
+    downInside = e?.target !== dialogEl || !isOutside(e);
+  };
+
+  const onClick = (e) => {
+    const wasDownInside = downInside;
+    downInside = false;
+    if (wasDownInside || dialogEl.open === false) return;
+    if (e?.target !== dialogEl) return;
+    if (e?.detail === 0 && e?.clientX === 0 && e?.clientY === 0) return;
+    if (!isOutside(e)) return;
+    suppressNativeClose = true;
+    dialogEl.close?.();
+    onClose?.(dialogEl);
+  };
+
+  const onNativeClose = () => {
+    if (suppressNativeClose) {
+      suppressNativeClose = false;
+      return;
+    }
+    onClose?.(dialogEl);
+  };
+
+  if (!nativeSupported) {
+    dialogEl.addEventListener?.('pointerdown', onPointerDown, { passive: true });
+    dialogEl.addEventListener?.('click', onClick);
+  }
+  if (onClose) dialogEl.addEventListener?.('close', onNativeClose);
+
+  return {
+    native: nativeSupported,
+    destroy() {
+      if (!nativeSupported) {
+        dialogEl.removeEventListener?.('pointerdown', onPointerDown);
+        dialogEl.removeEventListener?.('click', onClick);
+      }
+      if (onClose) dialogEl.removeEventListener?.('close', onNativeClose);
+    },
+  };
+}
+
+// Combines IntersectionObserver + document.visibilitychange to pause off-screen or hidden-tab WebGL/Canvas loops.
+export function inViewPause(el, onState, { threshold = 0.05, Observer, doc } = {}) {
+  const targetDoc = doc ?? (typeof document !== 'undefined' ? document : null);
+  const ObsCtor = Observer ?? (typeof IntersectionObserver !== 'undefined' ? IntersectionObserver : null);
+  const isVisible = () => !targetDoc || (targetDoc.hidden !== true && targetDoc.visibilityState !== 'hidden');
+
+  let inView = true;
+  let visible = isVisible();
+  let current = inView && visible;
+  let dead = false;
+  let io = null;
+
+  const sync = () => {
+    if (dead) return;
+    const next = inView && visible;
+    if (next === current) return;
+    current = next;
+    onState?.(current, { inView, visible });
+  };
+
+  const onEntries = (entries) => {
+    if (dead || !Array.isArray(entries) || !entries.length) return;
+    const last = entries[entries.length - 1];
+    inView = typeof last?.isIntersecting === 'boolean'
+      ? last.isIntersecting
+      : (Number(last?.intersectionRatio) || 0) >= threshold;
+    sync();
+  };
+
+  const onVis = () => {
+    if (dead) return;
+    visible = isVisible();
+    sync();
+  };
+
+  if (el && typeof ObsCtor === 'function') {
+    try {
+      io = new ObsCtor(onEntries, { threshold });
+      io.observe?.(el);
+    } catch {
+      io = null;
+    }
+  }
+  targetDoc?.addEventListener?.('visibilitychange', onVis);
+
+  return {
+    active: () => !dead && current,
+    destroy() {
+      if (dead) return;
+      dead = true;
+      io?.disconnect?.();
+      io = null;
+      targetDoc?.removeEventListener?.('visibilitychange', onVis);
+    },
+  };
+}
