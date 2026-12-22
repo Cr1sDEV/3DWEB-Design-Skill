@@ -1261,6 +1261,112 @@ console.log('staggeredDrawer & tiltedCard assertions passed');
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn("staggeredDrawer & tiltedCard assertions passed", result.stdout)
 
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_ui_kit_magnet_pull_clamping_exclusive_touch_and_reduced_motion(self):
+        mod_url = (REPO / "skills/3dweb/assets/ui-kit.mjs").as_uri()
+        script = f"""
+import assert from 'node:assert/strict';
+import {{ magnetPull }} from {json.dumps(mod_url)};
+
+const mkEl = (rect, inner) => {{
+  const vars = {{}};
+  return {{
+    dataset: {{}},
+    vars,
+    inner,
+    style: {{ setProperty: (k, v) => {{ vars[k] = v; }} }},
+    getBoundingClientRect: () => rect,
+    querySelector: (sel) => (sel === '[data-magnet-inner]' ? inner : null),
+  }};
+}};
+
+const mkDoc = () => {{
+  const listeners = {{}};
+  return {{
+    addEventListener: (t, fn) => {{ (listeners[t] ||= []).push(fn); }},
+    removeEventListener: (t, fn) => {{ listeners[t] = (listeners[t] || []).filter((f) => f !== fn); }},
+    emit: (t, ev = {{}}) => {{ for (const fn of listeners[t] || []) fn(ev); }},
+  }};
+}};
+
+const innerA = mkEl(null, null);
+const wrapA = mkEl({{ left: 100, top: 100, right: 200, bottom: 140 }}, innerA);
+const innerB = mkEl(null, null);
+const wrapB = mkEl({{ left: 220, top: 100, right: 320, bottom: 140 }}, innerB);
+const motion = {{ matches: false }};
+const pointer = {{ matches: true }};
+
+// 1. Inside padding pulls inner node & sets data-magnet-active="true" on fixed outer wrapper
+const mag = magnetPull([wrapA, wrapB], {{ padding: 60, strength: 0.5, maxOffset: 18, exclusive: true, motion, pointer }});
+const r1 = mag.point(170, 120); // 20px right of wrapA center (150, 120), closer than wrapB (270, 120)
+assert.equal(r1[0].active, true);
+assert.equal(r1[0].x, 10);
+assert.equal(r1[0].y, 0);
+assert.equal(wrapA.dataset.magnetActive, 'true');
+assert.equal(innerA.vars['--mag-x'], '10px');
+assert.equal(r1[1].active, false);
+assert.equal(wrapB.dataset.magnetActive, 'false');
+
+// 2. Radial clamp enforces maxOffset even near outer padding edge
+const r2 = mag.point(205, 165); // dx=55, dy=45 -> raw=(27.5, 22.5), mag=35.53 > 18
+assert.equal(r2[0].active, true);
+assert.ok(Math.hypot(r2[0].x, r2[0].y) <= 18.02, 'expected radial clamp <= 18');
+
+// 3. Exclusive mode between adjacent buttons activates ONLY the closer one
+const r3 = mag.point(215, 120); // 65px from A center (150), 55px from B center (270) -> B wins
+assert.equal(r3[0].active, false);
+assert.equal(r3[0].x, 0);
+assert.equal(r3[1].active, true);
+assert.equal(wrapA.dataset.magnetActive, 'false');
+assert.equal(wrapB.dataset.magnetActive, 'true');
+
+// 4. Outside padding snaps back to 0
+const r4 = mag.point(500, 500);
+assert.deepEqual(r4, [{{ x: 0, y: 0, active: false }}, {{ x: 0, y: 0, active: false }}]);
+assert.equal(innerB.vars['--mag-x'], '0px');
+
+// 5. Coarse/touch pointer & reduced motion disable pull
+pointer.matches = false;
+const rTouch = mag.point(170, 120);
+assert.equal(rTouch[0].active, false);
+assert.equal(rTouch[0].x, 0);
+pointer.matches = true;
+motion.matches = true;
+const rRed = mag.point(170, 120);
+assert.equal(rRed[0].active, false);
+assert.equal(rRed[0].x, 0);
+
+// 6. bind(doc) ignores touch pointerType and resets on pointercancel
+motion.matches = false;
+const doc = mkDoc();
+mag.bind(doc);
+doc.emit('pointermove', {{ pointerType: 'touch', clientX: 170, clientY: 120 }});
+assert.equal(mag.state()[0].active, false);
+doc.emit('pointermove', {{ pointerType: 'mouse', clientX: 170, clientY: 120 }});
+assert.equal(mag.state()[0].active, true);
+doc.emit('pointercancel');
+assert.equal(mag.state()[0].active, false);
+mag.destroy();
+
+// 7. axis: 'x' zeroes vertical pull
+const axInner = mkEl(null, null);
+const axWrap = mkEl({{ left: 0, top: 0, right: 100, bottom: 100 }}, axInner);
+const axMag = magnetPull(axWrap, {{ padding: 40, strength: 0.5, maxOffset: 20, axis: 'x', motion: {{ matches: false }}, pointer: {{ matches: true }} }});
+const rAx = axMag.point(70, 80);
+assert.equal(rAx[0].active, true);
+assert.equal(rAx[0].x, 10);
+assert.equal(rAx[0].y, 0);
+axMag.destroy();
+
+console.log('magnetPull assertions passed');
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True, encoding="utf8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("magnetPull assertions passed", result.stdout)
+
     def test_inventory(self):
         doc = {
             "asset": {"version": "2.0"},

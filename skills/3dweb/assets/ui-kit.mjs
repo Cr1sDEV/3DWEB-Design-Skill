@@ -1635,3 +1635,125 @@ export function tiltedCard(el, {
     },
   };
 }
+
+// Accessible magnetic pull: fixed outer wrapper holds hit-target/padding rect while inner node shifts.
+export function magnetPull(target, {
+  padding = 80,
+  strength = 0.35,
+  maxOffset = 18,
+  axis = 'both',
+  exclusive = true,
+  motion,
+  pointer,
+} = {}) {
+  const list = target
+    ? (typeof target[Symbol.iterator] === 'function' ? [...target] : [target])
+    : [];
+  const pad = Math.max(0, Number(padding) || 0);
+  const str = Number(strength) || 0;
+  const max = Math.max(0, Number(maxOffset) || 0);
+  const reduced = () => (motion ? !!motion.matches : isReduced());
+  const fine = () => (pointer ? !!pointer.matches : isFinePointer());
+  const enabled = () => !reduced() && fine();
+  const innerOf = (el) => el?.querySelector?.('[data-magnet-inner]') || el;
+  const offsets = list.map(() => ({ x: 0, y: 0, active: false }));
+  const cleanups = [];
+
+  function write(el, x, y, active) {
+    if (el?.dataset) el.dataset.magnetActive = active ? 'true' : 'false';
+    const inner = innerOf(el);
+    if (inner?.style?.setProperty) {
+      inner.style.setProperty('--mag-x', `${x}px`);
+      inner.style.setProperty('--mag-y', `${y}px`);
+    }
+  }
+
+  function reset() {
+    for (let i = 0; i < list.length; i++) {
+      offsets[i] = { x: 0, y: 0, active: false };
+      write(list[i], 0, 0, false);
+    }
+    return offsets.map((o) => ({ ...o }));
+  }
+
+  function rectOf(el) {
+    const r = el?.getBoundingClientRect?.();
+    if (!r) return null;
+    const left = Number(r.left) || 0;
+    const top = Number(r.top) || 0;
+    const right = r.right != null ? Number(r.right) : left + (Number(r.width) || 0);
+    const bottom = r.bottom != null ? Number(r.bottom) : top + (Number(r.height) || 0);
+    return { left, top, right, bottom, cx: (left + right) / 2, cy: (top + bottom) / 2 };
+  }
+
+  function point(x, y) {
+    if (!enabled()) return reset();
+    const px = Number(x) || 0;
+    const py = Number(y) || 0;
+    const hits = [];
+    for (let i = 0; i < list.length; i++) {
+      const r = rectOf(list[i]);
+      if (!r) continue;
+      const inside = px >= r.left - pad && px <= r.right + pad && py >= r.top - pad && py <= r.bottom + pad;
+      if (inside) hits.push({ i, r, dist: Math.hypot(px - r.cx, py - r.cy) });
+    }
+    let chosen = null;
+    if (exclusive && hits.length > 0) {
+      chosen = hits.reduce((best, cur) => (cur.dist < best.dist ? cur : best));
+    }
+    for (let i = 0; i < list.length; i++) {
+      const hit = exclusive ? (chosen && chosen.i === i ? chosen : null) : hits.find((h) => h.i === i);
+      if (!hit) {
+        offsets[i] = { x: 0, y: 0, active: false };
+        write(list[i], 0, 0, false);
+        continue;
+      }
+      let dx = axis === 'y' ? 0 : (px - hit.r.cx) * str;
+      let dy = axis === 'x' ? 0 : (py - hit.r.cy) * str;
+      const mag = Math.hypot(dx, dy);
+      if (max > 0 && mag > max) {
+        dx = (dx * max) / mag;
+        dy = (dy * max) / mag;
+      }
+      const rx = +dx.toFixed(2);
+      const ry = +dy.toFixed(2);
+      offsets[i] = { x: rx, y: ry, active: true };
+      write(list[i], rx, ry, true);
+    }
+    return offsets.map((o) => ({ ...o }));
+  }
+
+  function bind(doc) {
+    if (!doc?.addEventListener) return () => {};
+    const onMove = (e) => {
+      if (e?.pointerType === 'touch') return;
+      point(e.clientX, e.clientY);
+    };
+    const onReset = () => reset();
+    doc.addEventListener('pointermove', onMove, { passive: true });
+    doc.addEventListener('pointerleave', onReset);
+    doc.addEventListener('pointercancel', onReset);
+    doc.addEventListener('blur', onReset);
+    const unbind = () => {
+      doc.removeEventListener('pointermove', onMove);
+      doc.removeEventListener('pointerleave', onReset);
+      doc.removeEventListener('pointercancel', onReset);
+      doc.removeEventListener('blur', onReset);
+    };
+    cleanups.push(unbind);
+    return unbind;
+  }
+
+  reset();
+  return {
+    point,
+    reset,
+    bind,
+    enabled,
+    state: () => offsets.map((o) => ({ ...o })),
+    destroy() {
+      while (cleanups.length) cleanups.pop()();
+      reset();
+    },
+  };
+}

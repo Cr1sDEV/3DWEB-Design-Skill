@@ -96,7 +96,7 @@ PROFILES = {
     "lanzamiento": {
         "titulo": "Lanzamiento y campaña de producto",
         "opciones": (
-            ("A · Recomendada", "`Light Rays` + visor 3D (`step-scene.mjs` 1→4) + `bellToggle` + `foldSend` de lista de espera."),
+            ("A · Recomendada", "`Light Rays` + visor 3D (`step-scene.mjs` 1→4) + `bellToggle` + CTA `magnetPull` + `foldSend`."),
             ("B · Expresiva", "`Particle Rays` + `liquidDrag` entre vistas + `stage-choreo.mjs` (`--case silencio`) + `tearTicket` de acceso."),
             ("C · Ligera", "Portada de alto contraste + `frameScrub` WebP + `codeSlots` para invitación de 6 dígitos."),
         ),

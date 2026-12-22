@@ -1,6 +1,6 @@
 # Catálogo de componentes e interacción
 
-42 patrones evaluados para elegir con criterio. Prioriza claridad, rendimiento y accesibilidad.
+43 patrones evaluados para elegir con criterio. Prioriza claridad, rendimiento y accesibilidad.
 
 ## Selección y opciones
 
@@ -58,6 +58,7 @@ Usa [ui-kit.mjs](../assets/ui-kit.mjs) + [motion.css](../assets/motion.css) en v
 - **Masked Heading**: vídeo/imagen en glifos con paralaje; conserva espacios entre palabras y pausa vídeo en reducido.
 - **Target Cursor** (`targetReticle` + `[data-reticle]`): retícula sin ocultar cursor nativo (sin `cursor: none`), solo puntero fino.
 - **Swarm Cursor**: partículas Canvas 2D (`aria-hidden`) que rodean botones; cursor nativo (`hideCursor: false`), limita `count`/`dpr`.
+- **Magnet** (`magnetPull` + `[data-magnet]`): envoltura fija + `maxOffset`, `exclusive`, solo puntero fino y cero en foco/reducido.
 
 ## Fondos WebGL atmosféricos
 
