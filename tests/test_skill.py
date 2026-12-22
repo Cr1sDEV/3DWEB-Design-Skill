@@ -1072,6 +1072,114 @@ console.log('accordionGallery assertions passed');
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn("accordionGallery assertions passed", result.stdout)
 
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_ui_kit_peek_rating_and_bell_toggle(self):
+        mod_url = (REPO / "skills/3dweb/assets/ui-kit.mjs").as_uri()
+        script = f"""
+import assert from 'node:assert/strict';
+import {{ peekRating, bellToggle }} from {json.dumps(mod_url)};
+
+const mkEl = (extra = {{}}) => {{
+  const attrs = {{}};
+  const vars = {{}};
+  const listeners = {{}};
+  return {{
+    dataset: {{}},
+    attrs,
+    vars,
+    hidden: false,
+    textContent: '',
+    tabIndex: 0,
+    focused: false,
+    style: {{ setProperty: (k, v) => {{ vars[k] = v; }} }},
+    setAttribute: (k, v) => {{ attrs[k] = v; }},
+    addEventListener: (t, fn) => {{ (listeners[t] ||= []).push(fn); }},
+    removeEventListener: (t, fn) => {{ listeners[t] = (listeners[t] || []).filter((f) => f !== fn); }},
+    emit: (t, ev = {{ preventDefault() {{}} }}) => {{ for (const fn of listeners[t] || []) fn(ev); }},
+    focus() {{ this.focused = true; }},
+    ...extra,
+  }};
+}};
+
+// 1. peekRating wave ramp, Enter commit at 0, arrow keys, clear, readOnly & reduced motion
+const stars = Array.from({{ length: 5 }}, () => mkEl());
+const tip = mkEl();
+const rRoot = mkEl({{ querySelector: (s) => (s === '[data-rating-tip]' ? tip : null) }});
+const rMotion = {{ matches: false }};
+const rating = peekRating(rRoot, {{ items: stars, lift: 8, magnify: 1.15, motion: rMotion }});
+const w = rating.preview(4);
+assert.ok(w[3].y === -8 && w[3].scale === 1.15);
+assert.ok(w[0].y < 0 && w[0].y > w[3].y && w[4].y === 0);
+assert.equal(tip.textContent, 'Genial');
+assert.equal(tip.dataset.show, 'true');
+
+// Pressing Enter on star 0 while value is 0 MUST commit 1 (fixes ReactBits gap)
+stars[0].emit('keydown', {{ key: 'Enter', preventDefault() {{}} }});
+assert.equal(rating.state().value, 1);
+rRoot.emit('keydown', {{ key: 'ArrowRight', preventDefault() {{}} }});
+assert.equal(rating.state().value, 2);
+assert.equal(stars[1].focused, true);
+rating.commit(2); // clear active star when allowClear=true
+assert.equal(rating.state().value, 0);
+rating.commit(4);
+rRoot.emit('keydown', {{ key: 'Backspace', preventDefault() {{}} }});
+assert.equal(rating.state().value, 0);
+
+rMotion.matches = true;
+const rw = rating.preview(5);
+assert.equal(rw[4].y, 0);
+assert.equal(rw[4].scale, 1);
+rating.destroy();
+
+// Read-only renders role="img" and ignores mutations
+const roRoot = mkEl();
+const ro = peekRating(roRoot, {{ items: [], initial: 3, readOnly: true }});
+assert.equal(roRoot.attrs.role, 'img');
+assert.equal(roRoot.attrs['aria-label'], '3 de 5');
+assert.equal(ro.commit(5).value, 3);
+ro.destroy();
+
+// 2. bellToggle aria-pressed, badge count exposed in aria-label, ringing & reduced motion
+const label = mkEl();
+const badge = mkEl();
+const bBtn = mkEl({{
+  querySelector: (s) => (s === '[data-bell-label]' ? label : s === '[data-bell-badge]' ? badge : null),
+}});
+const bMotion = {{ matches: false }};
+const bell = bellToggle(bBtn, {{ count: 2, ringMs: 0, motion: bMotion }});
+assert.equal(bBtn.attrs['aria-pressed'], 'false');
+assert.equal(bBtn.attrs['aria-label'], 'Avisarme · 2 avisos');
+bell.toggle();
+assert.equal(bBtn.attrs['aria-pressed'], 'true');
+assert.equal(bBtn.attrs['aria-label'], 'Te avisaremos · 2 avisos');
+assert.equal(label.textContent, 'Te avisaremos');
+bell.setCount(0);
+assert.equal(badge.hidden, true);
+assert.equal(bBtn.attrs['aria-label'], 'Te avisaremos');
+bell.destroy();
+
+const bBtn2 = mkEl();
+const bell2 = bellToggle(bBtn2, {{ ringMs: 500, motion: bMotion }});
+bell2.setPressed(true, {{ silent: true }});
+assert.equal(bell2.state().ringing, false);
+bell2.setPressed(false);
+bell2.setPressed(true);
+assert.equal(bell2.state().ringing, true);
+bMotion.matches = true;
+bell2.setPressed(false);
+bell2.setPressed(true);
+assert.equal(bell2.state().ringing, false);
+bell2.destroy();
+
+console.log('peekRating & bellToggle assertions passed');
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True, encoding="utf8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("peekRating & bellToggle assertions passed", result.stdout)
+
     def test_inventory(self):
         doc = {
             "asset": {"version": "2.0"},

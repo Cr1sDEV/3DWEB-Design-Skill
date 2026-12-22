@@ -57,7 +57,7 @@ PROFILES = {
         "titulo": "SaaS, producto digital e IA",
         "opciones": (
             ("A · Recomendada", "`Light Rays` (fondo único) + `autoTabs` (`Plan/Write/Ship`) + `edgeGlow` (`[data-border-glow]`) + `signalOrb` si hay asistente."),
-            ("B · Expresiva", "`Plasma` satinado + `scrollStack` de módulos/casos + `Feedback Widget` + `foldSend` en demo."),
+            ("B · Expresiva", "`Plasma` satinado + `scrollStack` de casos + `Feedback Widget` + `peekRating` + `foldSend`."),
             ("C · Ligera", "Fondo estático limpio + `Animated Content` sutil + `rubberSegment` + `foldSend` accesible."),
         ),
         "evitar": "Mezclar `Plasma` + `Particle Rays` + `Light Rays`, ocultamiento de contenido sin JS o exceso de blur.",
@@ -96,7 +96,7 @@ PROFILES = {
     "lanzamiento": {
         "titulo": "Lanzamiento y campaña de producto",
         "opciones": (
-            ("A · Recomendada", "`Light Rays` + visor 3D (`step-scene.mjs` 1→4) + `curvedLoop` con pausa + `foldSend` de lista de espera."),
+            ("A · Recomendada", "`Light Rays` + visor 3D (`step-scene.mjs` 1→4) + `bellToggle` + `foldSend` de lista de espera."),
             ("B · Expresiva", "`Particle Rays` + `liquidDrag` entre vistas + `stage-choreo.mjs` (`--case silencio`) + `tearTicket` de acceso."),
             ("C · Ligera", "Portada de alto contraste + `frameScrub` WebP + `codeSlots` para invitación de 6 dígitos."),
         ),

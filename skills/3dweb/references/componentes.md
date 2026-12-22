@@ -1,6 +1,6 @@
 # Catálogo de componentes e interacción
 
-31 patrones evaluados para elegir con criterio. Prioriza claridad, rendimiento y accesibilidad.
+35 patrones evaluados para elegir con criterio. Prioriza claridad, rendimiento y accesibilidad.
 
 ## Selección y opciones
 
@@ -33,24 +33,27 @@ Usa [ui-kit.mjs](../assets/ui-kit.mjs) + [motion.css](../assets/motion.css) en v
 
 ## Navegación y micro-UX
 
-- **Gooey Nav**: píldora activa que se fragmenta en gotas al cambiar de sección; resérvala para marcas creativas, asegura contraste y salto directo en movimiento reducido.
-- **Rubber Segment** (`rubberSegment`): `role="radiogroup"` elástico (`clip-path`) para filtros, vistas o planes (`Mensual/Anual`) con flechas de teclado.
-- **Code Slots** (`codeSlots`): código de **6 dígitos** (correo/OTP/2FA) sobre un `<input>` único accesible (pegar/autofill SMS), cursor animado, fusión en éxito y sacudida + borrado con `aria-live` en error.
-- **Fold Send** (`foldSend`): botón que pliega icono, bloquea doble envío durante la Promesa, confirma éxito y ofrece reintento en fallo; reserva ancho mínimo.
-- **Tear Ticket** (`tearTicket`): tarjeta con inclinación 3D y talón perforado rasgable (arrastre o `Enter`/`Space`) para cupones/entradas/recibos; vertical en móvil `<375 px`.
-- **Signal Orb** (`signalOrb`): esfera fluida (`idle|listening|thinking|speaking` + `level`) para IA o voz; acompáñala siempre de texto/`aria-live`.
-- **Pin Cluster**: píldora que despliega radialmente ≤7 pines de mapa con conectores y ficha (`aria-expanded`, `aria-pressed`).
-- **Option Wheel** (`optionWheel`): dial vertical curvo (`role="listbox"`, flechas/rueda/arrastre, audio opcional); sin blur continuo en móvil.
-- **Specular Button** (`edgeGlow` + `[data-specular]`): botón vítreo con reflejo angular al puntero en CSS (evita 1 contexto WebGL por botón).
-- **Auto-Tabs** (`autoTabs`): pestañas temporizadas (`Plan/Write/Ship`) con `--tab-progress`, pausa al foco/hover y parada en movimiento reducido.
-- **Feedback Widget**: pestaña lateral (`Bug/Idea/Otro`) con aviso si adjunta URL/viewport; cuida teclado virtual móvil.
+- **Gooey Nav**: píldora que se fragmenta en gotas; marcas creativas, buen contraste y salto directo en movimiento reducido.
+- **Rubber Segment** (`rubberSegment`): `role="radiogroup"` elástico (`clip-path`) para filtros/planes con flechas.
+- **Code Slots** (`codeSlots`): **6 dígitos** (OTP/2FA) en `<input>` único (pegar/autofill SMS), éxito y borrado `aria-live`.
+- **Fold Send** (`foldSend`): pliega icono, bloquea doble envío, confirma éxito y permite reintento.
+- **Tear Ticket** (`tearTicket`): talón perforado rasgable (arrastre/`Enter`/`Space`) para cupones/entradas; vertical `<375 px`.
+- **Signal Orb** (`signalOrb`): esfera (`idle|listening|thinking|speaking`) siempre junto a texto/`aria-live`.
+- **Pin Cluster**: ≤7 pines radiales con conectores y ficha (`aria-expanded`, `aria-pressed`).
+- **Option Wheel** (`optionWheel`): dial curvo (`role="listbox"`, flechas/rueda/arrastre); sin blur móvil.
+- **Specular Button** (`edgeGlow` + `[data-specular]`): reflejo angular en CSS (sin WebGL por botón).
+- **Auto-Tabs** (`autoTabs`): pestañas temporizadas con `--tab-progress`, pausa al foco/hover y parada en reducido.
+- **Feedback Widget**: pestaña lateral (`Bug/Idea/Otro`) con aviso si adjunta URL/viewport.
+- **Peek Rating** (`peekRating`): estrellas `role="radiogroup"` con ola, etiqueta, `Enter`/flechas y `Backspace` para borrar.
+- **Bell Toggle** (`bellToggle`): píldora con péndulo y contador accesible (`aria-pressed` + `aria-label` con conteo).
 
 ## Texto cinético, entradas y cursor
 
-- **Animated Content**: entradas por scroll o montaje (desplazamiento, inclinación, barrido); nunca dejes contenido invisible sin JS o con movimiento reducido.
-- **Fade Content**: apariciones `fade|focus|develop|dissolve|mist|pixel` para narrativa editorial; evita `blur`/`pixel` pesados en móvil.
-- **Curved Loop y Text Loop**: bandas SVG `<textPath>` en arco, onda, círculo, infinito o doble cinta (`[data-curved-loop]`); pon copias internas con `aria-hidden="true"`, un `aria-label` raíz y pausa.
-- **Target Cursor** (`targetReticle` + `[data-reticle]`): retícula de 4 esquinas ajustada a `[data-cursor-target]` con etiqueta opcional. **Regla 3DWEB:** jamás ocultes el cursor nativo (sin `cursor: none`) y desactívala en táctil y movimiento reducido.
+- **Animated / Fade Content**: entradas (`fade|focus|develop|mist|pixel`) por scroll; nunca oculto sin JS y poco blur móvil.
+- **Curved / Text Loop**: bandas SVG `<textPath>` (`[data-curved-loop]`), copias `aria-hidden="true"`, `aria-label` raíz y pausa.
+- **Masked Heading**: vídeo/imagen en glifos con paralaje; conserva espacios entre palabras y pausa vídeo en reducido.
+- **Target Cursor** (`targetReticle` + `[data-reticle]`): retícula sin ocultar cursor nativo (sin `cursor: none`), solo puntero fino.
+- **Swarm Cursor**: partículas Canvas 2D (`aria-hidden`) que rodean botones; cursor nativo (`hideCursor: false`), limita `count`/`dpr`.
 
 ## Fondos WebGL atmosféricos
 
