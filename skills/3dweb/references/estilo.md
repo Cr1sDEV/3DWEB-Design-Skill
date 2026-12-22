@@ -22,3 +22,4 @@ Parte del contenido, visitante, frecuencia y confianza; preserva decisiones de m
 - Fija orden de lectura antes de repartir columnas; en móvil recompón sin romper el recorrido de teclado y prueba titulares largos, imágenes ausentes y zoom.
 - Alterna densidad/escala donde cambie la intención; elimina tarjetas, insignias o efectos sin evidencia y conserva repetición solo al comparar.
 - Revisa en reposo y uso: si cambiando el nombre sirve para otra marca, reemplaza lo genérico por un rasgo propio.
+- En boutiques y gastronomía local (`--case fuego-rosa|panaderia`), integra packshots con `mix-blend-mode: multiply` (`[data-packshot]`) o contraste dual madera/crema con borde festoneado (`[data-scallop]`).

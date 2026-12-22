@@ -303,6 +303,52 @@
 @media (hover: none), (pointer: coarse) {
   [data-reticle] { display: none; }
 }
+[data-hotspot] {
+  transition: transform 220ms cubic-bezier(.22, .72, .22, 1), background-color 180ms ease;
+}
+[data-hotspot]:focus-visible {
+  transform: rotate(90deg) scale(1.1);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-hotspot]:hover { transform: rotate(90deg) scale(1.1); }
+}
+[data-packshot] {
+  mix-blend-mode: multiply;
+}
+[data-scallop] {
+  position: relative;
+}
+[data-scallop]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: var(--scallop-height, 12px);
+  pointer-events: none;
+  background-image: radial-gradient(ellipse var(--scallop-rx, 16px) var(--scallop-ry, 11px) at 50% 100%, var(--scallop-color, #fff8eb) 98%, transparent 100%);
+  background-size: var(--scallop-size, 30px) var(--scallop-height, 12px);
+  background-repeat: repeat-x;
+}
+[data-nav-tilt] {
+  position: relative;
+}
+[data-nav-tilt]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -3px;
+  height: 2px;
+  background: currentColor;
+  transform-origin: left;
+  transform: rotate(-2deg) scaleX(0);
+  transition: transform 220ms cubic-bezier(.22, .7, .2, 1);
+}
+[data-nav-tilt]:is([aria-current="page"], [aria-current="location"], :focus-visible)::after {
+  transform: rotate(-2deg) scaleX(1);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-nav-tilt]:hover::after { transform: rotate(-2deg) scaleX(1); }
+}
 @media (prefers-reduced-motion: reduce) {
   [data-fx], [data-fx]::before, [data-fx]::after,
   [data-fx="arrow"] > [aria-hidden="true"],
@@ -311,7 +357,9 @@
   [data-roll-text] > span, [data-roll-text]::after,
   [data-spotlight]::before, [data-rubber-thumb],
   [data-code-slot], [data-send-state],
-  [data-ticket-stub], [data-orb-state], [data-reticle] { transition: none; }
+  [data-ticket-stub], [data-orb-state], [data-reticle],
+  [data-hotspot], [data-nav-tilt]::after { transition: none; }
+  [data-hotspot]:focus-visible, [data-hotspot]:hover { transform: none; }
   [data-step-panel], [data-reveal-item], [data-marquee],
   [data-milestone="scanning"] [data-scan]::after,
   [data-scan="active"]::after,

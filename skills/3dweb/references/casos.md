@@ -38,6 +38,18 @@ Elige por tarea; las medidas son de la referencia, no reglas fijas.
 
 **Adaptación.** Usa [stage-choreo.mjs](../assets/stage-choreo.mjs) (`frameScrub`, `columnParallax`, `revealChars`) y [motion.css](../assets/motion.css) (`[data-lead-drawer]`, `[data-roll-btn]`) sobre scroll nativo (`scroll-scene.mjs`) o pasos (`step-scene.mjs`). Conserva el cursor nativo (sin `cursor: none`) y el scroll nativo; cambia a secuencia compacta/vertical en móvil (`mobileQuery`), gestiona `Escape`/foco en el cajón y muestra cuadro estático sin anclar en `prefers-reduced-motion`.
 
+## Fuego-Rosa · boutique editorial y Estudio 3D
+
+[Fuego Rosa](https://cr1sdev.github.io/Demos-Web/fuego-rosa/). Portada fotográfica en rosa porcelana (`#fffbfa` papel, `#f8efee` marcos, `#fce3e9` banda de tienda, tintas `#3a1823`/`#781532` y acento `#ac1241`), serif variable expresiva (`Fraunces` con `SOFT`/`WONK`) + `DM Sans`, packshots integrados con `mix-blend-mode: multiply` y hotspots `+` (`rotate(90deg)`) sobre la foto que abren un modal `Estudio 3D` WebGL bajo demanda (giro, zoom, teclado, cambio de tonos en vivo y vista macro). Cierra con lista descargable (`Descargar mi lista`), deshacer al quitar y mapa físico sin pasarela de cobro.
+
+**Adaptación.** Usa `[data-hotspot]` y `[data-packshot]` de [motion.css](../assets/motion.css) + `localBag` de [ui-kit.mjs](../assets/ui-kit.mjs) para comercios locales que privilegian fotografía de campaña en portada y reservan WebGL para el modal de inspección.
+
+## Panaderia · vitrina artesanal y letrero
+
+[Panadería Barcelona](https://cr1sdev.github.io/Demos-Web/panaderia-barcelona/?v=letrero-2). Contraste cálido entre portada oscura de madera/espresso (`#211109`/`#361a10`) y vitrina crema (`#fff8eb`) con acento mantequilla (`#ffbe58`), letrero `<h1>` SVG con relieve esmaltado, borde festoneado en CSS (`radial-gradient`) y subrayado de navegación inclinado (`-2deg`). Doble entrada 3D: visor interactivo en portada (pausa, zoom `- / 100% / +`, miniaturas) y chip `3D` en cada tarjeta `4:3` hacia un modal `Vitrina 3D`, filtros con `document.startViewTransition`, `Agregar` convertido en stepper inline y lista copiable para retiro en local.
+
+**Adaptación.** Usa `[data-scallop]` y `[data-nav-tilt]` de [motion.css](../assets/motion.css) + `viewFilter` y `localBag` de [ui-kit.mjs](../assets/ui-kit.mjs); asegura objetivos táctiles `≥44 px`, controles de pausa/zoom por teclado y fallback inmediato sin `startViewTransition` o con movimiento reducido.
+
 ## Otros usos
 
 - [AirPods Pro](https://www.apple.com/airpods-pro/): acerca detalle constructivo explicando el efecto en uso.

@@ -41,7 +41,7 @@ FOCUSES = {
     "carrusel": ("componentes", "Carruseles 3D", "Fondos WebGL"),
     "micro": ("componentes", "Navegación y micro-UX", "Texto cinético"),
 }
-CASES = ("cassian", "seasats", "aurora", "samara", "silencio", "abdulsamad", "otros")
+CASES = ("cassian", "seasats", "aurora", "samara", "silencio", "abdulsamad", "fuego-rosa", "panaderia", "otros")
 PROFILES = {
     "tienda": {
         "titulo": "Tienda y configurador 3D",
@@ -102,6 +102,16 @@ PROFILES = {
         ),
         "evitar": "Más de 1 protagonista 3D/WebGL simultáneo, audio automático o contenido invisible si falla WebGL.",
         "foco": "--focus carrusel pasos",
+    },
+    "local": {
+        "titulo": "Comercio local, boutique y gastronomía",
+        "opciones": (
+            ("A · Recomendada", "Portada fotográfica con hotspots `+` (`[data-hotspot]`) + `[data-packshot]` (`multiply`) + modal `Estudio 3D` + `localBag` descargable con deshacer (`--case fuego-rosa`)."),
+            ("B · Expresiva", "Letrero SVG + borde festoneado (`[data-scallop]`) + visor 3D en portada con pausa/zoom + `viewFilter` (`startViewTransition`) + `localBag` copiable (`--case panaderia`)."),
+            ("C · Ligera", "Fotos `4:3` limpias + `rubberSegment` + `localBag` para retiro en mostrador y botón «Cómo llegar» sin WebGL obligatorio."),
+        ),
+        "evitar": "Checkout falso en tiendas de retiro local, fondos blancos sin fundir sobre tarjetas tintadas o visores 3D sin pausa ni teclado.",
+        "foco": "--focus tienda micro --case fuego-rosa",
     },
 }
 LIMIT = 32 * 1024 * 1024
@@ -266,7 +276,7 @@ PASSAGES = {
     "threejs-react-three-fiber": r".'demand'. renders only after React changes or .invalidate\(\).",
 }
 SECTORS = ("teclados", "electronica", "audio", "muebles", "calzado", "mandos", "bolsos",
-           "relojes", "bicicletas", "gafas", "sofas", "joyas", "textiles")
+           "relojes", "bicicletas", "gafas", "sofas", "joyas", "textiles", "cosmetica", "gastronomia")
 
 
 def select(focuses, react):

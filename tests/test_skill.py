@@ -822,6 +822,74 @@ console.log('ui-kit assertions passed');
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn("ui-kit assertions passed", result.stdout)
 
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_ui_kit_local_bag_undo_export_and_view_filter(self):
+        mod_url = (REPO / "skills/3dweb/assets/ui-kit.mjs").as_uri()
+        script = f"""
+import assert from 'node:assert/strict';
+import {{ localBag, viewFilter }} from {json.dumps(mod_url)};
+
+const storeData = new Map();
+const storage = {{
+  getItem: (k) => (storeData.has(k) ? storeData.get(k) : null),
+  setItem: (k, v) => storeData.set(k, v),
+}};
+
+const bag = localBag({{ key: 'demo-bag', storage }});
+bag.add({{ id: 'marraqueta', name: 'Marraqueta', variant: '½ kg', priceCents: 110000 }}, 2);
+bag.add({{ id: 'kuchen', name: 'Kuchen de frambuesa', priceCents: 240000 }});
+bag.add({{ id: 'marraqueta', name: 'Marraqueta', variant: '½ kg', priceCents: 110000 }}, 1);
+assert.equal(bag.count(), 4);
+assert.equal(bag.totalCents(), 570000);
+
+// Removal via setQty(0) supports undo restoring item to original position
+bag.setQty('marraqueta', 0);
+assert.equal(bag.count(), 1);
+assert.equal(bag.snapshot().canUndo, true);
+assert.equal(bag.undo(), true);
+assert.equal(bag.count(), 4);
+assert.equal(bag.items()[0].id, 'marraqueta');
+assert.equal(bag.undo(), false);
+
+// Persistence across instances
+const reloaded = localBag({{ key: 'demo-bag', storage }});
+assert.equal(reloaded.count(), 4);
+assert.equal(reloaded.totalCents(), 570000);
+
+// Plain-text summary export for copy/download
+const txt = reloaded.toText({{ title: 'Lista Panadería', note: 'Retiro: Tacna 1292' }});
+assert.ok(txt.includes('Lista Panadería'));
+assert.ok(txt.includes('3× Marraqueta (½ kg)'));
+assert.ok(txt.includes('Kuchen de frambuesa'));
+assert.ok(txt.includes('Retiro: Tacna 1292'));
+
+// viewFilter uses startViewTransition when available & motion allowed, else runs directly
+let vtCalls = 0;
+let applied = 0;
+const mockDoc = {{ startViewTransition: (fn) => {{ vtCalls++; fn(); }} }};
+const r1 = viewFilter(() => {{ applied++; }}, {{ motion: {{ matches: false }}, doc: mockDoc }});
+assert.equal(r1.transitioned, true);
+assert.equal(vtCalls, 1);
+assert.equal(applied, 1);
+
+const r2 = viewFilter(() => {{ applied++; }}, {{ motion: {{ matches: true }}, doc: mockDoc }});
+assert.equal(r2.transitioned, false);
+assert.equal(vtCalls, 1);
+assert.equal(applied, 2);
+
+const r3 = viewFilter(() => {{ applied++; }}, {{ motion: {{ matches: false }}, doc: {{}} }});
+assert.equal(r3.transitioned, false);
+assert.equal(applied, 3);
+
+console.log('localBag & viewFilter assertions passed');
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True, encoding="utf8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("localBag & viewFilter assertions passed", result.stdout)
+
     def test_inventory(self):
         doc = {
             "asset": {"version": "2.0"},

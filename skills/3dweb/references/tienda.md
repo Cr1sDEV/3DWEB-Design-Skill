@@ -12,7 +12,7 @@ Resuelve primero la objeción de compra. Muestra precio, variante y acción cerc
 
 ## Carrito
 
-Agrupa solo configuraciones idénticas. Conserva variantes al editar, volver o recargar; usa unidades monetarias menores. En producción valida precio, moneda y stock en servidor y evita duplicados. En demos etiqueta la simulación sin cobrar ni capturar datos. Para verificación de correo/OTP de 6 dígitos, envío de formulario o cupón/recibo usa `codeSlots`, `foldSend` y `tearTicket` de [ui-kit.mjs](../assets/ui-kit.mjs) (`--focus micro`).
+Agrupa solo configuraciones idénticas. Conserva variantes al editar, volver o recargar; usa unidades monetarias menores. En producción valida precio, moneda y stock en servidor y evita duplicados. En demos etiqueta la simulación sin cobrar ni capturar datos. Para verificación de correo/OTP de 6 dígitos, envío de formulario o cupón/recibo usa `codeSlots`, `foldSend` y `tearTicket` de [ui-kit.mjs](../assets/ui-kit.mjs) (`--focus micro`). En comercios locales sin pago online usa `localBag` ([ui-kit.mjs](../assets/ui-kit.mjs)) con lista copiable/descargable, deshacer y enlace a mapa (`--propose local`).
 
 ## Pruebas
 

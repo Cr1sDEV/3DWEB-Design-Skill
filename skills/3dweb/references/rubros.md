@@ -53,3 +53,11 @@ Ratones, cámaras, wearables y hardware CNC: destaca peso, ergonomía y vista fr
 ## Textiles
 
 [FREITAG](https://freitag.ch/en_NL/mission/circular-services/bag-customization): material irrepetible vinculado a la unidad real en stock sin patrones duplicados.
+
+## Cosmetica
+
+Boutiques de maquillaje, cuidado facial y perfumería (`--case fuego-rosa`): fotografía cálida en portada con hotspots `+`, packshots integrados (`mix-blend-mode: multiply`), modal `Estudio 3D` para probar tonos/acabados o acercar textura, favoritos y lista descargable para tienda física sin forzar pago online.
+
+## Gastronomia
+
+Panaderías, pastelerías y cafés artesanales (`--case panaderia`): contraste madera/crema, señalética propia y borde festoneado, fotos `4:3` reales de producto + visor 3D opcional para textura/corte con pausa y zoom, botón `Agregar` que pasa a stepper inline, lista copiable para retiro y bloque de ubicación con mapa.
