@@ -134,10 +134,21 @@ class Sandbox(unittest.TestCase):
 
     def test_context_budget_stays_compact(self):
         entry = (REPO / "skills/3dweb/SKILL.md").read_text(encoding="utf-8")
-        self.assertLess(len(entry), 1200)
+        self.assertLess(len(entry), 950)
         for focus in prepare.FOCUSES:
             out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--focus", focus)
-            self.assertLess(len(out), 3000, f"{focus} exceeded 3000 chars ({len(out)})")
+            self.assertLess(len(out), 2300, f"{focus} exceeded 2300 chars ({len(out)})")
+
+    def test_prepare_compacts_output_without_losing_core_rules(self):
+        model_out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--focus", "model")
+        self.assertNotIn("https://", model_out)
+        self.assertNotIn("| --- |", model_out)
+        for token in ("auditScene", "InstancedMesh", "RoomEnvironment", "BoxGeometry"):
+            self.assertIn(token, model_out)
+        ui_out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--focus", "componentes", "micro")
+        self.assertLess(len(ui_out), 4200, f"componentes+micro exceeded 4200 chars ({len(ui_out)})")
+        for token in ("magnetPull", "codeSlots", "cursor: none", "accordionGallery"):
+            self.assertIn(token, ui_out)
 
     def test_all_focuses_sectors_and_cases_resolve_guides(self):
         for focus in prepare.FOCUSES:

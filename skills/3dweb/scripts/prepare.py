@@ -117,6 +117,19 @@ PROFILES = {
 LIMIT = 32 * 1024 * 1024
 
 
+def compact(text):
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    lines = []
+    for line in text.splitlines():
+        s = line.strip()
+        if not s or re.fullmatch(r"\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?", s):
+            continue
+        if s.startswith("|") and s.endswith("|"):
+            s = " | ".join(c.strip() for c in s.strip("|").split("|"))
+        lines.append(s)
+    return "\n".join(lines)
+
+
 def guide(filename, *headings):
     path = HERE.parent / "references" / (filename + ".md")
     parts = re.split(r"(?m)^## ", path.read_text(encoding="utf-8-sig"))[1:]
@@ -124,7 +137,7 @@ def guide(filename, *headings):
         matches = [p for p in parts if p.casefold().startswith(title.casefold())]
         if len(matches) != 1:
             raise ValueError(f"Sección ambigua o ausente en {path.name}: {title}")
-        text = re.sub(r"\n{3,}", "\n\n", matches[0].strip())
+        text = compact(matches[0].strip())
         print("## " + text)
 
 
@@ -295,9 +308,9 @@ def excerpt(name, path, focuses):
         pattern = r"Keep motion that explains something[^\n]+"
     match = re.search(pattern, content, re.I)
     if match:
-        return match[0].replace("**", "")[:195].rstrip(":,")
+        return match[0].replace("**", "")[:135].rstrip(":,")
     # Local variants may have a different edition or language.
-    return next((line[:200] for line in content.splitlines()
+    return next((line[:135] for line in content.splitlines()
                  if 60 <= len(line) and line[0].isupper()), "Consultar " + str(path / "SKILL.md"))
 
 
