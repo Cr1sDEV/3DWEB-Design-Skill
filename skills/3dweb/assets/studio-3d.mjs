@@ -176,7 +176,12 @@ export function surfaceTextures(THREE, { kind = 'grain', size = 128, repeat = 6,
 
 const PBR_PRESETS = {
   leather: {
-    params: { color: 0x4a3228, roughness: 0.62, metalness: 0.04, envMapIntensity: 0.9 },
+    physical: true,
+    params: {
+      color: 0x4a3228, roughness: 0.62, metalness: 0.04, envMapIntensity: 0.9,
+      sheen: 0.28, sheenRoughness: 0.62, sheenColor: 0x7b5b49,
+    },
+    fallbackParams: { color: 0x4a3228, roughness: 0.62, metalness: 0.04, envMapIntensity: 0.9 },
     tex: { kind: 'grain', repeat: 8, bumpScale: 0.018, seed: 4219 },
   },
   brushedMetal: {
@@ -201,11 +206,21 @@ const PBR_PRESETS = {
     tex: { kind: 'grain', repeat: 6, bumpScale: 0.0025, seed: 8297 },
   },
   wood: {
-    params: { color: 0x8a5e3c, roughness: 0.66, metalness: 0.02, envMapIntensity: 0.8 },
+    physical: true,
+    params: {
+      color: 0x8a5e3c, roughness: 0.56, metalness: 0.02, envMapIntensity: 0.85,
+      clearcoat: 0.28, clearcoatRoughness: 0.34,
+    },
+    fallbackParams: { color: 0x8a5e3c, roughness: 0.66, metalness: 0.02, envMapIntensity: 0.8 },
     tex: { kind: 'brushed', repeat: 4, bumpScale: 0.015, seed: 3581 },
   },
   fabric: {
-    params: { color: 0x46515c, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.65 },
+    physical: true,
+    params: {
+      color: 0x46515c, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.65,
+      sheen: 0.65, sheenRoughness: 0.72, sheenColor: 0x9aa6b2,
+    },
+    fallbackParams: { color: 0x46515c, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.65 },
     tex: { kind: 'weave', repeat: 10, bumpScale: 0.022, seed: 9127 },
   },
   glass: {
@@ -283,8 +298,102 @@ export function contactShadow(THREE, width = 3, depth = 3, y = -0.02, opacity = 
   return { mesh, mat, dispose() { geo.dispose(); mat.dispose(); map?.dispose?.(); } };
 }
 
+function resolveToneMapping(THREE, toneMapping = 'agx') {
+  if (typeof toneMapping === 'number') return toneMapping;
+  const mode = typeof toneMapping === 'string' ? toneMapping.toLowerCase() : 'agx';
+  if (mode === 'aces' || mode === 'acesfilmic') return THREE.ACESFilmicToneMapping;
+  if (mode === 'neutral') return THREE.NeutralToneMapping ?? THREE.ACESFilmicToneMapping;
+  if (mode === 'none') return THREE.NoToneMapping ?? 0;
+  return THREE.AgXToneMapping ?? THREE.ACESFilmicToneMapping;
+}
+
+const MATERIAL_TEXTURE_KEYS = [
+  'map', 'normalMap', 'roughnessMap', 'metalnessMap', 'bumpMap',
+  'aoMap', 'emissiveMap', 'alphaMap', 'lightMap', 'displacementMap',
+  'clearcoatMap', 'clearcoatRoughnessMap', 'clearcoatNormalMap',
+  'sheenColorMap', 'sheenRoughnessMap', 'transmissionMap', 'thicknessMap',
+  'specularIntensityMap', 'specularColorMap', 'iridescenceMap', 'iridescenceThicknessMap',
+  'anisotropyMap',
+];
+
+export function disposeObject(root) {
+  const counts = { geometries: 0, materials: 0, textures: 0 };
+  if (!root) return counts;
+
+  const seen = new Set();
+  const disposeTexture = (tex) => {
+    if (!tex || typeof tex !== 'object' || seen.has(tex)) return;
+    if (typeof tex.dispose === 'function') {
+      seen.add(tex);
+      tex.dispose();
+      counts.textures++;
+    }
+  };
+  const disposeMaterial = (mat) => {
+    if (!mat || typeof mat !== 'object' || seen.has(mat)) return;
+    seen.add(mat);
+    for (const key of MATERIAL_TEXTURE_KEYS) {
+      disposeTexture(mat[key]);
+    }
+    for (const [key, val] of Object.entries(mat)) {
+      if (key === 'envMap') continue;
+      if (val && typeof val === 'object' && val.isTexture) {
+        disposeTexture(val);
+      }
+    }
+    if (typeof mat.dispose === 'function') {
+      mat.dispose();
+      counts.materials++;
+    }
+  };
+  const visit = (node) => {
+    if (!node || typeof node !== 'object') return;
+    const geo = node.geometry;
+    if (geo && !seen.has(geo) && typeof geo.dispose === 'function') {
+      seen.add(geo);
+      geo.dispose();
+      counts.geometries++;
+    }
+    const mat = node.material;
+    if (Array.isArray(mat)) {
+      for (const item of mat) disposeMaterial(item);
+    } else if (mat) {
+      disposeMaterial(mat);
+    }
+  };
+
+  if (typeof root.traverse === 'function') {
+    root.traverse(visit);
+  } else {
+    const visitedNodes = new Set();
+    const walk = (node) => {
+      if (!node || typeof node !== 'object' || visitedNodes.has(node)) return;
+      visitedNodes.add(node);
+      visit(node);
+      if (Array.isArray(node.children)) {
+        for (const child of node.children) walk(child);
+      }
+    };
+    walk(root);
+  }
+  return counts;
+}
+
+export function renderStats(renderer) {
+  const info = renderer?.info;
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  const programs = Array.isArray(info?.programs) ? info.programs.length : num(info?.programs);
+  return {
+    calls: num(info?.render?.calls),
+    triangles: num(info?.render?.triangles),
+    geometries: num(info?.memory?.geometries),
+    textures: num(info?.memory?.textures),
+    programs,
+  };
+}
+
 export function createStudio(THREE, canvas, {
-  RoomEnvironment = null, exposure = 1.06, fov = 34,
+  RoomEnvironment = null, exposure = 1.06, fov = 34, toneMapping = 'agx',
   keyColor = 0xffffff, fillColor = 0xe4ecfa, rimColor = 0xffffff, onContextLost = null,
 } = {}) {
   let renderer;
@@ -294,7 +403,7 @@ export function createStudio(THREE, canvas, {
     return null;
   }
   renderer.setPixelRatio(Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = resolveToneMapping(THREE, toneMapping);
   renderer.toneMappingExposure = exposure;
   if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -360,6 +469,7 @@ export function createOrbitViewer(THREE, canvas, model, {
   RoomEnvironment = null,
   fov = 32,
   exposure = 1.08,
+  toneMapping = 'agx',
   margin = 1.15,
   autoRotate = true,
   onPartSelect = null,
@@ -420,6 +530,7 @@ export function createOrbitViewer(THREE, canvas, model, {
     RoomEnvironment,
     exposure,
     fov,
+    toneMapping,
     onContextLost: () => {
       paused = true;
       cancelLoop();

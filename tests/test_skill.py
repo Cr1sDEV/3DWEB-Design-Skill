@@ -835,6 +835,178 @@ console.log('studio-3d sculpt, pbr & orbit viewer assertions passed');
         self.assertIn("studio-3d sculpt, pbr & orbit viewer assertions passed", result.stdout)
 
     @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_studio_3d_agx_dispose_stats_and_pbr_physical(self):
+        mod_url = (REPO / "skills/3dweb/assets/studio-3d.mjs").as_uri()
+        script = f"""
+import assert from 'node:assert/strict';
+import {{ createStudio, disposeObject, renderStats, pbrMaterial }} from {json.dumps(mod_url)};
+
+// 1. createStudio toneMapping: AgXToneMapping default + fallback to ACESFilmicToneMapping
+const makeMockThree = (extra = {{}}) => ({{
+  ACESFilmicToneMapping: 4,
+  SRGBColorSpace: 'srgb',
+  WebGLRenderer: class {{
+    setPixelRatio() {{}}
+    setSize() {{}}
+    render() {{}}
+    dispose() {{}}
+  }},
+  Scene: class {{ add() {{}} }},
+  PerspectiveCamera: class {{
+    constructor() {{ this.position = {{ set() {{}} }}; }}
+    updateProjectionMatrix() {{}}
+  }},
+  DirectionalLight: class {{ constructor() {{ this.position = {{ set() {{}} }}; }} }},
+  ...extra,
+}});
+const mockCanvas = {{ clientWidth: 320, clientHeight: 240, addEventListener() {{}}, removeEventListener() {{}} }};
+
+const agxThree = makeMockThree({{ AgXToneMapping: 6, NeutralToneMapping: 7, NoToneMapping: 0 }});
+const stAgx = createStudio(agxThree, mockCanvas);
+assert.equal(stAgx.renderer.toneMapping, 6);
+stAgx.dispose();
+
+const stAces = createStudio(agxThree, mockCanvas, {{ toneMapping: 'aces' }});
+assert.equal(stAces.renderer.toneMapping, 4);
+stAces.dispose();
+
+const stNeutral = createStudio(agxThree, mockCanvas, {{ toneMapping: 'neutral' }});
+assert.equal(stNeutral.renderer.toneMapping, 7);
+stNeutral.dispose();
+
+const stNone = createStudio(agxThree, mockCanvas, {{ toneMapping: 'none' }});
+assert.equal(stNone.renderer.toneMapping, 0);
+stNone.dispose();
+
+const stNum = createStudio(agxThree, mockCanvas, {{ toneMapping: 99 }});
+assert.equal(stNum.renderer.toneMapping, 99);
+stNum.dispose();
+
+const legacyThree = makeMockThree(); // no AgXToneMapping -> fallback to ACES
+const stFallback = createStudio(legacyThree, mockCanvas, {{ toneMapping: 'agx' }});
+assert.equal(stFallback.renderer.toneMapping, 4);
+stFallback.dispose();
+
+// 2. disposeObject: deduplication, material arrays, 10+ texture slots, envMap excluded, children fallback
+assert.deepEqual(disposeObject(null), {{ geometries: 0, materials: 0, textures: 0 }});
+
+const mkDisposable = (extra = {{}}) => {{
+  const obj = {{ count: 0, dispose() {{ this.count++; }}, ...extra }};
+  return obj;
+}};
+const sharedGeo = mkDisposable();
+const uniqueGeo = mkDisposable();
+const sharedOrmTex = mkDisposable({{ isTexture: true }});
+const mapTex = mkDisposable({{ isTexture: true }});
+const normalTex = mkDisposable({{ isTexture: true }});
+const bumpTex = mkDisposable({{ isTexture: true }});
+const emissiveTex = mkDisposable({{ isTexture: true }});
+const alphaTex = mkDisposable({{ isTexture: true }});
+const ccNormalTex = mkDisposable({{ isTexture: true }});
+const sheenColorTex = mkDisposable({{ isTexture: true }});
+const envTex = mkDisposable({{ isTexture: true }});
+
+const matA = mkDisposable({{
+  map: mapTex,
+  normalMap: normalTex,
+  roughnessMap: sharedOrmTex,
+  metalnessMap: sharedOrmTex,
+  aoMap: sharedOrmTex,
+  bumpMap: bumpTex,
+  emissiveMap: emissiveTex,
+  alphaMap: alphaTex,
+  clearcoatNormalMap: ccNormalTex,
+  sheenColorMap: sheenColorTex,
+  envMap: envTex,
+}});
+const matB = mkDisposable({{ map: mapTex }});
+
+const treeWithTraverse = {{
+  traverse(fn) {{
+    fn(this);
+    fn({{ geometry: sharedGeo, material: matA }});
+    fn({{ geometry: sharedGeo, material: [matA, matB] }});
+    fn({{ geometry: uniqueGeo, material: matB }});
+  }},
+}};
+const counts = disposeObject(treeWithTraverse);
+assert.deepEqual(counts, {{ geometries: 2, materials: 2, textures: 8 }});
+assert.equal(sharedGeo.count, 1);
+assert.equal(uniqueGeo.count, 1);
+assert.equal(matA.count, 1);
+assert.equal(matB.count, 1);
+assert.equal(sharedOrmTex.count, 1);
+assert.equal(mapTex.count, 1);
+assert.equal(ccNormalTex.count, 1);
+assert.equal(sheenColorTex.count, 1);
+assert.equal(envTex.count, 0, 'envMap must not be disposed by disposeObject');
+
+// Plain children tree without traverse()
+const childGeo = mkDisposable();
+const childMat = mkDisposable();
+const plainTree = {{ children: [{{ geometry: childGeo, material: childMat }}] }};
+assert.deepEqual(disposeObject(plainTree), {{ geometries: 1, materials: 1, textures: 0 }});
+assert.equal(childGeo.count, 1);
+assert.equal(childMat.count, 1);
+
+// 3. renderStats: safe zeros + populated info
+assert.deepEqual(renderStats(null), {{ calls: 0, triangles: 0, geometries: 0, textures: 0, programs: 0 }});
+assert.deepEqual(renderStats({{}}), {{ calls: 0, triangles: 0, geometries: 0, textures: 0, programs: 0 }});
+assert.deepEqual(
+  renderStats({{
+    info: {{
+      render: {{ calls: 14, triangles: 32400 }},
+      memory: {{ geometries: 9, textures: 5 }},
+      programs: [{{}}, {{}}, {{}}],
+    }},
+  }}),
+  {{ calls: 14, triangles: 32400, geometries: 9, textures: 5, programs: 3 }},
+);
+assert.equal(renderStats({{ info: {{ programs: 7 }} }}).programs, 7);
+
+// 4. pbrMaterial: clearcoat on ceramic/wood & sheen on fabric/leather + MeshStandardMaterial fallback
+class MeshStandardMaterial {{
+  constructor(p = {{}}) {{ Object.assign(this, p); this.type = 'MeshStandardMaterial'; this.userData = {{}}; }}
+}}
+class MeshPhysicalMaterial extends MeshStandardMaterial {{
+  constructor(p = {{}}) {{ super(p); this.type = 'MeshPhysicalMaterial'; }}
+}}
+const physThree = {{ MeshStandardMaterial, MeshPhysicalMaterial }};
+const stdThree = {{ MeshStandardMaterial }};
+
+const ceramic = pbrMaterial(physThree, 'ceramic', {{ texture: false }});
+assert.equal(ceramic.type, 'MeshPhysicalMaterial');
+assert.ok(ceramic.clearcoat > 0 && ceramic.clearcoatRoughness > 0);
+
+const wood = pbrMaterial(physThree, 'wood', {{ texture: false }});
+assert.equal(wood.type, 'MeshPhysicalMaterial');
+assert.ok(wood.clearcoat > 0 && wood.clearcoatRoughness > 0);
+
+const fabric = pbrMaterial(physThree, 'fabric', {{ texture: false }});
+assert.equal(fabric.type, 'MeshPhysicalMaterial');
+assert.ok(fabric.sheen > 0 && fabric.sheenRoughness > 0 && fabric.sheenColor !== undefined);
+
+const leather = pbrMaterial(physThree, 'leather', {{ texture: false }});
+assert.equal(leather.type, 'MeshPhysicalMaterial');
+assert.ok(leather.sheen > 0 && leather.sheenRoughness > 0 && leather.sheenColor !== undefined);
+
+for (const preset of ['ceramic', 'wood', 'fabric', 'leather']) {{
+  const fb = pbrMaterial(stdThree, preset, {{ texture: false }});
+  assert.equal(fb.type, 'MeshStandardMaterial');
+  assert.equal(fb.clearcoat, undefined);
+  assert.equal(fb.sheen, undefined);
+}}
+
+console.log('studio-3d agx, dispose, stats & physical pbr assertions passed');
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True, encoding="utf8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("studio-3d agx, dispose, stats & physical pbr assertions passed", result.stdout)
+
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
     def test_models_3d_archetypes_pass_audit_and_lifecycle(self):
         models_url = (REPO / "skills/3dweb/assets/models-3d.mjs").as_uri()
         studio_url = (REPO / "skills/3dweb/assets/studio-3d.mjs").as_uri()
