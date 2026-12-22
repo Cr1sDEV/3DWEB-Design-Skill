@@ -10,7 +10,7 @@ Elige la técnica según el objetivo:
 
 **Receta sin fricción:** en HTML estático declara `<script type="importmap">` apuntando a Three.js local (o usa bundler) y monta `createOrbitViewer(THREE, canvas, model.root, { RoomEnvironment, margin, onPartSelect, onFallback })` (aplica `createStudio`, `fitDistance`, auto-pausa por vista/pestaña y fallback sin WebGL). Al abrir un modal 3D, pausa el visor de fondo (`heroViewer.pause(true)` y `pause(false)` al cerrar): **máximo 1 bucle WebGL activo simultáneo**. En DOM lee atributos `data-*` con dígitos tras guion (p. ej. `data-view-3d`) con `getAttribute`, no `dataset`.
 
-Entrega título, precio, controles y acción en HTML. Reserva espacio con [póster](https://modelviewer.dev/examples/loading/) del mismo encuadre hasta el primer cuadro; difiere visores secundarios y conserva imagen, opciones y reintento sin WebGL/red. En React/Next importa el visor en cliente, usa refs por cuadro y cambia variante sin remontar.
+Entrega título, precio, controles y acción en HTML. Reserva espacio con [póster](https://modelviewer.dev/examples/loading/) (`fetchpriority="high"` en héroe LCP; `loading="lazy"` bajo el pliegue) del mismo encuadre hasta el primer cuadro; difiere visores secundarios y conserva imagen, opciones y reintento sin WebGL/red. En React/Next importa el visor en cliente, usa refs por cuadro y cambia variante sin remontar.
 
 ## Cámara e interacción
 
@@ -21,10 +21,10 @@ Entrega título, precio, controles y acción en HTML. Reserva espacio con [póst
 
 ## Rendimiento
 
-Mide bytes iniciales/diferidos, primer cuadro, ms/cuadro y reposo. Meta [Core Web Vitals](https://web.dev/articles/vitals) p75: `LCP ≤ 2,5 s`, `INP ≤ 200 ms`, `CLS ≤ 0,1`.
+Mide bytes iniciales/diferidos, primer cuadro, ms/cuadro y `renderStats(renderer)` (`renderer.info`: `calls`, `triangles`, `geometries`, `textures`, `programs`). Meta [Core Web Vitals](https://web.dev/articles/vitals) p75: `LCP ≤ 2,5 s`, `INP ≤ 200 ms`, `CLS ≤ 0,1`.
 
-- **Inicio:** ajusta texturas al tamaño proyectado; evalúa [glTF Transform](https://gltf-transform.dev/), Meshopt/Draco y KTX2.
+- **Inicio y LCP/INP:** usa `fetchpriority="high"` en el héroe LCP (nunca `loading="lazy"`), aplica `loading="lazy"` y `[data-lazy-section]` (`content-visibility: auto; contain-intrinsic-size`) bajo el pliegue; ajusta texturas y usa [glTF Transform](https://gltf-transform.dev/) (`KHR_meshopt_compression`/Draco y KTX2).
 - **Tirones:** aísla resolución, sombras, transmisión y posprocesado; limita DPR, instancia repeticiones (`instanceTransforms`) y usa LOD si compensa.
-- **Reposo:** render bajo demanda con **máximo 1 bucle WebGL activo**; pausa visores ocultos o tras modales (`pause(true)`), invalida solo en cambios y llama `dispose()` al desmontar o descartar cargas viejas.
+- **Reposo y VRAM:** render bajo demanda con **máximo 1 bucle WebGL activo**; pausa visores/animaciones fuera de vista o pestaña con `inViewPause` (`IntersectionObserver` + `visibilitychange`) o `pause(true)` tras modales, invalida solo en cambios y llama `disposeObject(root)` + `dispose()` al desmontar o descartar cargas.
 
 Prueba móvil/escritorio, carga lenta, modelo bloqueado, resize y movimiento reducido.

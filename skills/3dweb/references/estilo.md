@@ -19,7 +19,7 @@ Parte del contenido, visitante, frecuencia y confianza; respeta identidad de mar
 ## Llevarlo a código
 
 - Define tokens por función (fondo, superficie, tinta, acento, error, foco, tipografía, espacios, tiempos) con escala fluida legible.
-- Fija orden de lectura antes de repartir columnas; en móvil recompón sin romper tabulación y prueba titulares largos, imágenes ausentes y zoom.
+- Fija orden de lectura antes de repartir columnas; aplica `text-wrap: balance` en titulares (`h1`–`h3`), recompón en móvil sin romper tabulación y prueba titulares largos, imágenes ausentes y zoom.
 - Alterna densidad donde cambie la intención; elimina tarjetas o efectos sin evidencia y repite solo al comparar.
 - Si cambiando el nombre sirve para otra marca, reemplaza lo genérico por un rasgo propio.
 - En boutiques/gastronomía local (`--case fuego-rosa|panaderia`), usa packshots `[data-packshot]` (`multiply`) o contraste madera/crema con `[data-scallop]`.

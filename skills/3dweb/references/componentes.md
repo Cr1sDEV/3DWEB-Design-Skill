@@ -24,31 +24,31 @@
 
 ## Navegación y micro-UX
 
-- **Gooey Nav**: píldora con gotas; buen contraste y salto directo en reducido.
-- **Rubber Segment** (`rubberSegment`): `role="radiogroup"` elástico (`clip-path`) con flechas.
-- **Code Slots** (`codeSlots`): **6 dígitos** (OTP/2FA) en `<input>` único (pegar/autofill SMS) + `aria-live`.
-- **Fold Send** (`foldSend`): bloquea doble envío, confirma éxito y permite reintento.
+- **Gooey Nav**: píldora con gotas; contraste alto y salto en reducido.
+- **Rubber Segment** (`rubberSegment`): `role="radiogroup"` (`clip-path`) con flechas.
+- **Code Slots** (`codeSlots`): **6 dígitos** (OTP/2FA), `<input>` único (autofill SMS) + `aria-live`.
+- **Fold Send** (`foldSend`): evita doble envío, confirma y reintenta.
 - **Tear Ticket** (`tearTicket`): talón rasgable (arrastre/`Enter`/`Space`); vertical `<375 px`.
-- **Signal Orb** (`signalOrb`): esfera (`idle|listening|thinking|speaking`) junto a texto/`aria-live`.
-- **Pin Cluster**: ≤7 pines radiales con ficha (`aria-expanded`, `aria-pressed`).
-- **Option Wheel** (`optionWheel`): dial curvo (`role="listbox"`, flechas/rueda/arrastre); sin blur móvil.
-- **Specular Button** (`edgeGlow` + `[data-specular]`): reflejo angular CSS sin WebGL.
-- **Auto-Tabs** (`autoTabs`): pestañas con `--tab-progress`, pausa al foco/hover y parada en reducido.
-- **Feedback Widget**: pestaña (`Bug/Idea/Otro`) con aviso si adjunta URL/viewport.
-- **Peek Rating** (`peekRating`): estrellas `role="radiogroup"` con ola, `Enter`/flechas y `Backspace` para borrar.
-- **Bell Toggle** (`bellToggle`): péndulo y conteo accesible (`aria-pressed` + `aria-label`).
-- **Staggered Menu** (`staggeredDrawer`): cajón escalonado; cierre `Escape`, retorno de foco y `aria-expanded`.
-- **Flowing Menu**: banda elástica y marquesina; `activeIndex`/tap táctil y pausa en reducido.
-- **Infinite Menu**: esfera WebGL2 con título DOM activo, Prev/Next teclado y fallback estático.
+- **Signal Orb** (`signalOrb`): esfera (`idle|listening|thinking|speaking`) + `aria-live`.
+- **Pin Cluster**: ≤7 pines radiales (`aria-expanded`, `aria-pressed`).
+- **Option Wheel** (`optionWheel`): dial `role="listbox"`; sin blur móvil.
+- **Specular Button** (`edgeGlow` + `[data-specular]`): reflejo CSS sin WebGL.
+- **Auto-Tabs** (`autoTabs`): `--tab-progress`, pausa en foco/hover y parada en reducido.
+- **Feedback Widget**: `Bug/Idea/Otro`; avisa si adjunta URL.
+- **Peek Rating** (`peekRating`): `role="radiogroup"` con ola, `Enter`/flechas y `Backspace`.
+- **Bell Toggle** (`bellToggle`): péndulo y conteo (`aria-pressed`, `aria-label`).
+- **Staggered Menu** (`staggeredDrawer`): cajón con `Escape`, foco y `aria-expanded`.
+- **Dialog Light Dismiss** (`dialogLightDismiss`): `<dialog closedby="any">` (fallback Safari), `Escape` y retorno de foco.
+- **View Transitions** (`viewFilter`): `view-transition-class`, `:root { view-transition-name: none }` y `::view-transition { pointer-events: none }`.
+- **Flowing / Infinite Menu**: marquesina táctil o esfera WebGL2 con título DOM, Prev/Next y fallback.
 
 ## Texto cinético, entradas y cursor
 
-- **Animated / Fade Content**: entradas (`fade|focus|develop|mist|pixel`) por scroll; visible sin JS y poco blur móvil.
-- **Curved / Text Loop**: `<textPath>` (`[data-curved-loop]`), copias `aria-hidden="true"`, `aria-label` raíz y pausa.
+- **Animated / Fade Content**: `[data-reveal-scroll]` (`animation-timeline: view()`) o `fade|focus|develop|mist|pixel`; visible sin JS y poco blur móvil.
+- **Curved / Text Loop**: `<textPath>` (`[data-curved-loop]`), copias `aria-hidden="true"`, `aria-label` y pausa.
 - **Masked Heading**: vídeo/imagen en glifos; conserva espacios y pausa en reducido.
-- **Target Cursor** (`targetReticle` + `[data-reticle]`): retícula sin `cursor: none`, solo puntero fino.
-- **Swarm Cursor**: partículas Canvas 2D (`aria-hidden`), `hideCursor: false`, limita `count`/`dpr`.
-- **Magnet** (`magnetPull` + `[data-magnet]`): envoltura fija, `maxOffset`, `exclusive`, solo puntero fino y cero en foco/reducido.
+- **Target / Swarm Cursor**: `targetReticle` (`[data-reticle]`) o 2D (`aria-hidden`, `hideCursor: false`), sin `cursor: none`, puntero fino.
+- **Magnet** (`magnetPull` + `[data-magnet]`): envoltura fija, `maxOffset`, `exclusive`, puntero fino, cero en foco/reducido.
 
 ## Fondos WebGL atmosféricos
 
@@ -57,4 +57,4 @@
 - **Particle Rays**: rayos + partículas GPU con onda al clic (eventos/lanzamientos); menos partículas móvil, sin bloquear UI.
 - **Snow Cap (2D)**: nieve Canvas 2D sobre bordes (`trigger="press"` táctil), pausada fuera de vista.
 
-**Reglas:** máx. **1** WebGL por pantalla, `aria-hidden="true"`, pausa fuera de vista/pestaña oculta y gradiente estático sin WebGL o en `prefers-reduced-motion: reduce`.
+**Reglas:** máx. **1** WebGL por pantalla, `aria-hidden="true"`, pausa con `inViewPause` fuera de vista/pestaña oculta y gradiente estático sin WebGL o en `prefers-reduced-motion: reduce`.

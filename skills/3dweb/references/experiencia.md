@@ -24,8 +24,8 @@ Mantén encuadre al comparar; ante carga lenta refleja selección al instante, d
 
 ## Estados y movimiento
 
-- Cubre reposo, foco, pulsación, selección, espera, éxito, vacío y error con HTML nativo (`button`, `a`, `radio`, `label`), teclado/tacto, retorno de foco en diálogos y `aria-live`.
-- Ata cada transición a su causa, permite interrumpir y respeta `prefers-reduced-motion` sin bloquear scroll ni zoom.
+- Cubre reposo, foco, pulsación, selección, espera, éxito, vacío y error con HTML nativo (`button`, `a`, `radio`, `label`, `<dialog closedby="any">`), teclado/tacto y `aria-live`. En modales (`showModal()`) añade `dialogLightDismiss` (fallback Safari) y retorno de foco al disparador (WAI-ARIA APG).
+- Ata cada transición a su causa, permite interrumpir y respeta `prefers-reduced-motion` sin bloquear scroll ni zoom. En View Transitions usa `view-transition-class` con `:root { view-transition-name: none }` y `::view-transition { pointer-events: none }`.
 - Una sola fuente de estado alimenta HTML, escena y URL compartible; prueba entrada directa, recarga y atrás.
 
 ## Prueba de entrega
