@@ -600,6 +600,106 @@ console.log('stage-choreo scrub & parallax assertions passed');
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn("stage-choreo scrub & parallax assertions passed", result.stdout)
 
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_stage_choreo_scroll_spine_stops_and_reduced_motion(self):
+        mod_url = (REPO / "skills/3dweb/assets/stage-choreo.mjs").as_uri()
+        script = f"""
+import assert from 'node:assert/strict';
+import {{ scrollSpine }} from {json.dumps(mod_url)};
+
+const mkEl = () => {{
+  const attrs = {{}};
+  const vars = {{}};
+  return {{
+    dataset: {{}},
+    attrs,
+    vars,
+    style: {{
+      strokeDasharray: '',
+      strokeDashoffset: '',
+      opacity: '',
+      setProperty: (k, v) => {{ vars[k] = v; }},
+    }},
+    setAttribute: (k, v) => {{ attrs[k] = v; }},
+  }};
+}};
+
+const pathEl = {{
+  ...mkEl(),
+  getTotalLength: () => 400,
+  getPointAtLength: (d) => ({{ x: 20, y: d }}),
+}};
+const dotEl = mkEl();
+const stopNodes = [mkEl(), mkEl(), mkEl()];
+const hits = [];
+const motion = {{ matches: false }};
+
+const spine = scrollSpine(pathEl, {{
+  dotEl,
+  stops: [
+    {{ at: 0.2, el: stopNodes[0] }},
+    {{ at: 0.5, el: stopNodes[1] }},
+    {{ at: 0.9, el: stopNodes[2] }},
+  ],
+  motion,
+  onStop: (s) => hits.push(s.index),
+}});
+
+const s0 = spine.update(0);
+assert.equal(s0.offset, 400);
+assert.equal(s0.activeStop, -1);
+assert.equal(dotEl.attrs.cx, '20');
+assert.equal(dotEl.attrs.cy, '0');
+assert.equal(dotEl.style.opacity, '1');
+
+const sMid = spine.update(0.5);
+assert.equal(sMid.offset, 200);
+assert.equal(pathEl.style.strokeDashoffset, '200');
+assert.equal(dotEl.attrs.cy, '200');
+assert.equal(dotEl.vars['--spine-y'], '200px');
+assert.equal(stopNodes[0].dataset.spineActive, 'true');
+assert.equal(stopNodes[0].dataset.spineCurrent, 'false');
+assert.equal(stopNodes[1].dataset.spineActive, 'true');
+assert.equal(stopNodes[1].dataset.spineCurrent, 'true');
+assert.equal(stopNodes[2].dataset.spineActive, 'false');
+assert.deepEqual(hits, [1]);
+
+// Same stop index must not re-fire onStop
+spine.update(0.6);
+assert.deepEqual(hits, [1]);
+
+const sEnd = spine.update(1);
+assert.equal(sEnd.offset, 0);
+assert.equal(sEnd.activeStop, 2);
+assert.deepEqual(hits, [1, 2]);
+
+// Reduced motion keeps full static connector, hides dot, still updates semantic stops
+motion.matches = true;
+const sRed = spine.update(0.25);
+assert.equal(sRed.reduced, true);
+assert.equal(sRed.offset, 0);
+assert.equal(pathEl.style.strokeDashoffset, '0');
+assert.equal(dotEl.style.opacity, '0');
+assert.equal(sRed.activeStop, 0);
+assert.equal(stopNodes[0].dataset.spineCurrent, 'true');
+assert.equal(stopNodes[1].dataset.spineActive, 'false');
+
+spine.reset();
+assert.equal(spine.state().progress, 0);
+assert.equal(spine.state().activeStop, -1);
+assert.equal(pathEl.style.strokeDashoffset, '400');
+assert.equal(stopNodes[0].dataset.spineActive, 'false');
+assert.equal(dotEl.style.opacity, '0');
+
+console.log('stage-choreo scrollSpine assertions passed');
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True, encoding="utf8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("stage-choreo scrollSpine assertions passed", result.stdout)
+
     def test_propose_profiles_offer_three_curated_options(self):
         for kind in prepare.PROFILES:
             out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--propose", kind)

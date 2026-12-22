@@ -41,7 +41,7 @@ FOCUSES = {
     "carrusel": ("componentes", "Carruseles 3D", "Fondos WebGL"),
     "micro": ("componentes", "Navegación y micro-UX", "Texto cinético"),
 }
-CASES = ("cassian", "seasats", "aurora", "samara", "silencio", "abdulsamad", "fuego-rosa", "panaderia", "otros")
+CASES = ("cassian", "seasats", "aurora", "samara", "silencio", "abdulsamad", "fuego-rosa", "panaderia", "eugenetkv", "healthus", "rebellion", "otros")
 PROFILES = {
     "tienda": {
         "titulo": "Tienda y configurador 3D",
@@ -276,7 +276,7 @@ PASSAGES = {
     "threejs-react-three-fiber": r".'demand'. renders only after React changes or .invalidate\(\).",
 }
 SECTORS = ("teclados", "electronica", "audio", "muebles", "calzado", "mandos", "bolsos",
-           "relojes", "bicicletas", "gafas", "sofas", "joyas", "textiles", "cosmetica", "gastronomia")
+           "relojes", "bicicletas", "gafas", "sofas", "joyas", "textiles", "cosmetica", "gastronomia", "salud", "musica")
 
 
 def select(focuses, react):

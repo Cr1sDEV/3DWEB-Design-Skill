@@ -325,3 +325,104 @@ export function columnParallax(cols, { maxShift = 48, minWidth = 769, motion, wi
 
   return { update, reset, destroy: reset };
 }
+
+// Continuous SVG scroll spine with traveling dot, semantic stops & static reduced-motion state.
+export function scrollSpine(pathEl, {
+  dotEl,
+  stops = [],
+  length,
+  motion,
+  onStop,
+} = {}) {
+  const rawLen = length ?? pathEl?.getTotalLength?.();
+  const totalLen = Math.max(1, Number(rawLen) || 100);
+  const normStops = (stops || []).map((s) => (
+    typeof s === 'number'
+      ? { at: Math.max(0, Math.min(1, s)), el: null }
+      : { at: Math.max(0, Math.min(1, Number(s?.at) || 0)), el: s?.el || null }
+  ));
+  const reduced = () => (motion ? !!motion.matches : isReduced());
+  let activeStop = -1;
+  let currentProgress = 0;
+
+  function applyStops(p, isRed) {
+    let idx = -1;
+    for (let i = 0; i < normStops.length; i++) {
+      if (p >= normStops[i].at) idx = i;
+    }
+    normStops.forEach((s, i) => {
+      if (s.el?.dataset) {
+        s.el.dataset.spineActive = i <= idx ? 'true' : 'false';
+        s.el.dataset.spineCurrent = i === idx ? 'true' : 'false';
+      }
+    });
+    if (idx !== activeStop) {
+      activeStop = idx;
+      onStop?.({ index: activeStop, progress: p, reduced: isRed });
+    }
+  }
+
+  function update(progress) {
+    const p = Math.max(0, Math.min(1, Number(progress) || 0));
+    currentProgress = p;
+    if (reduced()) {
+      if (pathEl?.style) {
+        pathEl.style.strokeDasharray = String(totalLen);
+        pathEl.style.strokeDashoffset = '0';
+        pathEl.style.setProperty?.('--spine-progress', '1');
+      }
+      if (dotEl?.style) dotEl.style.opacity = '0';
+      applyStops(p, true);
+      return { progress: p, offset: 0, point: null, activeStop, reduced: true };
+    }
+    const drawn = totalLen * p;
+    const offset = +(totalLen - drawn).toFixed(2);
+    if (pathEl?.style) {
+      pathEl.style.strokeDasharray = String(totalLen);
+      pathEl.style.strokeDashoffset = String(offset);
+      pathEl.style.setProperty?.('--spine-progress', p.toFixed(4));
+    }
+    let pt = null;
+    if (typeof pathEl?.getPointAtLength === 'function') {
+      pt = pathEl.getPointAtLength(drawn);
+      if (dotEl && pt) {
+        const px = +(Number(pt.x) || 0).toFixed(2);
+        const py = +(Number(pt.y) || 0).toFixed(2);
+        dotEl.setAttribute?.('cx', String(px));
+        dotEl.setAttribute?.('cy', String(py));
+        if (dotEl.style) {
+          dotEl.style.setProperty?.('--spine-x', `${px}px`);
+          dotEl.style.setProperty?.('--spine-y', `${py}px`);
+          dotEl.style.opacity = '1';
+        }
+        pt = { x: px, y: py };
+      }
+    }
+    applyStops(p, false);
+    return { progress: p, offset, point: pt, activeStop, reduced: false };
+  }
+
+  function reset() {
+    currentProgress = 0;
+    activeStop = -1;
+    if (pathEl?.style) {
+      pathEl.style.strokeDasharray = String(totalLen);
+      pathEl.style.strokeDashoffset = String(totalLen);
+      pathEl.style.setProperty?.('--spine-progress', '0');
+    }
+    if (dotEl?.style) dotEl.style.opacity = '0';
+    normStops.forEach((s) => {
+      if (s.el?.dataset) {
+        s.el.dataset.spineActive = 'false';
+        s.el.dataset.spineCurrent = 'false';
+      }
+    });
+  }
+
+  return {
+    update,
+    reset,
+    state: () => ({ progress: currentProgress, activeStop, length: totalLen, reduced: reduced() }),
+    destroy: reset,
+  };
+}

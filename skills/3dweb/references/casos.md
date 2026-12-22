@@ -50,6 +50,24 @@ Elige por tarea; las medidas son de la referencia, no reglas fijas.
 
 **Adaptación.** Usa `[data-scallop]` y `[data-nav-tilt]` de [motion.css](../assets/motion.css) + `viewFilter` y `localBag` de [ui-kit.mjs](../assets/ui-kit.mjs); asegura objetivos táctiles `≥44 px`, controles de pausa/zoom por teclado y fallback inmediato sin `startViewTransition` o con movimiento reducido.
 
+## Eugenetkv · carrete 3D cilíndrico y visor
+
+[Eugene Tykva](https://eugenetkv.com/). HUD de 12 columnas anclado al viewport con doble tema (`Lights on/off`: `#0b0b0b` / `#b9b9b9` y acento `#3a5cff`/`#133dfb`, `mix-blend-mode: difference`), carrete cilíndrico vertical de planos `.webp` curvos (sin GLB pesado), gran marquesina curva detrás de las tarjetas, 4 escuadras de visor (`[data-viewfinder]`), índice tabular inferior (`001 / 008`), galería 3D que se desplaza para abrir ficha lateral y formulario conversacional tipo Mad-Libs en contacto.
+
+**Adaptación.** Usa `circularCarousel` + `[data-viewfinder]` + `stage-choreo.mjs`. Mantén máx. **1** canvas WebGL (no 9), **nunca** ocultes el cursor nativo (evita `cursor: none`), no secuestres el scroll (`overflow: clip`), asigna nombre accesible explícito a cada botón del índice y apaga grano/aberración en `prefers-reduced-motion`.
+
+## Healthus · emblema WebM, espina SVG y ecosistema
+
+[Healthus.ai](https://healthus.ai/). Verde clínico (`#f6f9f8`/`#2fe89a`) alternado con bosque oscuro (`#222f30`) y pausa crema cálida; sustituye WebGL pesado en portada por un **emblema 3D pre-renderizado en WebM + póster `.webp`** flanqueado por 4 KPIs, espina SVG continua con punto viajero por scroll (`scrollSpine`), barra superior fina (`[data-scroll-progress]`), bloque dividido `sticky` y ecosistema radial interactivo (`aria-expanded`).
+
+**Adaptación.** Usa `scrollSpine` ([stage-choreo.mjs](../assets/stage-choreo.mjs)) + `[data-scroll-progress]` ([motion.css](../assets/motion.css)). Reserva `padding-inline-end` para que un dock flotante lateral nunca tape el texto de portada, abre menús desplegables por clic y teclado (no solo hover), respeta el orden de tabulación del DOM y muestra póster estático y espina completa en `prefers-reduced-motion`.
+
+## Rebellion · escenario 3D teatral y matriz hover
+
+[Rebellion Records](https://www.rebellionrecords.com/). Escenario `100vh` sobre papel `#E2E2E2` con objeto 3D cromado (`claw.glb` + matcap) siguiendo un riel horizontal de 4 enlaces (`ARTISTS`, `ABOUT US`, `SOCIAL`, `CONTACT US`), matriz hover que revela vídeo mudo a pantalla completa e invierte contraste del HUD (`[data-hover-stage]`), botón arcade (`INSERT COIN`) que anima la acción 3D antes de abrir modal, numeración en círculos (`① ② ③ ④`), preloader con `Skip...` e inversión de tema por ruta (`#E2E2E2` ↔ `#0E0E0E`).
+
+**Adaptación.** Marca como `aria-hidden="true"` cualquier capa de texto duplicada en botones de barrido (evita doble lectura), mantén el logo enlazando a `/` (no a `/404`), precarga vídeos solo por intención o inactividad, guarda en `sessionStorage` si se saltó el preloader para no repetirlo, ofrece equivalente táctil/foco para reveals en hover y respeta `prefers-reduced-motion`.
+
 ## Otros usos
 
 - [AirPods Pro](https://www.apple.com/airpods-pro/): acerca detalle constructivo explicando el efecto en uso.

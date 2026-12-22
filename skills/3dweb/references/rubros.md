@@ -61,3 +61,11 @@ Boutiques de maquillaje, cuidado facial y perfumería (`--case fuego-rosa`): fot
 ## Gastronomia
 
 Panaderías, pastelerías y cafés artesanales (`--case panaderia`): contraste madera/crema, señalética propia y borde festoneado, fotos `4:3` reales de producto + visor 3D opcional para textura/corte con pausa y zoom, botón `Agregar` que pasa a stepper inline, lista copiable para retiro y bloque de ubicación con mapa.
+
+## Salud
+
+Clínicas, salud digital, biotech y agencias médicas (`--case healthus`): emblema 3D ligero en WebM con póster WebP o diagramas claros, KPIs verificables flanqueados, espina SVG por scroll (`scrollSpine`), ecosistema radial con `aria-expanded`, menú desplegable por clic/teclado y reserva de margen si hay dock flotante de contacto.
+
+## Musica
+
+Sellos discográficos, artistas y festivales (`--case rebellion`): escenario 3D teatral con objeto protagonista o ficha de catálogo, matriz hover con vídeo mudo bajo demanda y equivalente táctil/foco, inversión de tema por ruta, preloader saltable sin repetición, cero audio automático y texto duplicado de botones con `aria-hidden="true"`.

@@ -488,6 +488,49 @@
 @media (hover: none), (pointer: coarse) {
   [data-magnet-inner] { transform: none; }
 }
+[data-viewfinder] {
+  position: relative;
+}
+[data-viewfinder]::before {
+  content: "";
+  position: absolute;
+  inset: var(--vf-inset, -10px);
+  pointer-events: none;
+  --vf-c: var(--vf-color, currentColor);
+  --vf-s: var(--vf-size, 14px);
+  --vf-w: var(--vf-weight, 1.5px);
+  background:
+    linear-gradient(var(--vf-c), var(--vf-c)) 0 0 / var(--vf-s) var(--vf-w) no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) 0 0 / var(--vf-w) var(--vf-s) no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) 100% 0 / var(--vf-s) var(--vf-w) no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) 100% 0 / var(--vf-w) var(--vf-s) no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) 0 100% / var(--vf-s) var(--vf-w) no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) 0 100% / var(--vf-w) var(--vf-s) no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) 100% 100% / var(--vf-s) var(--vf-w) no-repeat,
+    linear-gradient(var(--vf-c), var(--vf-c)) 100% 100% / var(--vf-w) var(--vf-s) no-repeat;
+}
+[data-scroll-progress] {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: var(--progress-h, 3px);
+  transform-origin: left;
+  transform: scaleX(var(--scroll-progress, 0));
+  pointer-events: none;
+  z-index: 70;
+}
+[data-hover-stage] {
+  position: relative;
+  isolation: isolate;
+}
+[data-hover-backdrop] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms ease;
+}
+[data-hover-stage]:is([data-stage-active="true"], :focus-within) [data-hover-backdrop] {
+  opacity: 1;
+}
 @media (prefers-reduced-motion: reduce) {
   [data-fx], [data-fx]::before, [data-fx]::after,
   [data-fx="arrow"] > [aria-hidden="true"],
@@ -500,7 +543,7 @@
   [data-hotspot], [data-nav-tilt]::after,
   [data-border-glow]::before, [data-specular]::before,
   [data-accordion-panel], [data-accordion-label], [data-peek-star],
-  [data-stagger-layer], [data-tilted-card], [data-tilt-glare], [data-magnet-inner] { transition: none; }
+  [data-stagger-layer], [data-tilted-card], [data-tilt-glare], [data-magnet-inner], [data-hover-backdrop] { transition: none; }
   [data-accordion-label], [data-peek-star], [data-magnet-inner] { transform: none; }
   [data-tilted-card]:not([data-flipped="true"]) { transform: none; }
   [data-border-glow]::before, [data-specular]::before { opacity: 0; }
