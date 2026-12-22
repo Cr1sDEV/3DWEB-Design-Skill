@@ -1,6 +1,6 @@
 # Catálogo de componentes e interacción
 
-30 patrones evaluados para elegir con criterio. Nunca los apiles todos: prioriza claridad, rendimiento y accesibilidad.
+31 patrones evaluados para elegir con criterio. Prioriza claridad, rendimiento y accesibilidad.
 
 ## Selección y opciones
 
@@ -20,15 +20,16 @@ Usa [ui-kit.mjs](../assets/ui-kit.mjs) + [motion.css](../assets/motion.css) en v
 
 ## Carruseles 3D y tarjetas
 
-- **Circular Carousel** (`circularCarousel`): anillo 3D con arrastre e inercia; teclado (`ArrowLeft`/`ArrowRight`/`Home`/`End`), limita DOM curvo y detiene giro en movimiento reducido.
-- **Flex Carousel**: franja WebGL/OGL con lente líquida y `focusOnClick` (moda/editorial); fallback sin WebGL y sin `captureWheel`.
-- **Infinite Spiral**: hélice vertical 3D con escala central; limita blur en móvil y ofrece pausa.
+- **Accordion Gallery** (`accordionGallery`): 4–8 paneles flex (`[data-accordion-gallery]`) con desaturación, tilt 3D y pie; mueve foco con flechas y fija altura móvil en columna.
+- **Circular Carousel** (`circularCarousel`): anillo 3D con arrastre, inercia y teclado; limita DOM curvo y detiene giro en movimiento reducido.
+- **Flex Carousel**: franja WebGL/OGL con lente líquida (`focusOnClick`); fallback sin WebGL y sin `captureWheel`.
+- **Infinite Spiral**: hélice vertical 3D con escala central; recorta blur móvil y ofrece pausa.
 - **Liquid Drag**: arrastre WebGL con ola líquida; título/ARIA en HTML y `maxDpr ≤ 2`.
-- **Scroll Stack** (`scrollStack`): mazo `sticky` con escala/atenuación progresiva; evita `overflow: hidden` en ancestros.
-- **Bounce Cards**: abanico con rebote que separa vecinas (equipo/lookbook); toque explícito en móvil.
-- **Spotlight Card / Border Glow** (`spotlightGrid` / `edgeGlow`): halo de superficie (`[data-spotlight]`) o borde cónico (`[data-border-glow]`, sin canvas); usa uno por tarjeta en móvil.
-- **Dome Gallery**: cúpula hemisférica CSS 3D con arrastre e inercia y lightbox al clic; controla `segments` en móvil y ofrece teclado.
-- **Model Viewer (R3F)**: visor React (`glb`/`fbx`/`obj`) con `turntable`, `hoverTilt` y zoom `Ctrl/Cmd+rueda`; evalúa el peso (`three`+R3F+`drei`) frente a `studio-3d.mjs`.
+- **Scroll Stack** (`scrollStack`): mazo `sticky` con escala/atenuación; sin `overflow: hidden` en ancestros.
+- **Bounce Cards**: abanico con rebote (equipo/lookbook); toque explícito en móvil.
+- **Spotlight / Border Glow** (`spotlightGrid`/`edgeGlow`): halo (`[data-spotlight]`) o borde cónico (`[data-border-glow]`, sin canvas); uno en móvil.
+- **Dome Gallery**: cúpula CSS 3D con arrastre y lightbox; controla `segments` y ofrece teclado.
+- **Model Viewer (R3F)**: visor React (`glb`/`fbx`/`obj`) con `turntable`, `hoverTilt` y `Ctrl/Cmd+rueda`; evalúa peso frente a `studio-3d.mjs`.
 
 ## Navegación y micro-UX
 

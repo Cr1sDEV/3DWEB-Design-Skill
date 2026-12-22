@@ -1125,3 +1125,115 @@ export function autoTabs(root, {
     },
   };
 }
+
+// Accessible Accordion Gallery: moves DOM focus on arrow keys & flattens tilt on reduced motion.
+export function accordionGallery(root, {
+  items,
+  initial = 0,
+  expandRatio = 0.52,
+  tilt = 8,
+  orientation = 'horizontal',
+  trigger = 'hover',
+  motion,
+  onChange,
+} = {}) {
+  const list = items
+    ? [...items]
+    : root?.querySelectorAll
+      ? [...root.querySelectorAll('[data-accordion-panel]')]
+      : [];
+  const total = list.length;
+  const r = clamp(Number(expandRatio) || 0.52, 0.2, 0.9);
+  const activeGrow = total > 1 ? +((r * (total - 1)) / (1 - r)).toFixed(4) : 1;
+  const reduced = () => (motion ? !!motion.matches : isReduced());
+  let active = total ? clamp(Math.round(initial), 0, total - 1) : 0;
+
+  function layout(sel = active) {
+    const axis = orientation === 'vertical' ? 'rotateX' : 'rotateY';
+    return list.map((_, i) => {
+      const isActive = i === sel;
+      const grow = isActive ? activeGrow : 1;
+      const deg = reduced() || isActive ? 0 : (i < sel ? tilt : -tilt);
+      const transform = deg === 0 ? '' : `${axis}(${deg}deg)`;
+      return { index: i, active: isActive, grow, tilt: deg, transform };
+    });
+  }
+
+  function apply() {
+    if (root?.dataset) root.dataset.orientation = orientation;
+    const rows = layout(active);
+    list.forEach((el, i) => {
+      const row = rows[i];
+      if (!row) return;
+      el?.setAttribute?.('aria-expanded', row.active ? 'true' : 'false');
+      el?.setAttribute?.('aria-current', row.active ? 'true' : 'false');
+      if (el && 'tabIndex' in el) el.tabIndex = row.active ? 0 : -1;
+      if (el?.dataset) el.dataset.active = row.active ? 'true' : 'false';
+      if (el?.style) {
+        el.style.flexGrow = String(row.grow);
+        el.style.setProperty?.('--ag-tilt', `${row.tilt}deg`);
+        el.style.transform = row.transform;
+      }
+    });
+    return rows;
+  }
+
+  const state = () => ({ index: active, total, expandRatio: r, orientation, reduced: reduced() });
+
+  function select(idx, focusEl = false) {
+    if (!total) return state();
+    active = ((Math.round(Number(idx) || 0) % total) + total) % total;
+    apply();
+    if (focusEl) list[active]?.focus?.();
+    const s = state();
+    onChange?.(s);
+    return s;
+  }
+
+  const cleanups = [];
+  list.forEach((el, i) => {
+    const onClick = () => select(i, false);
+    el?.addEventListener?.('click', onClick);
+    cleanups.push(() => el?.removeEventListener?.('click', onClick));
+    if (trigger === 'hover') {
+      const onEnter = (e) => {
+        if (e?.pointerType === 'touch') return;
+        select(i, false);
+      };
+      el?.addEventListener?.('pointerenter', onEnter);
+      cleanups.push(() => el?.removeEventListener?.('pointerenter', onEnter));
+    }
+  });
+
+  const onKey = (e) => {
+    if (!total) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault?.();
+      select(active + 1, true);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault?.();
+      select(active - 1, true);
+    } else if (e.key === 'Home') {
+      e.preventDefault?.();
+      select(0, true);
+    } else if (e.key === 'End') {
+      e.preventDefault?.();
+      select(total - 1, true);
+    }
+  };
+  root?.addEventListener?.('keydown', onKey);
+  cleanups.push(() => root?.removeEventListener?.('keydown', onKey));
+
+  apply();
+
+  return {
+    select,
+    next: () => select(active + 1, false),
+    prev: () => select(active - 1, false),
+    layout,
+    state,
+    destroy() {
+      while (cleanups.length) cleanups.pop()();
+    },
+  };
+}

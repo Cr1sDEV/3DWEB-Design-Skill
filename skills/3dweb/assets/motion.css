@@ -380,6 +380,55 @@
   transform-origin: left;
   transform: scaleX(var(--tab-progress, 0));
 }
+[data-accordion-gallery] {
+  display: flex;
+  gap: var(--ag-gap, 10px);
+  height: var(--ag-height, 460px);
+  perspective: 1400px;
+}
+[data-accordion-gallery][data-orientation="vertical"] {
+  flex-direction: column;
+  height: var(--ag-v-height, 680px);
+}
+[data-accordion-panel] {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  transition: flex-grow 520ms cubic-bezier(.22, .75, .25, 1), transform 520ms cubic-bezier(.22, .75, .25, 1), filter 420ms ease;
+}
+[data-accordion-panel][data-active="false"] {
+  filter: grayscale(var(--ag-gray, 0.85)) brightness(0.74);
+}
+[data-accordion-panel][data-active="true"] {
+  filter: none;
+}
+[data-accordion-label] {
+  opacity: 0;
+  transform: translateX(-12px);
+  transition: opacity 280ms ease 80ms, transform 360ms cubic-bezier(.22, .75, .25, 1) 80ms;
+}
+[data-accordion-panel][data-active="true"] [data-accordion-label] {
+  opacity: 1;
+  transform: translateX(0);
+}
+@media (max-width: 560px) {
+  [data-accordion-gallery] {
+    flex-direction: column;
+    height: auto;
+    perspective: none;
+  }
+  [data-accordion-panel] {
+    flex: 0 0 auto;
+    height: var(--ag-mobile-collapsed, 72px);
+    transform: none !important;
+    transition: height 360ms cubic-bezier(.22, .75, .25, 1), filter 280ms ease;
+  }
+  [data-accordion-panel][data-active="true"] {
+    height: var(--ag-mobile-expanded, 260px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   [data-fx], [data-fx]::before, [data-fx]::after,
   [data-fx="arrow"] > [aria-hidden="true"],
@@ -390,7 +439,9 @@
   [data-code-slot], [data-send-state],
   [data-ticket-stub], [data-orb-state], [data-reticle],
   [data-hotspot], [data-nav-tilt]::after,
-  [data-border-glow]::before, [data-specular]::before { transition: none; }
+  [data-border-glow]::before, [data-specular]::before,
+  [data-accordion-panel], [data-accordion-label] { transition: none; }
+  [data-accordion-label] { transform: none; }
   [data-border-glow]::before, [data-specular]::before { opacity: 0; }
   [data-hotspot]:focus-visible, [data-hotspot]:hover { transform: none; }
   [data-step-panel], [data-reveal-item], [data-marquee],

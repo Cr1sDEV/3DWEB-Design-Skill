@@ -68,7 +68,7 @@ PROFILES = {
         "opciones": (
             ("A · Recomendada", "`scrollStack` de casos + `circularCarousel` + cajón `[data-lead-drawer]` (`--case abdulsamad`)."),
             ("B · Expresiva", "`Dome Gallery` o `Flex Carousel` + `optionWheel` lateral + `curvedLoop` SVG + `targetReticle` sin ocultar cursor."),
-            ("C · Ligera", "Retícula editorial 2 columnas con `columnParallax` + `Fade Content` + `bounceCards` para equipo."),
+            ("C · Ligera", "Retícula 2 columnas con `columnParallax` + `accordionGallery` (4–8 pilares visibles) + `bounceCards` de equipo."),
         ),
         "evitar": "`cursor: none`, `infiniteSpiral` con blur alto en móvil y texto en loop sin pausa.",
         "foco": "--focus style componentes --case abdulsamad",

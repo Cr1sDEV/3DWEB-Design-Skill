@@ -988,6 +988,90 @@ console.log('optionWheel, edgeGlow & autoTabs assertions passed');
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn("optionWheel, edgeGlow & autoTabs assertions passed", result.stdout)
 
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_ui_kit_accordion_gallery_flex_keyboard_and_reduced_motion(self):
+        mod_url = (REPO / "skills/3dweb/assets/ui-kit.mjs").as_uri()
+        script = f"""
+import assert from 'node:assert/strict';
+import {{ accordionGallery }} from {json.dumps(mod_url)};
+
+const mkEl = () => {{
+  const attrs = {{}};
+  const vars = {{}};
+  const listeners = {{}};
+  return {{
+    dataset: {{}},
+    attrs,
+    vars,
+    tabIndex: 0,
+    focused: false,
+    style: {{ flexGrow: '1', transform: '', setProperty: (k, v) => {{ vars[k] = v; }} }},
+    setAttribute: (k, v) => {{ attrs[k] = v; }},
+    addEventListener: (t, fn) => {{ (listeners[t] ||= []).push(fn); }},
+    removeEventListener: (t, fn) => {{ listeners[t] = (listeners[t] || []).filter((f) => f !== fn); }},
+    emit: (t, ev = {{ preventDefault() {{}} }}) => {{ for (const fn of listeners[t] || []) fn(ev); }},
+    focus() {{ this.focused = true; }},
+  }};
+}};
+
+// 1. Flex ratio, signed tilt & consecutive ArrowRight focus advancement (fixes stuck-on-1 bug)
+const panels = Array.from({{ length: 5 }}, mkEl);
+const root = mkEl();
+const motion = {{ matches: false }};
+const gal = accordionGallery(root, {{ items: panels, initial: 0, expandRatio: 0.52, tilt: 8, trigger: 'click', motion }});
+const lay0 = gal.layout();
+assert.ok(Math.abs(lay0[0].grow - 4.3333) < 0.001);
+assert.equal(lay0[1].grow, 1);
+assert.equal(lay0[0].tilt, 0);
+assert.equal(lay0[1].tilt, -8);
+
+// trigger: 'click' ignores pointerenter
+panels[3].emit('pointerenter', {{ pointerType: 'mouse' }});
+assert.equal(gal.state().index, 0);
+
+// Consecutive ArrowRight advances 0 -> 1 -> 2 and moves DOM focus each step
+root.emit('keydown', {{ key: 'ArrowRight', preventDefault() {{}} }});
+assert.equal(gal.state().index, 1);
+assert.equal(panels[1].focused, true);
+assert.equal(panels[0].attrs['aria-expanded'], 'false');
+assert.equal(panels[1].attrs['aria-expanded'], 'true');
+root.emit('keydown', {{ key: 'ArrowRight', preventDefault() {{}} }});
+assert.equal(gal.state().index, 2);
+assert.equal(panels[2].focused, true);
+assert.equal(gal.layout()[0].tilt, 8);
+assert.equal(gal.layout()[4].tilt, -8);
+
+root.emit('keydown', {{ key: 'End', preventDefault() {{}} }});
+assert.equal(gal.state().index, 4);
+root.emit('keydown', {{ key: 'Home', preventDefault() {{}} }});
+assert.equal(gal.state().index, 0);
+
+// Reduced motion zeroes tilt & transform
+motion.matches = true;
+assert.equal(gal.layout()[2].tilt, 0);
+assert.equal(gal.layout()[2].transform, '');
+gal.destroy();
+
+// 2. Hover trigger expands on mouse pointerenter, ignores touch; vertical uses rotateX
+const vPanels = Array.from({{ length: 4 }}, mkEl);
+const vRoot = mkEl();
+const vGal = accordionGallery(vRoot, {{ items: vPanels, orientation: 'vertical', trigger: 'hover', motion: {{ matches: false }} }});
+vPanels[2].emit('pointerenter', {{ pointerType: 'touch' }});
+assert.equal(vGal.state().index, 0);
+vPanels[2].emit('pointerenter', {{ pointerType: 'mouse' }});
+assert.equal(vGal.state().index, 2);
+assert.ok(vGal.layout()[0].transform.startsWith('rotateX('));
+vGal.destroy();
+
+console.log('accordionGallery assertions passed');
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True, encoding="utf8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("accordionGallery assertions passed", result.stdout)
+
     def test_inventory(self):
         doc = {
             "asset": {"version": "2.0"},
