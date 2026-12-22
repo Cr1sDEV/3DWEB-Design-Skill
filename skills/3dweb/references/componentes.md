@@ -1,6 +1,6 @@
 # Catálogo de componentes e interacción
 
-22 patrones evaluados para elegir con criterio. Nunca los apiles todos: prioriza claridad, rendimiento y accesibilidad.
+30 patrones evaluados para elegir con criterio. Nunca los apiles todos: prioriza claridad, rendimiento y accesibilidad.
 
 ## Selección y opciones
 
@@ -26,7 +26,9 @@ Usa [ui-kit.mjs](../assets/ui-kit.mjs) + [motion.css](../assets/motion.css) en v
 - **Liquid Drag**: arrastre WebGL con ola líquida; título/ARIA en HTML y `maxDpr ≤ 2`.
 - **Scroll Stack** (`scrollStack`): mazo `sticky` con escala/atenuación progresiva; evita `overflow: hidden` en ancestros.
 - **Bounce Cards**: abanico con rebote que separa vecinas (equipo/lookbook); toque explícito en móvil.
-- **Spotlight Card** (`spotlightGrid`): halo radial por `proximity` en Bento; estable en táctil.
+- **Spotlight Card / Border Glow** (`spotlightGrid` / `edgeGlow`): halo de superficie (`[data-spotlight]`) o borde cónico (`[data-border-glow]`, sin canvas); usa uno por tarjeta en móvil.
+- **Dome Gallery**: cúpula hemisférica CSS 3D con arrastre e inercia y lightbox al clic; controla `segments` en móvil y ofrece teclado.
+- **Model Viewer (R3F)**: visor React (`glb`/`fbx`/`obj`) con `turntable`, `hoverTilt` y zoom `Ctrl/Cmd+rueda`; evalúa el peso (`three`+R3F+`drei`) frente a `studio-3d.mjs`.
 
 ## Navegación y micro-UX
 
@@ -37,6 +39,10 @@ Usa [ui-kit.mjs](../assets/ui-kit.mjs) + [motion.css](../assets/motion.css) en v
 - **Tear Ticket** (`tearTicket`): tarjeta con inclinación 3D y talón perforado rasgable (arrastre o `Enter`/`Space`) para cupones/entradas/recibos; vertical en móvil `<375 px`.
 - **Signal Orb** (`signalOrb`): esfera fluida (`idle|listening|thinking|speaking` + `level`) para IA o voz; acompáñala siempre de texto/`aria-live`.
 - **Pin Cluster**: píldora que despliega radialmente ≤7 pines de mapa con conectores y ficha (`aria-expanded`, `aria-pressed`).
+- **Option Wheel** (`optionWheel`): dial vertical curvo (`role="listbox"`, flechas/rueda/arrastre, audio opcional); sin blur continuo en móvil.
+- **Specular Button** (`edgeGlow` + `[data-specular]`): botón vítreo con reflejo angular al puntero en CSS (evita 1 contexto WebGL por botón).
+- **Auto-Tabs** (`autoTabs`): pestañas temporizadas (`Plan/Write/Ship`) con `--tab-progress`, pausa al foco/hover y parada en movimiento reducido.
+- **Feedback Widget**: pestaña lateral (`Bug/Idea/Otro`) con aviso si adjunta URL/viewport; cuida teclado virtual móvil.
 
 ## Texto cinético, entradas y cursor
 
@@ -50,5 +56,6 @@ Usa [ui-kit.mjs](../assets/ui-kit.mjs) + [motion.css](../assets/motion.css) en v
 - **Light Rays**: haces volumétricos desde un borde con bruma y sombra opcional (SaaS/hardware); baja resolución interna (`~0.5×`) y protege contraste.
 - **Plasma**: pliegues satinados con grano e inclinación al puntero (IA/lujo oscuro); fija `quality ≤ 0.75` y `dpr ≤ 2`.
 - **Particle Rays**: rayos + partículas GPU con destello y onda al clic (lanzamientos/eventos); recorta partículas en móvil sin bloquear capas frontales.
+- **Snow Cap (2D estacional)**: nieve orgánica en Canvas 2D sobre bordes superiores barrida al pasar/pulsar (`trigger="press"` en táctil), pausada fuera de vista.
 
 **Reglas obligatorias:** máx. **1** fondo WebGL por pantalla, `aria-hidden="true"`, pausa fuera de vista/pestaña oculta y gradiente estático sin WebGL o en `prefers-reduced-motion: reduce`.

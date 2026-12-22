@@ -46,7 +46,7 @@ PROFILES = {
     "tienda": {
         "titulo": "Tienda y configurador 3D",
         "opciones": (
-            ("A · Recomendada", "Visor 3D PBR (`studio-3d.mjs`) + `rubberSegment` (variantes/acabados) + `spotlightGrid` (ventajas) + `foldSend` en consulta."),
+            ("A · Recomendada", "Visor 3D PBR (`studio-3d.mjs`) + `rubberSegment` (variantes/acabados) + `spotlightGrid` (ventajas) + CTA `[data-specular]` + `foldSend`."),
             ("B · Expresiva", "`circularCarousel` 3D de colecciones + `Flex Carousel` o `liquidDrag` en portada + `tearTicket` para cupón de bienvenida."),
             ("C · Ligera", "Fotos fijas + `rubberSegment` + `spotlightGrid` + `codeSlots` (6 dígitos) si hay verificación de pedido o correo."),
         ),
@@ -56,8 +56,8 @@ PROFILES = {
     "saas": {
         "titulo": "SaaS, producto digital e IA",
         "opciones": (
-            ("A · Recomendada", "`Light Rays` (fondo único) + `spotlightGrid` Bento + `rubberSegment` (`Mensual/Anual`) + `signalOrb` si hay asistente."),
-            ("B · Expresiva", "`Plasma` satinado + `scrollStack` de módulos/casos + `signalOrb` interactivo + `foldSend` en demo."),
+            ("A · Recomendada", "`Light Rays` (fondo único) + `autoTabs` (`Plan/Write/Ship`) + `edgeGlow` (`[data-border-glow]`) + `signalOrb` si hay asistente."),
+            ("B · Expresiva", "`Plasma` satinado + `scrollStack` de módulos/casos + `Feedback Widget` + `foldSend` en demo."),
             ("C · Ligera", "Fondo estático limpio + `Animated Content` sutil + `rubberSegment` + `foldSend` accesible."),
         ),
         "evitar": "Mezclar `Plasma` + `Particle Rays` + `Light Rays`, ocultamiento de contenido sin JS o exceso de blur.",
@@ -67,7 +67,7 @@ PROFILES = {
         "titulo": "Portafolio y estudio creativo",
         "opciones": (
             ("A · Recomendada", "`scrollStack` de casos + `circularCarousel` + cajón `[data-lead-drawer]` (`--case abdulsamad`)."),
-            ("B · Expresiva", "`Gooey Nav` + `Flex Carousel`/`infiniteSpiral` + `curvedLoop` SVG + `targetReticle` respetando cursor nativo."),
+            ("B · Expresiva", "`Dome Gallery` o `Flex Carousel` + `optionWheel` lateral + `curvedLoop` SVG + `targetReticle` sin ocultar cursor."),
             ("C · Ligera", "Retícula editorial 2 columnas con `columnParallax` + `Fade Content` + `bounceCards` para equipo."),
         ),
         "evitar": "`cursor: none`, `infiniteSpiral` con blur alto en móvil y texto en loop sin pausa.",

@@ -10,7 +10,7 @@ Entrega título, precio, controles y acción en HTML. Reserva espacio con [póst
 
 - Encuadre mínimo (`fitDistance`): `r / sin(min(fovV, fovH) / 2)` (radianes) + margen; recalcula en resize sin recentrar durante gestos.
 - En scroll/pasos asigna objetivo, detalle y texto por estado; interpola reversible sin capturar rueda, congela al intervenir y ofrece reinicio y acceso directo con movimiento reducido.
-- Giro horizontal: `touch-action: pan-y pinch-zoom`, umbral tap/arrastre, limpieza en `pointercancel` y `pointer-events: none` en fondos decorativos.
+- Giro horizontal: `touch-action: pan-y pinch-zoom`, umbral tap/arrastre, limpieza en `pointercancel` y `pointer-events: none` en fondos decorativos. Para zoom con rueda sin secuestrar el scroll de página usa `Ctrl/Cmd+rueda` con pista visible, doble clic para restablecer y opción `turntable` / `hoverTilt` suave.
 - Proyecta anclajes al rectángulo real, oculta ocluidos y sincroniza lista HTML por ID.
 
 ## Rendimiento

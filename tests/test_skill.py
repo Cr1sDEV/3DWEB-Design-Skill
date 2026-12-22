@@ -890,6 +890,104 @@ console.log('localBag & viewFilter assertions passed');
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn("localBag & viewFilter assertions passed", result.stdout)
 
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_ui_kit_option_wheel_edge_glow_and_auto_tabs(self):
+        mod_url = (REPO / "skills/3dweb/assets/ui-kit.mjs").as_uri()
+        script = f"""
+import assert from 'node:assert/strict';
+import {{ optionWheel, edgeGlow, autoTabs }} from {json.dumps(mod_url)};
+
+const mkEl = (extra = {{}}) => {{
+  const attrs = {{}};
+  const vars = {{}};
+  const listeners = {{}};
+  return {{
+    dataset: {{}},
+    attrs,
+    vars,
+    hidden: false,
+    tabIndex: 0,
+    focused: false,
+    style: {{ transform: '', opacity: '1', setProperty: (k, v) => {{ vars[k] = v; }} }},
+    setAttribute: (k, v) => {{ attrs[k] = v; }},
+    addEventListener: (t, fn) => {{ (listeners[t] ||= []).push(fn); }},
+    removeEventListener: (t, fn) => {{ listeners[t] = (listeners[t] || []).filter((f) => f !== fn); }},
+    emit: (t, ev = {{ preventDefault() {{}} }}) => {{ for (const fn of listeners[t] || []) fn(ev); }},
+    focus() {{ this.focused = true; }},
+    ...extra,
+  }};
+}};
+
+// 1. optionWheel curvature, keyboard & reduced motion
+const wItems = [mkEl(), mkEl(), mkEl(), mkEl()];
+const wRoot = mkEl({{ querySelectorAll: () => wItems }});
+const wMotion = {{ matches: false }};
+const wheel = optionWheel(wRoot, {{ items: wItems, curve: 48, tilt: 14, motion: wMotion }});
+assert.equal(wItems[0].attrs['aria-selected'], 'true');
+assert.ok(wheel.layout()[2].x > 0 && wheel.layout()[2].rotate > 0);
+wRoot.emit('keydown', {{ key: 'ArrowDown', preventDefault() {{}} }});
+assert.equal(wheel.state().index, 1);
+assert.equal(wItems[1].focused, true);
+wRoot.emit('keydown', {{ key: 'End', preventDefault() {{}} }});
+assert.equal(wheel.state().index, 3);
+wMotion.matches = true;
+assert.equal(wheel.layout()[0].x, 0);
+assert.equal(wheel.layout()[0].rotate, 0);
+wheel.destroy();
+
+// 2. edgeGlow directional angle & proximity
+const gCard = mkEl({{ getBoundingClientRect: () => ({{ left: 100, top: 100, right: 300, bottom: 200 }}) }});
+const gMotion = {{ matches: false }};
+const glow = edgeGlow([gCard], {{ proximity: 100, motion: gMotion }});
+const topHit = glow.point(200, 50);
+assert.equal(topHit[0].angle, 0);
+assert.equal(topHit[0].alpha, 0.5);
+assert.equal(gCard.vars['--edge-angle'], '0deg');
+assert.equal(glow.point(350, 150)[0].angle, 90);
+assert.equal(glow.point(200, 150)[0].alpha, 1);
+assert.equal(glow.point(800, 800)[0].alpha, 0);
+gMotion.matches = true;
+assert.equal(glow.point(200, 150)[0].alpha, 0);
+glow.destroy();
+
+// 3. autoTabs timed progression, pause, reduced motion & keyboard
+const tTabs = [mkEl(), mkEl(), mkEl()];
+const tPanels = [mkEl(), mkEl(), mkEl()];
+const tRoot = mkEl();
+const tMotion = {{ matches: false }};
+const tabs = autoTabs(tRoot, {{ tabs: tTabs, panels: tPanels, duration: 4800, motion: tMotion }});
+assert.equal(tPanels[0].hidden, false);
+assert.equal(tPanels[1].hidden, true);
+tabs.tick(2400);
+assert.equal(tabs.state().progress, 0.5);
+assert.equal(tRoot.vars['--tab-progress'], '0.5');
+tabs.pause(true);
+tabs.tick(5000);
+assert.equal(tabs.state().index, 0);
+tabs.pause(false);
+tabs.tick(2500);
+assert.equal(tabs.state().index, 1);
+assert.equal(tPanels[0].hidden, true);
+assert.equal(tPanels[1].hidden, false);
+tMotion.matches = true;
+tabs.tick(6000);
+assert.equal(tabs.state().index, 1);
+tRoot.emit('keydown', {{ key: 'ArrowRight', preventDefault() {{}} }});
+assert.equal(tabs.state().index, 2);
+assert.equal(tTabs[2].focused, true);
+tRoot.emit('keydown', {{ key: 'Home', preventDefault() {{}} }});
+assert.equal(tabs.state().index, 0);
+tabs.destroy();
+
+console.log('optionWheel, edgeGlow & autoTabs assertions passed');
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True, encoding="utf8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("optionWheel, edgeGlow & autoTabs assertions passed", result.stdout)
+
     def test_inventory(self):
         doc = {
             "asset": {"version": "2.0"},
