@@ -1462,3 +1462,176 @@ export function bellToggle(btn, {
     },
   };
 }
+
+// Accessible staggered drawer with Escape closing, click-away & focus return (fixes ReactBits gap).
+export function staggeredDrawer(root, {
+  trigger,
+  panel,
+  closeBtn,
+  closeOnClickAway = true,
+  doc,
+  onChange,
+} = {}) {
+  const trig = trigger || (root?.querySelector ? root.querySelector('[data-stagger-trigger]') : null);
+  const pan = panel || (root?.querySelector ? root.querySelector('[data-stagger-panel]') : null);
+  const cls = closeBtn || (root?.querySelector ? root.querySelector('[data-stagger-close]') : null);
+  const keyTarget = doc || (typeof document !== 'undefined' ? document : root);
+  let open = false;
+  let prevFocus = null;
+
+  function sync() {
+    if (root?.dataset) root.dataset.open = open ? 'true' : 'false';
+    trig?.setAttribute?.('aria-expanded', open ? 'true' : 'false');
+    pan?.setAttribute?.('aria-hidden', open ? 'false' : 'true');
+    if (pan && 'hidden' in pan) pan.hidden = !open;
+  }
+
+  const state = () => ({ open });
+
+  function setOpen(next, { restoreFocus = true } = {}) {
+    const val = Boolean(next);
+    if (val === open) return state();
+    if (val) {
+      prevFocus = (typeof document !== 'undefined' ? document.activeElement : null) || trig;
+      open = true;
+      sync();
+      (cls || pan)?.focus?.();
+    } else {
+      open = false;
+      sync();
+      if (restoreFocus) (prevFocus || trig)?.focus?.();
+      prevFocus = null;
+    }
+    const s = state();
+    onChange?.(s);
+    return s;
+  }
+
+  const onTrig = () => setOpen(!open);
+  const onClose = () => setOpen(false);
+  const onKey = (e) => {
+    if (e.key === 'Escape' && open) {
+      e.preventDefault?.();
+      setOpen(false, { restoreFocus: true });
+    }
+  };
+  const onAway = (e) => {
+    if (!open || !closeOnClickAway) return;
+    if (root?.contains && !root.contains(e?.target)) setOpen(false, { restoreFocus: true });
+  };
+
+  trig?.addEventListener?.('click', onTrig);
+  cls?.addEventListener?.('click', onClose);
+  keyTarget?.addEventListener?.('keydown', onKey);
+  if (closeOnClickAway && keyTarget?.addEventListener && keyTarget !== root) {
+    keyTarget.addEventListener('pointerdown', onAway, { passive: true });
+  }
+  sync();
+
+  return {
+    open: () => setOpen(true),
+    close: (opts) => setOpen(false, opts),
+    toggle: () => setOpen(!open),
+    state,
+    destroy() {
+      trig?.removeEventListener?.('click', onTrig);
+      cls?.removeEventListener?.('click', onClose);
+      keyTarget?.removeEventListener?.('keydown', onKey);
+      if (closeOnClickAway && keyTarget?.removeEventListener && keyTarget !== root) {
+        keyTarget.removeEventListener('pointerdown', onAway);
+      }
+    },
+  };
+}
+
+// Accessible CSS 3D tilted card with optional specular glare & keyboard 180-deg flip (zero WebGL).
+export function tiltedCard(el, {
+  maxTilt = 12,
+  flipOnClick = false,
+  motion,
+  onFlip,
+} = {}) {
+  const reduced = () => (motion ? !!motion.matches : isReduced());
+  let rx = 0;
+  let ry = 0;
+  let alpha = 0;
+  let flipped = false;
+
+  function apply() {
+    if (el?.style?.setProperty) {
+      el.style.setProperty('--tilt-x', `${rx}deg`);
+      el.style.setProperty('--tilt-y', `${ry}deg`);
+      el.style.setProperty('--glare-alpha', String(alpha));
+    }
+    if (el?.dataset) el.dataset.flipped = flipped ? 'true' : 'false';
+    if (flipOnClick) el?.setAttribute?.('aria-pressed', flipped ? 'true' : 'false');
+  }
+
+  const state = () => ({ rx, ry, alpha, flipped, reduced: reduced() });
+
+  function reset() {
+    rx = 0;
+    ry = 0;
+    alpha = 0;
+    apply();
+    return state();
+  }
+
+  function point(x, y) {
+    if (reduced() || !el?.getBoundingClientRect) return reset();
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return reset();
+    const nx = clamp((x - r.left) / r.width, 0, 1);
+    const ny = clamp((y - r.top) / r.height, 0, 1);
+    ry = +((nx - 0.5) * 2 * maxTilt).toFixed(2);
+    rx = +((0.5 - ny) * 2 * maxTilt).toFixed(2);
+    alpha = 1;
+    if (el?.style?.setProperty) {
+      el.style.setProperty('--glare-x', `${(nx * 100).toFixed(1)}%`);
+      el.style.setProperty('--glare-y', `${(ny * 100).toFixed(1)}%`);
+    }
+    apply();
+    return state();
+  }
+
+  function flip(force) {
+    flipped = typeof force === 'boolean' ? force : !flipped;
+    apply();
+    const s = state();
+    onFlip?.(s);
+    return s;
+  }
+
+  const onMove = (e) => { if (e?.pointerType !== 'touch') point(e.clientX, e.clientY); };
+  const onLeave = () => reset();
+  const onClick = () => { if (flipOnClick) flip(); };
+  const onKey = (e) => {
+    if (flipOnClick && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault?.();
+      flip();
+    }
+  };
+  el?.addEventListener?.('pointermove', onMove, { passive: true });
+  el?.addEventListener?.('pointerleave', onLeave);
+  if (flipOnClick) {
+    el?.addEventListener?.('click', onClick);
+    el?.addEventListener?.('keydown', onKey);
+  }
+  apply();
+
+  return {
+    point,
+    reset,
+    flip,
+    state,
+    destroy() {
+      el?.removeEventListener?.('pointermove', onMove);
+      el?.removeEventListener?.('pointerleave', onLeave);
+      if (flipOnClick) {
+        el?.removeEventListener?.('click', onClick);
+        el?.removeEventListener?.('keydown', onKey);
+      }
+      reset();
+    },
+  };
+}

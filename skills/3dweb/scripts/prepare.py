@@ -66,9 +66,9 @@ PROFILES = {
     "portafolio": {
         "titulo": "Portafolio y estudio creativo",
         "opciones": (
-            ("A · Recomendada", "`scrollStack` de casos + `circularCarousel` + cajón `[data-lead-drawer]` (`--case abdulsamad`)."),
-            ("B · Expresiva", "`Dome Gallery` o `Flex Carousel` + `optionWheel` lateral + `curvedLoop` SVG + `targetReticle` sin ocultar cursor."),
-            ("C · Ligera", "Retícula 2 columnas con `columnParallax` + `accordionGallery` (4–8 pilares visibles) + `bounceCards` de equipo."),
+            ("A · Recomendada", "`Lanyard` (credencial 3D con fallback `tiltedCard`) + `staggeredDrawer` + `scrollStack` de casos (`--case abdulsamad`)."),
+            ("B · Expresiva", "`Flowing Menu` o `Dome Gallery` + `optionWheel` lateral + `tiltedCard` reversible + `targetReticle` sin ocultar cursor."),
+            ("C · Ligera", "Retícula 2 columnas con `columnParallax` + `accordionGallery` (4–8 proyectos) + `tiltedCard` sin WebGL."),
         ),
         "evitar": "`cursor: none`, `infiniteSpiral` con blur alto en móvil y texto en loop sin pausa.",
         "foco": "--focus style componentes --case abdulsamad",

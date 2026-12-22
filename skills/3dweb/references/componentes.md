@@ -1,6 +1,6 @@
 # Catálogo de componentes e interacción
 
-35 patrones evaluados para elegir con criterio. Prioriza claridad, rendimiento y accesibilidad.
+42 patrones evaluados para elegir con criterio. Prioriza claridad, rendimiento y accesibilidad.
 
 ## Selección y opciones
 
@@ -20,16 +20,17 @@ Usa [ui-kit.mjs](../assets/ui-kit.mjs) + [motion.css](../assets/motion.css) en v
 
 ## Carruseles 3D y tarjetas
 
-- **Accordion Gallery** (`accordionGallery`): 4–8 paneles flex (`[data-accordion-gallery]`) con desaturación, tilt 3D y pie; mueve foco con flechas y fija altura móvil en columna.
-- **Circular Carousel** (`circularCarousel`): anillo 3D con arrastre, inercia y teclado; limita DOM curvo y detiene giro en movimiento reducido.
-- **Flex Carousel**: franja WebGL/OGL con lente líquida (`focusOnClick`); fallback sin WebGL y sin `captureWheel`.
-- **Infinite Spiral**: hélice vertical 3D con escala central; recorta blur móvil y ofrece pausa.
-- **Liquid Drag**: arrastre WebGL con ola líquida; título/ARIA en HTML y `maxDpr ≤ 2`.
+- **Accordion Gallery** (`accordionGallery`): 4–8 paneles flex (`[data-accordion-gallery]`) con foco en flechas y altura móvil fija.
+- **Circular Carousel** (`circularCarousel`): anillo 3D con arrastre/teclado; limita DOM curvo y detiene giro en reducido.
+- **Flex Carousel / Liquid Drag**: WebGL con lente u ola líquida; fallback sin WebGL, título HTML y sin `captureWheel`.
+- **Infinite Spiral / Orbit Images**: hélice 3D o trayectoria SVG; menos blur móvil, `paused` y botones si hay clic.
 - **Scroll Stack** (`scrollStack`): mazo `sticky` con escala/atenuación; sin `overflow: hidden` en ancestros.
 - **Bounce Cards**: abanico con rebote (equipo/lookbook); toque explícito en móvil.
-- **Spotlight / Border Glow** (`spotlightGrid`/`edgeGlow`): halo (`[data-spotlight]`) o borde cónico (`[data-border-glow]`, sin canvas); uno en móvil.
+- **Spotlight / Border Glow** (`spotlightGrid`/`edgeGlow`): halo (`[data-spotlight]`) o borde cónico (`[data-border-glow]`); uno en móvil.
+- **Tilted / Reflective Card** (`tiltedCard`): tilt 3D + brillo + giro `180°` con `Enter`; `webcam: false` por defecto en `Reflective`.
+- **Lanyard (Portafolios 3D)**: credencial Three.js elástica con giro; carga diferida, `aria-label`, pausa fuera de vista y fallback `tiltedCard`.
 - **Dome Gallery**: cúpula CSS 3D con arrastre y lightbox; controla `segments` y ofrece teclado.
-- **Model Viewer (R3F)**: visor React (`glb`/`fbx`/`obj`) con `turntable`, `hoverTilt` y `Ctrl/Cmd+rueda`; evalúa peso frente a `studio-3d.mjs`.
+- **Model Viewer (R3F)**: visor React (`glb`/`fbx`/`obj`) con `turntable` y `Ctrl/Cmd+rueda`; evalúa peso frente a `studio-3d.mjs`.
 
 ## Navegación y micro-UX
 
@@ -46,6 +47,9 @@ Usa [ui-kit.mjs](../assets/ui-kit.mjs) + [motion.css](../assets/motion.css) en v
 - **Feedback Widget**: pestaña lateral (`Bug/Idea/Otro`) con aviso si adjunta URL/viewport.
 - **Peek Rating** (`peekRating`): estrellas `role="radiogroup"` con ola, etiqueta, `Enter`/flechas y `Backspace` para borrar.
 - **Bell Toggle** (`bellToggle`): píldora con péndulo y contador accesible (`aria-pressed` + `aria-label` con conteo).
+- **Staggered Menu** (`staggeredDrawer`): cajón escalonado con enlaces numerados; cierre `Escape`, retorno de foco y `aria-expanded`.
+- **Flowing Menu**: filas con banda elástica y marquesina; `activeIndex`/tap táctil y pausa en reducido.
+- **Infinite Menu**: esfera WebGL2 arrastrable con título DOM activo; botones Prev/Next de teclado y fallback estático.
 
 ## Texto cinético, entradas y cursor
 

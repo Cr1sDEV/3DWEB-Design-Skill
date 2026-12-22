@@ -1180,6 +1180,87 @@ console.log('peekRating & bellToggle assertions passed');
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn("peekRating & bellToggle assertions passed", result.stdout)
 
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_ui_kit_staggered_drawer_and_tilted_card(self):
+        mod_url = (REPO / "skills/3dweb/assets/ui-kit.mjs").as_uri()
+        script = f"""
+import assert from 'node:assert/strict';
+import {{ staggeredDrawer, tiltedCard }} from {json.dumps(mod_url)};
+
+const mkEl = (extra = {{}}) => {{
+  const attrs = {{}};
+  const vars = {{}};
+  const listeners = {{}};
+  return {{
+    dataset: {{}},
+    attrs,
+    vars,
+    hidden: false,
+    focused: false,
+    style: {{ setProperty: (k, v) => {{ vars[k] = v; }} }},
+    setAttribute: (k, v) => {{ attrs[k] = v; }},
+    addEventListener: (t, fn) => {{ (listeners[t] ||= []).push(fn); }},
+    removeEventListener: (t, fn) => {{ listeners[t] = (listeners[t] || []).filter((f) => f !== fn); }},
+    emit: (t, ev = {{ preventDefault() {{}} }}) => {{ for (const fn of listeners[t] || []) fn(ev); }},
+    focus() {{ this.focused = true; }},
+    ...extra,
+  }};
+}};
+
+// 1. staggeredDrawer open, Escape close & focus restore (fixes ReactBits Escape gap)
+const trig = mkEl();
+const pan = mkEl();
+const cls = mkEl();
+const doc = mkEl();
+const root = mkEl({{ contains: () => true }});
+const drawer = staggeredDrawer(root, {{ trigger: trig, panel: pan, closeBtn: cls, doc }});
+assert.equal(trig.attrs['aria-expanded'], 'false');
+assert.equal(pan.hidden, true);
+trig.emit('click');
+assert.equal(drawer.state().open, true);
+assert.equal(trig.attrs['aria-expanded'], 'true');
+assert.equal(pan.hidden, false);
+assert.equal(cls.focused, true);
+doc.emit('keydown', {{ key: 'Escape', preventDefault() {{}} }});
+assert.equal(drawer.state().open, false);
+assert.equal(trig.attrs['aria-expanded'], 'false');
+assert.equal(pan.hidden, true);
+assert.equal(trig.focused, true);
+drawer.destroy();
+
+// 2. tiltedCard 3D angle, glare, Enter flip & reduced motion
+const cardEl = mkEl({{ getBoundingClientRect: () => ({{ left: 100, top: 100, width: 200, height: 200 }}) }});
+const tMotion = {{ matches: false }};
+const card = tiltedCard(cardEl, {{ maxTilt: 12, flipOnClick: true, motion: tMotion }});
+const hit = card.point(300, 100);
+assert.equal(hit.ry, 12);
+assert.equal(hit.rx, 12);
+assert.equal(hit.alpha, 1);
+assert.equal(cardEl.vars['--glare-x'], '100.0%');
+assert.equal(cardEl.vars['--glare-y'], '0.0%');
+card.reset();
+assert.equal(card.state().rx, 0);
+assert.equal(card.state().alpha, 0);
+cardEl.emit('keydown', {{ key: 'Enter', preventDefault() {{}} }});
+assert.equal(card.state().flipped, true);
+assert.equal(cardEl.dataset.flipped, 'true');
+assert.equal(cardEl.attrs['aria-pressed'], 'true');
+tMotion.matches = true;
+const redHit = card.point(300, 100);
+assert.equal(redHit.rx, 0);
+assert.equal(redHit.ry, 0);
+assert.equal(redHit.alpha, 0);
+card.destroy();
+
+console.log('staggeredDrawer & tiltedCard assertions passed');
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True, encoding="utf8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("staggeredDrawer & tiltedCard assertions passed", result.stdout)
+
     def test_inventory(self):
         doc = {
             "asset": {"version": "2.0"},
