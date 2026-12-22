@@ -11,6 +11,6 @@ Ejecuta `python "<skill>/scripts/prepare.py" --focus <foco>` (admite `--rubro`, 
 
 Focos (`references/`):
 - Negocio/UI: `web|empresa|propio`, `tienda|checkout|seo`, `componentes|carrusel|micro` (`ui-kit.mjs`), `style`, `ux|audit`, `motion|fondos`.
-- 3D/Movimiento: `scroll`, `pasos` (1→4), `inspeccion`, `model|materiales|glb` (`studio-3d.mjs`), `visor|perf`.
+- 3D/Movimiento: `scroll`, `pasos` (1→4), `inspeccion`, `model|materiales|glb` (`studio-3d.mjs`, `models-3d.mjs`), `visor|perf`.
 
 Respeta stack/alcance. Verifica capturas y regresiones (`review_site.mjs --states --compare`), corrige y resume límites.

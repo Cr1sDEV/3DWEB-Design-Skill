@@ -46,7 +46,7 @@ PROFILES = {
     "tienda": {
         "titulo": "Tienda y configurador 3D",
         "opciones": (
-            ("A · Recomendada", "Visor 3D PBR (`studio-3d.mjs`) + `rubberSegment` (variantes/acabados) + `spotlightGrid` (ventajas) + CTA `[data-specular]` + `foldSend`."),
+            ("A · Recomendada", "Visor 3D PBR (`studio-3d.mjs`, `models-3d.mjs`) + `rubberSegment` (variantes/acabados) + `spotlightGrid` (ventajas) + CTA `[data-specular]` + `foldSend`."),
             ("B · Expresiva", "`circularCarousel` 3D de colecciones + `Flex Carousel` o `liquidDrag` en portada + `tearTicket` para cupón de bienvenida."),
             ("C · Ligera", "Fotos fijas + `rubberSegment` + `spotlightGrid` + `codeSlots` (6 dígitos) si hay verificación de pedido o correo."),
         ),
@@ -96,7 +96,7 @@ PROFILES = {
     "lanzamiento": {
         "titulo": "Lanzamiento y campaña de producto",
         "opciones": (
-            ("A · Recomendada", "`Light Rays` + visor 3D (`step-scene.mjs` 1→4) + `bellToggle` + CTA `magnetPull` + `foldSend`."),
+            ("A · Recomendada", "`Light Rays` + visor 3D (`models-3d.mjs` + `step-scene.mjs` 1→4) + `bellToggle` + CTA `magnetPull` + `foldSend`."),
             ("B · Expresiva", "`Particle Rays` + `liquidDrag` entre vistas + `stage-choreo.mjs` (`--case silencio`) + `tearTicket` de acceso."),
             ("C · Ligera", "Portada de alto contraste + `frameScrub` WebP + `codeSlots` para invitación de 6 dígitos."),
         ),

@@ -62,6 +62,7 @@ class Sandbox(unittest.TestCase):
             self.assertTrue((base / "3dweb/assets/scroll-scene.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/step-scene.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/studio-3d.mjs").is_file())
+            self.assertTrue((base / "3dweb/assets/models-3d.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/stage-choreo.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/ui-kit.mjs").is_file())
             self.assertTrue((base / "3dweb/references/componentes.md").is_file())
@@ -98,6 +99,8 @@ class Sandbox(unittest.TestCase):
                          (prepare.HERE.parent / "assets/step-scene.mjs").read_bytes())
         self.assertEqual((current / "assets/studio-3d.mjs").read_bytes(),
                          (prepare.HERE.parent / "assets/studio-3d.mjs").read_bytes())
+        self.assertEqual((current / "assets/models-3d.mjs").read_bytes(),
+                         (prepare.HERE.parent / "assets/models-3d.mjs").read_bytes())
         self.assertEqual((current / "assets/stage-choreo.mjs").read_bytes(),
                          (prepare.HERE.parent / "assets/stage-choreo.mjs").read_bytes())
         self.assertEqual((current / "assets/ui-kit.mjs").read_bytes(),
@@ -425,6 +428,566 @@ console.log('studio-3d assertions passed');
         )
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn("studio-3d assertions passed", result.stdout)
+
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_studio_3d_module_sculpt_helpers_pbr_and_orbit_viewer(self):
+        mod_url = (REPO / "skills/3dweb/assets/studio-3d.mjs").as_uri()
+        three_path = REPO.parent / "alforja-cuero-tienda/vendor/three/three.module.js"
+        three_url = three_path.as_uri() if three_path.is_file() else ""
+        script = f"""
+import assert from 'node:assert/strict';
+import {{
+  latheProfile,
+  extrudeProfile,
+  tubeArc,
+  instanceTransforms,
+  surfaceTextures,
+  pbrMaterial,
+  createOrbitViewer,
+  auditScene,
+}} from {json.dumps(mod_url)};
+
+const threeUrl = {json.dumps(three_url)};
+let THREE;
+if (threeUrl) {{
+  THREE = await import(threeUrl);
+}} else {{
+  class Vector2 {{ constructor(x = 0, y = 0) {{ this.x = x; this.y = y; }} }}
+  class Vector3 {{
+    constructor(x = 0, y = 0, z = 0) {{ this.x = x; this.y = y; this.z = z; this.isVector3 = true; }}
+    set(x, y, z) {{ this.x = x; this.y = y; this.z = z; return this; }}
+    clone() {{ return new Vector3(this.x, this.y, this.z); }}
+  }}
+  class Shape {{
+    constructor() {{ this.ops = []; }}
+    moveTo(x, y) {{ this.ops.push(['M', x, y]); }}
+    lineTo(x, y) {{ this.ops.push(['L', x, y]); }}
+    closePath() {{ this.ops.push(['Z']); }}
+  }}
+  class LatheGeometry {{
+    constructor(pts, segments, phiStart, phiLength) {{
+      this.type = 'LatheGeometry'; this.pts = pts; this.segments = segments; this.phiLength = phiLength;
+      this.centered = false; this.normals = false;
+      this.attributes = {{ position: {{ array: new Float32Array([0, 0, 0, 1, 1, 0]) }} }};
+    }}
+    center() {{ this.centered = true; }}
+    computeVertexNormals() {{ this.normals = true; }}
+    dispose() {{}}
+  }}
+  class ExtrudeGeometry {{
+    constructor(shape, opts) {{
+      this.type = 'ExtrudeGeometry'; this.shape = shape; this.opts = opts;
+      this.centered = false; this.normals = false;
+      this.attributes = {{ position: {{ array: new Float32Array([0, 0, 0, 1, 1, 1]) }} }};
+    }}
+    center() {{ this.centered = true; }}
+    computeVertexNormals() {{ this.normals = true; }}
+    dispose() {{}}
+  }}
+  class CatmullRomCurve3 {{ constructor(pts, closed) {{ this.pts = pts; this.closed = closed; }} }}
+  class TubeGeometry {{
+    constructor(curve, tubular, radius, radial, closed) {{
+      this.type = 'TubeGeometry'; this.curve = curve; this.tubular = tubular;
+      this.radius = radius; this.radial = radial; this.closed = closed; this.normals = false;
+      this.attributes = {{ position: {{ array: new Float32Array([0, 0, 0, 1, 0, 0]) }} }};
+    }}
+    computeVertexNormals() {{ this.normals = true; }}
+    dispose() {{}}
+  }}
+  class Object3D {{
+    constructor() {{
+      this.position = new Vector3();
+      this.rotation = {{ x: 0, y: 0, z: 0, set(x, y, z) {{ this.x = x; this.y = y; this.z = z; }} }};
+      this.scale = new Vector3(1, 1, 1);
+      this.matrix = {{ elements: [], clone() {{ return {{ elements: [...this.elements] }}; }} }};
+    }}
+    updateMatrix() {{
+      this.matrix = {{
+        pos: [this.position.x, this.position.y, this.position.z],
+        rot: [this.rotation.x, this.rotation.y, this.rotation.z],
+        scale: [this.scale.x, this.scale.y, this.scale.z],
+        clone() {{ return {{ ...this }}; }},
+      }};
+    }}
+  }}
+  class InstancedMesh {{
+    constructor(geometry, material, count) {{
+      this.isMesh = true; this.isInstancedMesh = true; this.visible = true;
+      this.geometry = geometry; this.material = material; this.count = count;
+      this.matrices = new Array(count); this.instanceMatrix = {{ needsUpdate: false }};
+      this.userData = {{}};
+    }}
+    setMatrixAt(i, m) {{ this.matrices[i] = m; }}
+    computeBoundingSphere() {{}}
+  }}
+  class MeshStandardMaterial {{
+    constructor(p = {{}}) {{ Object.assign(this, p); this.type = 'MeshStandardMaterial'; this.userData = {{}}; }}
+    dispose() {{}}
+  }}
+  class MeshPhysicalMaterial extends MeshStandardMaterial {{
+    constructor(p = {{}}) {{ super(p); this.type = 'MeshPhysicalMaterial'; }}
+  }}
+  class CanvasTexture {{
+    constructor(canvas) {{
+      this.canvas = canvas;
+      this.repeat = {{ set(x, y) {{ this.x = x; this.y = y; }} }};
+    }}
+    dispose() {{}}
+  }}
+  THREE = {{
+    Vector2, Vector3, Shape, LatheGeometry, ExtrudeGeometry, CatmullRomCurve3,
+    TubeGeometry, Object3D, InstancedMesh, MeshStandardMaterial, MeshPhysicalMaterial,
+    CanvasTexture, RepeatWrapping: 1000,
+  }};
+}}
+
+// 1. latheProfile
+const latheGeo = latheProfile(THREE, [[0.01, 0], [0.25, 0.1], [0.2, 0.4], [0.01, 0.45]], {{ segments: 24, center: true }});
+assert.equal(latheGeo.type, 'LatheGeometry');
+assert.ok(latheGeo.attributes.position.array.length > 0);
+latheGeo.dispose?.();
+
+// 2. extrudeProfile (both array of [x, y] and THREE.Shape)
+const extArr = extrudeProfile(THREE, [[0, 0], [1, 0], [1, 0.5], [0, 0.5]], {{ depth: 0.2, bevel: 0.02, segments: 2, center: true }});
+assert.equal(extArr.type, 'ExtrudeGeometry');
+assert.ok(extArr.attributes.position.array.length > 0);
+extArr.dispose?.();
+
+const customShape = new THREE.Shape();
+customShape.moveTo(-0.4, -0.2);
+customShape.lineTo(0.4, -0.2);
+customShape.lineTo(0.3, 0.2);
+customShape.lineTo(-0.3, 0.2);
+customShape.closePath();
+const extShape = extrudeProfile(THREE, customShape, {{ depth: 0.08, bevel: 0, center: false }});
+assert.equal(extShape.type, 'ExtrudeGeometry');
+extShape.dispose?.();
+
+// 3. tubeArc (tuple points, Vector3 points, and <2 points guard)
+const tubeA = tubeArc(THREE, [[-0.5, 0, 0], [0, 0.4, 0], [0.5, 0, 0]], {{ radius: 0.04, tubular: 16, radial: 8 }});
+assert.equal(tubeA.type, 'TubeGeometry');
+assert.ok(tubeA.attributes.position.array.length > 0);
+tubeA.dispose?.();
+
+const tubeB = tubeArc(THREE, [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.5, 0.2)], {{ radius: 0.02, closed: true }});
+assert.equal(tubeB.type, 'TubeGeometry');
+tubeB.dispose?.();
+
+assert.throws(() => tubeArc(THREE, [[0, 0, 0]]), /al menos 2 puntos/);
+
+// 4. instanceTransforms (object form + tuple form + partId + needsUpdate)
+const instGeo = latheProfile(THREE, [[0.01, 0], [0.05, 0.02], [0.01, 0.04]], {{ segments: 8 }});
+const instMat = pbrMaterial(THREE, 'brushedMetal');
+const instMesh = instanceTransforms(THREE, instGeo, instMat, [
+  {{ pos: [1, 2, 3], rot: [0, 0.5, 0], scale: 1.5 }},
+  [4, 5, 6, 0.1, 0.2, 0.3],
+  [7, 8, 9, 0, 0, 0, 2],
+], {{ partId: 'rivets' }});
+assert.equal(instMesh.isInstancedMesh, true);
+assert.equal(instMesh.count, 3);
+assert.equal(instMesh.userData.partId, 'rivets');
+assert.ok(
+  instMesh.instanceMatrix.needsUpdate === true || instMesh.instanceMatrix.version >= 1,
+  'expected instanceMatrix to be marked for GPU upload',
+);
+if (typeof THREE.Matrix4 === 'function' && typeof instMesh.getMatrixAt === 'function') {{
+  const m0 = new THREE.Matrix4();
+  const m1 = new THREE.Matrix4();
+  instMesh.getMatrixAt(0, m0);
+  instMesh.getMatrixAt(1, m1);
+  assert.deepEqual([m0.elements[12], m0.elements[13], m0.elements[14]], [1, 2, 3]);
+  assert.deepEqual([m1.elements[12], m1.elements[13], m1.elements[14]], [4, 5, 6]);
+}}
+instGeo.dispose?.();
+instMat.dispose?.();
+
+// 5. surfaceTextures without document returns null; with mock document supports grain/brushed/weave
+assert.equal(surfaceTextures(THREE, {{ kind: 'weave' }}), null);
+
+const canvases = [];
+globalThis.document = {{
+  createElement(tag) {{
+    assert.equal(tag, 'canvas');
+    const c = {{
+      width: 0,
+      height: 0,
+      lastImage: null,
+      getContext(kind) {{
+        assert.equal(kind, '2d');
+        return {{
+          createImageData: (w, h) => ({{ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }}),
+          putImageData: (img) => {{ c.lastImage = img; }},
+        }};
+      }},
+    }};
+    canvases.push(c);
+    return c;
+  }},
+}};
+
+try {{
+  for (const kind of ['grain', 'brushed', 'weave']) {{
+    const tex = surfaceTextures(THREE, {{ kind, size: 32, repeat: 4, seed: 1234 }});
+    assert.ok(tex, 'expected CanvasTexture for ' + kind);
+    assert.equal(tex.wrapS, THREE.RepeatWrapping);
+    assert.equal(tex.repeat.x, 4);
+    const pixels = canvases.at(-1).lastImage.data;
+    const vals = new Set();
+    for (let i = 0; i < pixels.length; i += 4) {{
+      assert.equal(pixels[i + 3], 255);
+      vals.add(pixels[i]);
+    }}
+    assert.ok(vals.size > 10, 'expected tonal variation for ' + kind);
+    tex.dispose?.();
+  }}
+
+  // 6. pbrMaterial across all 9 presets + unknown fallback + texture:false
+  const presets = ['leather', 'brushedMetal', 'anodized', 'mattePlastic', 'ceramic', 'wood', 'fabric', 'glass', 'rubber'];
+  for (const preset of presets) {{
+    const m = pbrMaterial(THREE, preset);
+    assert.equal(m.userData.preset, preset);
+    if (preset === 'glass') {{
+      assert.equal(m.bumpMap ?? null, null);
+      assert.ok(m.roughness <= 0.1);
+    }} else {{
+      assert.ok(m.bumpMap, 'expected bumpMap on preset ' + preset);
+      m.bumpMap.dispose?.();
+    }}
+    m.dispose?.();
+  }}
+  const noTex = pbrMaterial(THREE, 'fabric', {{ texture: false, roughness: 0.77 }});
+  assert.equal(noTex.bumpMap ?? null, null);
+  assert.equal(noTex.roughness, 0.77);
+  noTex.dispose?.();
+
+  const fallbackMat = pbrMaterial(THREE, 'unknownPreset');
+  assert.equal(fallbackMat.userData.preset, 'mattePlastic');
+  fallbackMat.bumpMap?.dispose?.();
+  fallbackMat.dispose?.();
+}} finally {{
+  delete globalThis.document;
+}}
+
+// 7. createOrbitViewer fallback (missing canvas & throwing WebGL) + active viewer lifecycle & dispose
+const fallbacks = [];
+const fbNoCanvas = createOrbitViewer(THREE, null, null, {{ onFallback: (e) => fallbacks.push(e.reason) }});
+assert.equal(fbNoCanvas.ok, false);
+assert.equal(fbNoCanvas.studio, null);
+assert.equal(fallbacks.at(-1), 'no-canvas');
+assert.equal(fbNoCanvas.zoomBy(0.8), 1);
+fbNoCanvas.setPose({{ az: 1 }});
+fbNoCanvas.pause(true);
+fbNoCanvas.reset();
+fbNoCanvas.dispose();
+
+const makeMockCanvas = () => {{
+  const listeners = new Map();
+  return {{
+    width: 640,
+    height: 480,
+    clientWidth: 640,
+    clientHeight: 480,
+    style: {{}},
+    listeners,
+    getBoundingClientRect: () => ({{ left: 0, top: 0, width: 640, height: 480 }}),
+    addEventListener(type, fn) {{
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(fn);
+    }},
+    removeEventListener(type, fn) {{
+      listeners.get(type)?.delete(fn);
+    }},
+    emit(type, ev = {{}}) {{
+      for (const fn of [...(listeners.get(type) || [])]) fn({{ type, ...ev }});
+    }},
+  }};
+}};
+
+const throwingThree = {{
+  WebGLRenderer: class {{ constructor() {{ throw new Error('no webgl'); }} }},
+}};
+const fbNoGl = createOrbitViewer(throwingThree, makeMockCanvas(), null, {{ onFallback: (e) => fallbacks.push(e.reason) }});
+assert.equal(fbNoGl.ok, false);
+assert.equal(fallbacks.at(-1), 'webgl-unavailable');
+
+let renders = 0;
+let disposedRenderer = false;
+let envDisposed = false;
+const mockThree = {{
+  ACESFilmicToneMapping: 4,
+  SRGBColorSpace: 'srgb',
+  WebGLRenderer: class {{
+    setPixelRatio() {{}}
+    setSize() {{}}
+    render() {{ renders++; }}
+    dispose() {{ disposedRenderer = true; }}
+  }},
+  Scene: class {{ constructor() {{ this.children = []; }} add(...a) {{ this.children.push(...a); }} }},
+  PerspectiveCamera: class {{
+    constructor(fov, aspect, near, far) {{
+      this.fov = fov; this.aspect = aspect; this.near = near; this.far = far;
+      this.position = {{ x: 0, y: 0, z: 0, set(x, y, z) {{ this.x = x; this.y = y; this.z = z; }} }};
+    }}
+    updateProjectionMatrix() {{}}
+    lookAt() {{}}
+  }},
+  DirectionalLight: class {{ constructor() {{ this.position = {{ set() {{}} }}; }} }},
+  PMREMGenerator: class {{
+    fromScene() {{ return {{ texture: {{ isTexture: true }}, dispose() {{ envDisposed = true; }} }}; }}
+    dispose() {{}}
+  }},
+}};
+class FakeRoomEnv {{}}
+
+const canvas = makeMockCanvas();
+let rafSeq = 0;
+const rafMap = new Map();
+const raf = (cb) => {{ const id = ++rafSeq; rafMap.set(id, cb); return id; }};
+const caf = (id) => {{ rafMap.delete(id); }};
+const motion = {{ matches: false, addEventListener() {{}}, removeEventListener() {{}} }};
+const picked = [];
+const viewer = createOrbitViewer(mockThree, canvas, {{ name: 'demo' }}, {{
+  RoomEnvironment: FakeRoomEnv,
+  autoRotate: true,
+  motion,
+  raf,
+  caf,
+  now: () => 16,
+  partPickerFn: () => () => ({{ object: {{ userData: {{ partId: 'dial' }} }} }}),
+  onPartSelect: (id) => picked.push(id),
+}});
+
+assert.equal(viewer.ok, true);
+assert.equal(canvas.style.touchAction, 'pan-y');
+assert.ok(renders >= 1);
+assert.ok(rafMap.size === 1);
+
+viewer.setPose({{ az: 1.2, el: 0.4, zoom: 0.8, instant: true }});
+assert.ok(Math.abs(viewer.state().az - 1.2) < 1e-6);
+assert.ok(Math.abs(viewer.state().zoom - 0.8) < 1e-6);
+
+// Zoom clamps cleanly within [minZoom, maxZoom]
+assert.equal(viewer.zoomBy(0.1), 0.55);
+assert.equal(viewer.zoomBy(10), 1.95);
+
+// Tap triggers part selection
+canvas.emit('pointerdown', {{ isPrimary: true, button: 0, pointerId: 1, pointerType: 'mouse', clientX: 200, clientY: 200 }});
+canvas.emit('pointerup', {{ isPrimary: true, button: 0, pointerId: 1, pointerType: 'mouse', clientX: 201, clientY: 200 }});
+assert.deepEqual(picked, ['dial']);
+
+// Vertical touch gesture yields to page scroll instead of orbiting
+const azBeforeTouch = viewer.state().az;
+canvas.emit('pointerdown', {{ isPrimary: true, button: 0, pointerId: 2, pointerType: 'touch', clientX: 100, clientY: 100 }});
+canvas.emit('pointermove', {{ pointerId: 2, pointerType: 'touch', clientX: 102, clientY: 140 }});
+canvas.emit('pointerup', {{ pointerId: 2, pointerType: 'touch', clientX: 102, clientY: 140 }});
+assert.equal(viewer.state().az, azBeforeTouch);
+
+// Pause cancels scheduled RAF; resume reschedules; reset restores initial pose
+viewer.pause(true);
+assert.equal(viewer.state().paused, true);
+assert.equal(rafMap.size, 0);
+viewer.pause(false);
+assert.equal(viewer.state().paused, false);
+viewer.reset(true);
+assert.equal(viewer.state().zoom, 1);
+
+// Dispose cleans RAF, listeners & studio resources
+viewer.dispose();
+assert.equal(rafMap.size, 0);
+assert.equal(disposedRenderer, true);
+assert.equal(envDisposed, true);
+for (const set of canvas.listeners.values()) assert.equal(set.size, 0);
+
+// 8. auditScene sculptedRatio, isolated rawBox hint, >=6 meshes without InstancedMesh hint, flat roughness hint
+const makeGroup = (children) => ({{ traverse(fn) {{ fn(this); for (const c of children) fn(c); }} }});
+const mA = {{ roughness: 0.3, metalness: 0.8, color: {{ getHex: () => 0x222222 }} }};
+const mB = {{ roughness: 0.7, metalness: 0.1, color: {{ getHex: () => 0xcccccc }} }};
+const mixedRoot = makeGroup([
+  {{ isMesh: true, visible: true, geometry: {{ type: 'ExtrudeGeometry' }}, material: mA, userData: {{ partId: 'a' }} }},
+  {{ isMesh: true, visible: true, geometry: {{ type: 'LatheGeometry' }}, material: mB, userData: {{ partId: 'b' }} }},
+  {{ isMesh: true, visible: true, geometry: {{ type: 'TubeGeometry' }}, material: mA, userData: {{ partId: 'c' }} }},
+  {{ isMesh: true, visible: true, geometry: {{ type: 'ExtrudeGeometry' }}, material: mB, userData: {{ partId: 'd' }} }},
+  {{ isMesh: true, visible: true, geometry: {{ type: 'LatheGeometry' }}, material: mA, userData: {{ partId: 'e' }} }},
+  {{ isMesh: true, visible: true, geometry: {{ type: 'BoxGeometry' }}, material: mB, userData: {{ partId: 'f' }} }},
+  {{ isMesh: true, visible: true, geometry: {{ type: 'PlaneGeometry' }}, material: {{ transparent: true }}, userData: {{ skipPick: true, isContactShadow: true }} }},
+]);
+const mixedAudit = auditScene(mixedRoot, {{ scene: {{ environment: {{ isTexture: true }} }} }});
+assert.equal(mixedAudit.ok, true);
+assert.ok(Math.abs(mixedAudit.stats.sculptedRatio - 5 / 6) < 1e-6);
+assert.equal(mixedAudit.stats.rawBoxes, 1);
+assert.ok(mixedAudit.hints.some((h) => /BoxGeometry crudos/.test(h)), 'expected isolated rawBox hint: ' + mixedAudit.hints);
+assert.ok(mixedAudit.hints.some((h) => /InstancedMesh/.test(h)), 'expected >=6 meshes no-instanced hint: ' + mixedAudit.hints);
+
+const flatRoughRoot = makeGroup([
+  {{ isMesh: true, visible: true, geometry: {{ type: 'ExtrudeGeometry' }}, material: mB, userData: {{ partId: 'a' }} }},
+  {{ isMesh: true, visible: true, geometry: {{ type: 'LatheGeometry' }}, material: mB, userData: {{ partId: 'b' }} }},
+]);
+const flatRoughAudit = auditScene(flatRoughRoot);
+assert.ok(flatRoughAudit.hints.some((h) => /rugosidad/.test(h)), 'expected roughness variation hint: ' + flatRoughAudit.hints);
+
+console.log('studio-3d sculpt, pbr & orbit viewer assertions passed');
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True, encoding="utf8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("studio-3d sculpt, pbr & orbit viewer assertions passed", result.stdout)
+
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_models_3d_archetypes_pass_audit_and_lifecycle(self):
+        models_url = (REPO / "skills/3dweb/assets/models-3d.mjs").as_uri()
+        studio_url = (REPO / "skills/3dweb/assets/studio-3d.mjs").as_uri()
+        three_path = REPO.parent / "alforja-cuero-tienda/vendor/three/three.module.js"
+        three_url = three_path.as_uri() if three_path.is_file() else ""
+        script = f"""
+import assert from 'node:assert/strict';
+import {{ MODEL_PRESETS, createArchetype }} from {json.dumps(models_url)};
+import {{ auditScene }} from {json.dumps(studio_url)};
+
+const threeUrl = {json.dumps(three_url)};
+let THREE;
+if (threeUrl) {{
+  THREE = await import(threeUrl);
+}} else {{
+  class Color {{
+    constructor(v = 0) {{ this.hex = v; }}
+    setHex(v) {{ this.hex = v; return this; }}
+    set(v) {{ this.hex = v; return this; }}
+    getHex() {{ return this.hex; }}
+  }}
+  class Vector2 {{ constructor(x = 0, y = 0) {{ this.x = x; this.y = y; }} }}
+  class Vector3 {{
+    constructor(x = 0, y = 0, z = 0) {{ this.x = x; this.y = y; this.z = z; }}
+    set(x, y, z) {{ this.x = x; this.y = y; this.z = z; return this; }}
+    length() {{ return Math.hypot(this.x, this.y, this.z); }}
+  }}
+  class BaseGeo {{
+    constructor(type) {{
+      this.type = type;
+      this.attributes = {{ position: {{ array: new Float32Array([0, 0, 0, 1, 1, 1]) }} }};
+    }}
+    center() {{}}
+    translate() {{}}
+    rotateY() {{}}
+    computeVertexNormals() {{}}
+    dispose() {{}}
+  }}
+  class Shape {{
+    constructor() {{ this.holes = []; }}
+    moveTo() {{}} lineTo() {{}} absarc() {{}} quadraticCurveTo() {{}} closePath() {{}}
+  }}
+  class Path extends Shape {{}}
+  class Object3D {{
+    constructor() {{
+      this.children = [];
+      this.parent = null;
+      this.visible = true;
+      this.userData = {{}};
+      this.position = new Vector3();
+      this.rotation = {{ x: 0, y: 0, z: 0, set(x, y, z) {{ this.x = x; this.y = y; this.z = z; }} }};
+      this.scale = new Vector3(1, 1, 1);
+      this.matrix = {{}};
+    }}
+    add(...items) {{ for (const c of items) {{ c.parent = this; this.children.push(c); }} return this; }}
+    traverse(fn) {{ fn(this); for (const c of this.children) c.traverse(fn); }}
+    updateMatrix() {{}}
+    updateMatrixWorld() {{}}
+  }}
+  class Group extends Object3D {{}}
+  class Mesh extends Object3D {{
+    constructor(geometry, material) {{ super(); this.isMesh = true; this.geometry = geometry; this.material = material; }}
+  }}
+  class InstancedMesh extends Mesh {{
+    constructor(geometry, material, count) {{
+      super(geometry, material);
+      this.isInstancedMesh = true; this.count = count;
+      this.instanceMatrix = {{ needsUpdate: false }};
+    }}
+    setMatrixAt() {{}}
+  }}
+  class Mat {{
+    constructor(p = {{}}) {{
+      this.roughness = p.roughness ?? 0.5;
+      this.metalness = p.metalness ?? 0;
+      this.color = new Color(p.color ?? 0xffffff);
+      this.emissive = new Color(p.emissive ?? 0);
+      Object.assign(this, p, {{ color: this.color, emissive: this.emissive }});
+    }}
+    dispose() {{}}
+  }}
+  THREE = {{
+    Vector2, Vector3, Shape, Path, Object3D, Group, Mesh, InstancedMesh,
+    MeshBasicMaterial: Mat, MeshStandardMaterial: Mat, MeshPhysicalMaterial: Mat,
+    ExtrudeGeometry: class extends BaseGeo {{ constructor() {{ super('ExtrudeGeometry'); }} }},
+    LatheGeometry: class extends BaseGeo {{ constructor() {{ super('LatheGeometry'); }} }},
+    TubeGeometry: class extends BaseGeo {{ constructor() {{ super('TubeGeometry'); }} }},
+    CylinderGeometry: class extends BaseGeo {{ constructor() {{ super('CylinderGeometry'); }} }},
+    TorusGeometry: class extends BaseGeo {{ constructor() {{ super('TorusGeometry'); }} }},
+    PlaneGeometry: class extends BaseGeo {{ constructor() {{ super('PlaneGeometry'); }} }},
+    CatmullRomCurve3: class {{ constructor(pts) {{ this.pts = pts; }} }},
+  }};
+}}
+
+const names = Object.keys(MODEL_PRESETS);
+assert.deepEqual(names, ['electronics', 'vessel', 'leather', 'keydeck']);
+
+const samplePoses = {{
+  electronics: {{ dial: 0.75, tilt: 0.8 }},
+  vessel: {{ capLift: 0.9 }},
+  leather: {{ flap: 0.85 }},
+  keydeck: {{ press: 1, knob: 0.5 }},
+}};
+
+const summary = {{}};
+for (const name of names) {{
+  const preset = MODEL_PRESETS[name];
+  assert.ok(preset.finishes.length >= 3, 'expected >= 3 finishes for ' + name);
+
+  const model = createArchetype(THREE, name);
+  assert.ok(model.root, name + ' missing root');
+  assert.ok(Number.isFinite(model.radius) && model.radius > 0.2, name + ' invalid radius: ' + model.radius);
+  assert.ok(Object.keys(model.parts).length >= 3, name + ' missing parts');
+
+  const audit = auditScene(model.root, {{ scene: {{ environment: {{ isTexture: true }} }}, minMaterials: 3 }});
+  assert.equal(audit.ok, true, name + ' audit failed: ' + JSON.stringify(audit));
+  assert.equal(audit.stats.rawBoxes, 0, name + ' rawBoxes != 0');
+  assert.ok(audit.stats.instanced >= 1, name + ' instanced < 1');
+  assert.equal(audit.stats.hasShadow, true, name + ' missing shadow');
+  assert.ok(audit.stats.materials >= 3, name + ' materials < 3');
+  assert.ok(audit.stats.partIds.length >= 3, name + ' partIds < 3');
+  assert.equal(audit.stats.sculptedRatio, 1, name + ' sculptedRatio != 1');
+  assert.deepEqual(audit.issues, [], name + ' had issues');
+  assert.deepEqual(audit.hints, [], name + ' had hints');
+
+  for (const finishId of preset.finishes) {{
+    assert.equal(model.setFinish(finishId), finishId);
+  }}
+  model.setFinish({{ base: preset.defaultFinish }});
+
+  const posed = model.setPose(samplePoses[name]);
+  assert.ok(posed && typeof posed === 'object');
+  const clamped = model.setPose(Object.fromEntries(preset.poses.map((k) => [k, 5])));
+  for (const k of preset.poses) assert.equal(clamped[k], 1);
+
+  const postAudit = auditScene(model.root, {{ scene: {{ environment: {{ isTexture: true }} }}, minMaterials: 3 }});
+  assert.equal(postAudit.ok, true, name + ' post-pose audit failed');
+
+  model.dispose();
+  model.dispose(); // idempotent double dispose
+
+  summary[name] = {{ radius: model.radius, ...audit.stats }};
+}}
+
+assert.throws(() => createArchetype(THREE, 'nonexistent'), /Arquetipo 3D desconocido/);
+console.log('models-3d assertions passed ' + JSON.stringify(summary));
+"""
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", script],
+            capture_output=True, encoding="utf8", timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("models-3d assertions passed", result.stdout)
 
     @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
     def test_stage_choreo_module_milestones_drawer_and_reveal(self):

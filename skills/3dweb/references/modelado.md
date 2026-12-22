@@ -2,31 +2,31 @@
 
 ## Elegir la fuente
 
-Fija escala, plano más cercano, ángulos y detalle funcional. En réplicas prioriza CAD/modelo autorizado y fotos frontal, lateral, trasera y macro; declara aproximaciones.
+Fija escala, plano más cercano, ángulos y detalle funcional. En réplicas prioriza CAD/modelo autorizado y vistas frontal, lateral, trasera y macro; declara aproximaciones.
 
-- **Prohibido 3D genérico:** sin `BoxGeometry`/`SphereGeometry` crudos pegados. Usa [studio-3d.mjs](../assets/studio-3d.mjs) (`createStudio`, `bevelBox`, `surfaceTextures`, `contactShadow`, `fitDistance`, `auditScene`), `ExtrudeGeometry`/`LatheGeometry` o mallas paramétricas cerradas.
-- **Mínimo de detalle:** silueta reconocible (3/4, perfil, trasera), ≥3 materiales en rugosidad/metalicidad, detalle repetido en `InstancedMesh` y sombra de contacto.
-- Orgánico/artesanal: escultura, escaneo o multivista; corrige reverso, simetría, huecos, UV y texto. Si se gira o configura, entrega geometría real editable.
+- **Prohibido 3D genérico:** sin `BoxGeometry`/`SphereGeometry` crudos. Usa [studio-3d.mjs](../assets/studio-3d.mjs) (`bevelBox`, `latheProfile`, `extrudeProfile`, `tubeArc`, `instanceTransforms`, `pbrMaterial`, `surfaceTextures`, `contactShadow`, `createOrbitViewer`, `auditScene`) o [models-3d.mjs](../assets/models-3d.mjs) (`createArchetype`: `electronics|vessel|leather|keydeck`) como base real o plantilla esculpida.
+- **Mínimo:** silueta reconocible (3/4, perfil, trasera), ≥3 materiales en rugosidad/metalicidad, repeticiones en `InstancedMesh` y sombra de contacto. En orgánico/artesanal usa escultura/escaneo con geometría editable.
 
 ## Pasadas de realismo
 
-Para vidrio, metal cepillado o fibras usa `--focus materiales`.
+Para vidrio, metal o fibras usa `--focus materiales`.
 
-1. **Forma:** compara siluetas en gris (frontal, perfil, 3/4, trasera); confirma frente real y proporciones antes de detallar.
-2. **Fabricación:** biseles, espesores, rebajes, juntas y topes móviles; sin intersecciones, z-fighting ni normales invertidas. En piezas articuladas aplica espesor antes del pivote y respalda juntas contra fugas de luz.
-3. **Superficie:** [PBR](https://www.khronos.org/gltf/pbr) sin sombras pintadas en albedo; añade grano/cepillado (`surfaceTextures`). glTF: albedo/emisión sRGB, normales/datos lineales, ORM (R=AO, G=roughness, B=metalness).
-4. **Fotografía:** `RoomEnvironment` PBR obligatorio para metales + luz clave/relleno/borde (`createStudio`), `contactShadow` y exposición limpia. En [Poly Haven](https://polyhaven.com/license) registra URL, autor y licencia.
+1. **Forma:** valida siluetas en gris (frontal, perfil, 3/4, trasera), frente real y proporciones antes de detallar.
+2. **Fabricación:** biseles, espesores, rebajes y juntas sin intersecciones ni z-fighting. En superficies curvas calcula asiento matemático (`sqrt(r² - z²)`) para evitar piezas flotantes; en bisagras traslada al pivote tras extruir espesor y respalda juntas contra fugas de luz.
+3. **Superficie:** [PBR](https://www.khronos.org/gltf/pbr) sin sombras pintadas en albedo; usa `pbrMaterial` o `surfaceTextures` (`grain|brushed|weave`). glTF: albedo/emisión sRGB, normales lineales, ORM (R=AO, G=roughness, B=metalness).
+4. **Fotografía:** `RoomEnvironment` PBR obligatorio para metales + `createStudio`/`createOrbitViewer`, `contactShadow` y exposición limpia. En [Poly Haven](https://polyhaven.com/license) registra URL, autor y licencia.
 
 ## Materiales difíciles
 
-- **Metal cepillado:** `surfaceTextures` `brushed` orientado para reflejos largos; pintura cubriente como recubrimiento.
+- **Presets calibrados:** `pbrMaterial(THREE, preset)` (`leather`, `brushedMetal`, `anodized`, `mattePlastic`, `ceramic`, `wood`, `fabric`, `glass`, `rubber`) enlaza `surfaceTextures` (`grain|brushed|weave`) sin aspecto plástico plano.
+- **Metal cepillado:** `brushed` orientado para reflejos largos; pintura cubriente como recubrimiento.
 - **Vidrio:** [Standard](https://threejs.org/docs/pages/MeshStandardMaterial.html) por defecto; [Physical](https://threejs.org/docs/pages/MeshPhysicalMaterial.html) solo para transmisión (opacidad 1), barniz o anisotropía.
 - **Tejido/madera/cuero:** alinea veta/trama al corte y varía rugosidad/normal sin ruido uniforme.
-- **Cámara ejemplo:** barriletes concéntricos, lente retranqueada, estrías según zoom y dial conectado a HTML.
+- **Cámara ejemplo:** barriletes concéntricos, lente retranqueada, estrías en `InstancedMesh` y dial conectado a HTML.
 
 ## Aceptación visual
 
-Tras crear o editar la escena ejecuta `auditScene(root, { scene })` y revisa capturas (3/4, despiece, zoom, móvil) con `review_site.mjs --states --compare anterior/report.json`. Falla en gris → geometría; falla iluminado → normales, entorno PBR o exposición. Ante aspecto genérico, juntas abiertas, canvas vacío o regresión, **corrige y vuelve a capturar antes de entregar**.
+Tras crear o editar ejecuta `auditScene(root, { scene })` exigiendo `ok === true`, `rawBoxes === 0` y `sculptedRatio` alto; revisa capturas (3/4, despiece, zoom, móvil) con `review_site.mjs --states --compare anterior/report.json`. Falla en gris → geometría; falla iluminado → normales, entorno PBR o exposición. Ante aspecto genérico, juntas abiertas, canvas vacío o regresión, **corrige y vuelve a capturar antes de entregar**.
 
 ## Archivo GLB
 
