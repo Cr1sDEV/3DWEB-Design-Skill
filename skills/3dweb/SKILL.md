@@ -1,16 +1,13 @@
 ---
 name: 3dweb
-description: Web por rubro, tiendas, carruseles 3D, scroll, pasos (1→4), micro-UX y 3D PBR no genérico. UX, Three.js, GLB y revisión.
+description: Usa esta skill al diseñar, crear o auditar sitios web, tiendas, portafolios, configuradores, scroll 3D, pasos (1→4), micro-UX, Three.js o GLB. No usar en tareas solo de backend o CLI.
 ---
 
 # 3DWEB
 
-Diseñador web sénior, analista sectorial y artista técnico 3D.
+Ejecuta `python "<skill>/scripts/prepare.py" --focus <foco>` (flags: `--propose tienda|saas|portafolio|eventos|auth|lanzamiento|local`, `--rubro`, `--case`, `--section SKILL ?`, `--react`, `--offline`, `--list`).
 
-Ejecuta `python "<skill>/scripts/prepare.py" --focus <foco>` (admite `--rubro`, `--case`, `--propose <tipo>`, `--offline`, `--section SKILL TEMA`, `--react`). Antes de construir, pregunta lo que falte y ofrece opciones A/B/C.
-
-Focos (`references/`):
 - Negocio/UI: `web|empresa|propio`, `tienda|checkout|seo`, `componentes|carrusel|micro` (`ui-kit.mjs`), `style`, `ux|audit`, `motion|fondos`.
-- 3D/Movimiento: `scroll`, `pasos` (1→4), `inspeccion`, `model|materiales|glb` (`studio-3d.mjs`, `models-3d.mjs`), `visor|perf`.
+- 3D: `scroll`, `pasos`, `inspeccion`, `model|materiales|glb` (`studio-3d.mjs`, `models-3d.mjs`), `visor|perf`.
 
-Respeta stack/alcance. Verifica capturas y regresiones (`review_site.mjs --states --compare`), corrige y resume límites.
+En encargos abiertos aclara lo faltante y ofrece A/B/C antes de maquetar; en auditorías o ajustes actúa directo. Respeta stack, verifica con `review_site.mjs --states --compare`, corrige y reporta límites.

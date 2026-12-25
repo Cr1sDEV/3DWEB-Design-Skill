@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Python & embedded skill tests
+        run: python -m unittest discover -s tests -v
+      - name: Node ESM unit tests
+        run: node --test tests/js/*.test.mjs
+
+  browser-and-three:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install ephemeral Playwright, Chromium, and Three.js outside repo
+        run: |
+          mkdir -p /tmp/ci-deps
+          npm --prefix /tmp/ci-deps install --no-save playwright three
+          /tmp/ci-deps/node_modules/.bin/playwright install chromium
+      - name: Verify real Three.js bevelBox geometry & models-3d archetypes
+        env:
+          NODE_PATH: /tmp/ci-deps/node_modules
+        run: |
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import * as THREE from "/tmp/ci-deps/node_modules/three/build/three.module.js";
+            import { bevelBox, auditScene } from "./skills/3dweb/assets/studio-3d.mjs";
+            import { MODEL_PRESETS, createArchetype } from "./skills/3dweb/assets/models-3d.mjs";
+
+            const geo = bevelBox(THREE, 2.4, 0.8, 1.2, 0.08, 4);
+            geo.computeBoundingBox();
+            const size = new THREE.Vector3();
+            geo.boundingBox.getSize(size);
+            assert.ok(Math.abs(size.x - 2.4) < 0.01, "bevelBox X: " + size.x);
+            assert.ok(Math.abs(size.y - 0.8) < 0.01, "bevelBox Y: " + size.y);
+            assert.ok(Math.abs(size.z - 1.2) < 0.01, "bevelBox Z: " + size.z);
+            geo.dispose();
+
+            for (const name of Object.keys(MODEL_PRESETS)) {
+              const m = createArchetype(THREE, name);
+              const res = auditScene(m.root, { scene: { environment: { isTexture: true } }, minMaterials: 3 });
+              assert.equal(res.ok, true, name + ": " + JSON.stringify(res));
+              assert.equal(res.stats.rawBoxes, 0, name);
+              m.dispose();
+            }
+            console.log("Real Three.js verification passed");
+          '
+      - name: Run Playwright demo & review_site smoke tests
+        env:
+          NODE_PATH: /tmp/ci-deps/node_modules
+        run: |
+          node tests/sonda.cjs
+          node tests/rama.cjs
+          node skills/3dweb/scripts/review_site.mjs examples/sonda/index.html /tmp/ci-review-sonda --states
+          node skills/3dweb/scripts/review_site.mjs examples/rama/index.html /tmp/ci-review-rama --states

@@ -27,10 +27,10 @@ FOCUSES = {
     "web": ("encargo", "Conversación", "Investigación visual"),
     "empresa": ("encargo", "Conversación", "Empresa existente", "Investigación visual"),
     "propio": ("encargo", "Conversación", "Proyecto propio", "Investigación visual"),
-    "style": ("estilo", "Decidir antes", "Llevarlo"),
+    "style": ("estilo", "Decidir antes", "Familias", "Llevarlo"),
     "motion": ("movimiento", "Botones", "Verificación"),
     "fondos": ("movimiento", "Fondos"),
-    "ux": ("experiencia", "Interacción", "Estados"),
+    "ux": ("experiencia", "Composición con intención", "Interacción", "Estados"),
     "model": ("modelado", "Elegir", "Pasadas", "Aceptación"),
     "materiales": ("modelado", "Pasadas", "Materiales"),
     "glb": ("modelado", "Aceptación", "Archivo GLB"),
@@ -117,7 +117,9 @@ PROFILES = {
 LIMIT = 32 * 1024 * 1024
 
 
-def compact(text):
+def compact(text, *, keep_urls=False):
+    if keep_urls:
+        text = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r"\1 (\2)", text)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
     lines = []
     for line in text.splitlines():
@@ -130,28 +132,26 @@ def compact(text):
     return "\n".join(lines)
 
 
-def guide(filename, *headings):
+def guide(filename, *headings, keep_urls=False):
     path = HERE.parent / "references" / (filename + ".md")
     parts = re.split(r"(?m)^## ", path.read_text(encoding="utf-8-sig"))[1:]
     for title in headings:
         matches = [p for p in parts if p.casefold().startswith(title.casefold())]
         if len(matches) != 1:
             raise ValueError(f"Sección ambigua o ausente en {path.name}: {title}")
-        text = compact(matches[0].strip())
+        text = compact(matches[0].strip(), keep_urls=keep_urls)
         print("## " + text)
 
 
 def roots():
     home = Path.home()
+    cache = Path(os.getenv("D3WEB_SPECIALISTS_DIR") or home / ".3dweb/specialists")
     shared = home / ".agents/skills"
     codex = Path(os.getenv("CODEX_HOME") or home / ".codex") / "skills"
     google = home / ".gemini/config/skills"
-    parent = HERE.parent.parent
-    # A development checkout should never receive downloaded dependencies.
-    primary = parent if parent.name == "skills" and (
-        parent in (shared, codex, google) or parent.parent.name == ".agents"
-    ) else codex
-    return list(dict.fromkeys([primary, shared, codex, google,
+    # Store downloaded specialists outside global agent auto-discovery while
+    # still reusing any specialist already installed in agent skill folders.
+    return list(dict.fromkeys([cache, shared, codex, google,
                                home / ".gemini/antigravity/skills"]))
 
 
@@ -296,7 +296,10 @@ def select(focuses, react):
     names = list(dict.fromkeys(n for focus in focuses for n in ROUTES[focus]))
     if react:
         names.append(REACT)
-        if any(k in focuses for k in ("visor", "perf", "glb", "model", "materiales", "scroll", "pasos", "inspeccion")):
+        if any(k in focuses for k in (
+            "visor", "perf", "glb", "model", "materiales",
+            "scroll", "pasos", "inspeccion", "carrusel", "componentes",
+        )):
             names.append("threejs-react-three-fiber")
     return names
 
@@ -353,9 +356,17 @@ def main():
     mode.add_argument("--check", action="store_true", help="Verifica sin instalar")
     mode.add_argument("--install", action="store_true", help="Preinstala todas o solo las indicadas")
     mode.add_argument("--plan", action="store_true", help="Muestra rutas sin ejecutar")
+    mode.add_argument("--list", action="store_true", help="Lista focos, propuestas, rubros y casos válidos")
     mode.add_argument("--section", nargs=2, metavar=("SKILL", "TEMA"),
                       help="Lee una sección del especialista. Usa ? como tema para listar")
     args = parser.parse_args()
+    if args.list:
+        print("focus:", " ".join(FOCUSES))
+        print("propose:", " ".join(PROFILES))
+        print("rubro:", " ".join(SECTORS))
+        print("case:", " ".join(CASES))
+        print("specialists:", " ".join(PASSAGES))
+        return 0
     if args.section:
         if args.section[0] not in PASSAGES:
             parser.error("Especialista desconocido. Consulta --plan --react")
@@ -383,18 +394,22 @@ def main():
                 guide(filename, title)
                 seen.add((filename, title))
     if args.rubro:
-        guide("rubros", args.rubro)
+        guide("rubros", args.rubro, keep_urls=True)
     if args.case:
-        guide("casos", args.case)
+        guide("casos", args.case, keep_urls=True)
     if args.propose:
         propose(args.propose)
-    for name, path in found.items():
-        print(f"[{name}] {excerpt(name, path, focuses)}")
+    if found:
+        for name, path in found.items():
+            print(f"[{name}] {excerpt(name, path, focuses)}")
+        print("> Profundiza con: --section <especialista> ?")
     if errors:
         print("Guías locales disponibles. Omitidas:", *errors, file=sys.stderr)
     return 0
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     sys.exit(main())

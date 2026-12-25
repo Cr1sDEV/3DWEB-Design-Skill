@@ -1,6 +1,13 @@
 // Sculpted PBR 3D archetype presets (zero raw BoxGeometry/SphereGeometry).
 // Receives THREE at call time so it runs cleanly in browsers (importmap) and Node ESM.
-import { bevelBox, surfaceTextures, contactShadow } from './studio-3d.mjs';
+import {
+  bevelBox,
+  latheProfile,
+  tubeArc,
+  instanceTransforms,
+  surfaceTextures,
+  contactShadow,
+} from './studio-3d.mjs';
 
 const clamp = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo);
 
@@ -59,10 +66,9 @@ function tagTree(node, partId) {
 }
 
 function lathePoints(THREE, tracker, pts, segments = 32, phiLength = Math.PI * 2) {
-  const vecs = pts.map(([r, y]) => new THREE.Vector2(Math.max(0.0005, r), y));
-  const geo = new THREE.LatheGeometry(vecs, segments, 0, phiLength);
-  geo.computeVertexNormals?.();
-  return tracker.trackGeo(geo);
+  return tracker.trackGeo(
+    latheProfile(THREE, pts.map(([r, y]) => [Math.max(0.0005, r), y]), { segments, phiLength }),
+  );
 }
 
 function roundedRectShape(THREE, w, h, r) {
@@ -99,19 +105,19 @@ function roundedRectPath(THREE, w, h, r) {
   return p;
 }
 
-function makeInstanced(THREE, geo, mat, items, partId) {
-  const mesh = new THREE.InstancedMesh(geo, mat, items.length);
-  const dummy = new THREE.Object3D();
-  for (let i = 0; i < items.length; i++) {
-    const it = items[i];
-    dummy.position.set(it.x ?? 0, it.y ?? 0, it.z ?? 0);
-    dummy.rotation.set(it.rx ?? 0, it.ry ?? 0, it.rz ?? 0);
-    dummy.scale.set(it.sx ?? 1, it.sy ?? 1, it.sz ?? 1);
-    dummy.updateMatrix();
-    mesh.setMatrixAt(i, dummy.matrix);
-  }
-  mesh.instanceMatrix.needsUpdate = true;
-  if (partId) mesh.userData.partId = partId;
+function makeInstanced(THREE, tracker, geo, mat, items, partId) {
+  const mesh = instanceTransforms(
+    THREE,
+    geo,
+    mat,
+    items.map((it) => ({
+      pos: [it.x ?? 0, it.y ?? 0, it.z ?? 0],
+      rot: [it.rx ?? 0, it.ry ?? 0, it.rz ?? 0],
+      scale: [it.sx ?? 1, it.sy ?? 1, it.sz ?? 1],
+    })),
+    { partId },
+  );
+  tracker.trackDispose(() => mesh.dispose?.());
   return mesh;
 }
 
@@ -212,7 +218,7 @@ export function craftElectronics(THREE, opts = {}) {
   const footGeo = lathePoints(THREE, tracker, [
     [0.001, 0.0], [0.115, 0.0], [0.125, 0.015], [0.118, 0.052], [0.104, 0.068], [0.108, 0.085], [0.001, 0.085],
   ], 24);
-  const feet = makeInstanced(THREE, footGeo, matRubber, [
+  const feet = makeInstanced(THREE, tracker, footGeo, matRubber, [
     { x: -0.94, y: 0, z: 0.58 },
     { x: 0.94, y: 0, z: 0.58 },
     { x: -0.94, y: 0, z: -0.58 },
@@ -229,14 +235,14 @@ export function craftElectronics(THREE, opts = {}) {
   deck.position.set(0, 0, -0.78);
   tiltPivot.add(deck);
 
-  // Main CNC chamfered chassis (bevelBox adds 2*r to W/H -> finished 2.38 x 0.36 x 1.64)
+  // Main CNC chamfered chassis (exact 2.38 x 0.36 x 1.64)
   const chassisGroup = new THREE.Group();
-  const mainBodyGeo = tracker.trackGeo(bevelBox(THREE, 2.25, 0.23, 1.64, 0.065, 4));
+  const mainBodyGeo = tracker.trackGeo(bevelBox(THREE, 2.38, 0.36, 1.64, 0.065, 4));
   const mainBody = new THREE.Mesh(mainBodyGeo, matChassis);
   mainBody.position.y = 0.18;
   chassisGroup.add(mainBody);
 
-  const faceplateGeo = tracker.trackGeo(bevelBox(THREE, 2.20, 0.02, 1.48, 0.015, 3));
+  const faceplateGeo = tracker.trackGeo(bevelBox(THREE, 2.218, 0.038, 1.48, 0.009, 3));
   const faceplate = new THREE.Mesh(faceplateGeo, matFaceplate);
   faceplate.position.y = 0.365;
   chassisGroup.add(faceplate);
@@ -257,19 +263,19 @@ export function craftElectronics(THREE, opts = {}) {
   bezelMesh.position.y = 0.016;
   screenGroup.add(bezelMesh);
 
-  const glassGeo = tracker.trackGeo(bevelBox(THREE, 1.03, 0.022, 0.57, 0.008, 2));
+  const glassGeo = tracker.trackGeo(bevelBox(THREE, 1.046, 0.038, 0.57, 0.008, 2));
   const glassMesh = new THREE.Mesh(glassGeo, matScreen);
   glassMesh.position.y = 0.006;
   screenGroup.add(glassMesh);
 
   // Recessed audio meter bars (InstancedMesh)
-  const barGeo = tracker.trackGeo(bevelBox(THREE, 0.055, 0.012, 0.16, 0.004, 1));
+  const barGeo = tracker.trackGeo(bevelBox(THREE, 0.063, 0.020, 0.16, 0.004, 1));
   const barItems = [];
   for (let i = 0; i < 10; i++) {
     const hScale = 0.45 + 0.55 * Math.sin((i + 1) * 0.55) ** 2;
     barItems.push({ x: -0.36 + i * 0.08, y: 0.017, z: 0.04, sz: hScale });
   }
-  const meterBars = makeInstanced(THREE, barGeo, matLed, barItems, 'screen');
+  const meterBars = makeInstanced(THREE, tracker, barGeo, matLed, barItems, 'screen');
   screenGroup.add(meterBars);
   tagTree(screenGroup, 'screen');
   deck.add(screenGroup);
@@ -303,10 +309,10 @@ export function craftElectronics(THREE, opts = {}) {
     const a = (i / fluteCount) * Math.PI * 2;
     fluteItems.push({ x: Math.cos(a) * 0.335, y: 0.145, z: Math.sin(a) * 0.335, ry: -a });
   }
-  const flutes = makeInstanced(THREE, fluteGeo, matAccent, fluteItems, 'dial');
+  const flutes = makeInstanced(THREE, tracker, fluteGeo, matAccent, fluteItems, 'dial');
   dialRotor.add(flutes);
 
-  const indexGeo = tracker.trackGeo(bevelBox(THREE, 0.024, 0.016, 0.11, 0.005, 2));
+  const indexGeo = tracker.trackGeo(bevelBox(THREE, 0.034, 0.026, 0.11, 0.005, 2));
   const indexMark = new THREE.Mesh(indexGeo, matAccent);
   indexMark.position.set(0, 0.244, -0.215);
   dialRotor.add(indexMark);
@@ -316,7 +322,7 @@ export function craftElectronics(THREE, opts = {}) {
 
   // Tactile transport buttons + status LED
   const controlsGroup = new THREE.Group();
-  const btnGeo = tracker.trackGeo(bevelBox(THREE, 0.24, 0.052, 0.14, 0.022, 3));
+  const btnGeo = tracker.trackGeo(bevelBox(THREE, 0.284, 0.096, 0.14, 0.022, 3));
   const btnWellGeo = tracker.trackGeo(new THREE.TorusGeometry(0.11, 0.014, 10, 24));
   for (let i = 0; i < 3; i++) {
     const bx = -0.78 + i * 0.35;
@@ -493,7 +499,7 @@ export function craftVessel(THREE, opts = {}) {
     // Embedded slightly into r = 0.575 wall so zero gaps occur around curve
     fluteItems.push({ x: Math.cos(a) * 0.568, y: 0.40, z: Math.sin(a) * 0.568, ry: -a });
   }
-  const flutes = makeInstanced(THREE, fluteGeo, matBody, fluteItems, 'flutes');
+  const flutes = makeInstanced(THREE, tracker, fluteGeo, matBody, fluteItems, 'flutes');
   bodyGroup.add(flutes);
 
   // Wrap-around embossed label band + brass trim rings + front seal plaque
@@ -512,7 +518,7 @@ export function craftVessel(THREE, opts = {}) {
     labelGroup.add(ring);
   }
 
-  const plaqueGeo = tracker.trackGeo(bevelBox(THREE, 0.28, 0.16, 0.026, 0.010, 2));
+  const plaqueGeo = tracker.trackGeo(bevelBox(THREE, 0.30, 0.18, 0.026, 0.010, 2));
   const plaque = new THREE.Mesh(plaqueGeo, matTrim);
   plaque.position.set(0, 0.85, 0.580);
   labelGroup.add(plaque);
@@ -539,7 +545,7 @@ export function craftVessel(THREE, opts = {}) {
       rx: Math.PI / 2, rz: -(a - Math.PI / 2),
     });
   }
-  const collarRivets = makeInstanced(THREE, rivetGeo, matTrim, rivetItems, 'collar');
+  const collarRivets = makeInstanced(THREE, tracker, rivetGeo, matTrim, rivetItems, 'collar');
   collarGroup.add(collarRivets);
   tagTree(collarGroup, 'collar');
   bodyGroup.add(collarGroup);
@@ -658,20 +664,20 @@ export function craftLeatherBag(THREE, opts = {}) {
     color: LEATHER_FINISHES.cognac.stitch, roughness: 0.86, metalness: 0.0,
   });
 
-  // Main satchel body + front bellows pocket (finished 2.24 x 1.44 x 0.62 resting on base studs at y = 0.025)
+  // Main satchel body + front bellows pocket (exact 2.24 x 1.44 x 0.62 resting on base studs at y = 0.025)
   const bagBodyGroup = new THREE.Group();
-  const mainGeo = tracker.trackGeo(bevelBox(THREE, 2.06, 1.26, 0.62, 0.088, 4));
+  const mainGeo = tracker.trackGeo(bevelBox(THREE, 2.24, 1.44, 0.62, 0.088, 4));
   const mainMesh = new THREE.Mesh(mainGeo, matLeather);
   mainMesh.position.set(0, 0.743, 0);
   bagBodyGroup.add(mainMesh);
 
-  const pocketGeo = tracker.trackGeo(bevelBox(THREE, 1.80, 0.82, 0.14, 0.042, 3));
+  const pocketGeo = tracker.trackGeo(bevelBox(THREE, 1.884, 0.904, 0.14, 0.042, 3));
   const pocketMesh = new THREE.Mesh(pocketGeo, matLeather);
   pocketMesh.position.set(0, 0.53, 0.355);
   bagBodyGroup.add(pocketMesh);
 
   // Lower strap bases anchored cleanly onto front pocket
-  const lowerStrapGeo = tracker.trackGeo(bevelBox(THREE, 0.124, 0.42, 0.032, 0.008, 2));
+  const lowerStrapGeo = tracker.trackGeo(bevelBox(THREE, 0.140, 0.436, 0.032, 0.008, 2));
   for (const sx of [-0.66, 0.66]) {
     const strap = new THREE.Mesh(lowerStrapGeo, matTrim);
     strap.position.set(sx, 0.40, 0.425);
@@ -709,7 +715,7 @@ export function craftLeatherBag(THREE, opts = {}) {
   flapPivot.add(flapMesh);
 
   // Upper strap tongues mounted onto flap front
-  const upperStrapGeo = tracker.trackGeo(bevelBox(THREE, 0.115, 0.54, 0.028, 0.008, 2));
+  const upperStrapGeo = tracker.trackGeo(bevelBox(THREE, 0.131, 0.556, 0.028, 0.008, 2));
   for (const sx of [-0.66, 0.66]) {
     const tongue = new THREE.Mesh(upperStrapGeo, matTrim);
     tongue.position.set(sx, -0.50, 0.755);
@@ -717,7 +723,7 @@ export function craftLeatherBag(THREE, opts = {}) {
   }
 
   // Front embossed leather brand patch (moves with flap)
-  const patchGeo = tracker.trackGeo(bevelBox(THREE, 0.42, 0.20, 0.026, 0.010, 2));
+  const patchGeo = tracker.trackGeo(bevelBox(THREE, 0.44, 0.22, 0.026, 0.010, 2));
   const patchMesh = new THREE.Mesh(patchGeo, matTrim);
   patchMesh.position.set(0, -0.44, 0.755);
   tagTree(patchMesh, 'patch');
@@ -751,21 +757,20 @@ export function craftLeatherBag(THREE, opts = {}) {
   tagTree(bucklesGroup, 'buckles');
   bodyGroup.add(bucklesGroup);
 
-  // Arched stitched leather handle (TubeGeometry) + brass D-ring anchors seated flush on spine
+  // Arched stitched leather handle (tubeArc) + brass D-ring anchors seated flush on spine
   const handleGroup = new THREE.Group();
-  const handleCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.52, 1.50, 0.02),
-    new THREE.Vector3(-0.46, 1.76, 0.02),
-    new THREE.Vector3(-0.20, 1.88, 0.02),
-    new THREE.Vector3(0.20, 1.88, 0.02),
-    new THREE.Vector3(0.46, 1.76, 0.02),
-    new THREE.Vector3(0.52, 1.50, 0.02),
-  ]);
-  const handleGeo = tracker.trackGeo(new THREE.TubeGeometry(handleCurve, 36, 0.044, 14, false));
+  const handleGeo = tracker.trackGeo(tubeArc(THREE, [
+    [-0.52, 1.50, 0.02],
+    [-0.46, 1.76, 0.02],
+    [-0.20, 1.88, 0.02],
+    [0.20, 1.88, 0.02],
+    [0.46, 1.76, 0.02],
+    [0.52, 1.50, 0.02],
+  ], { radius: 0.044, tubular: 36, radial: 14 }));
   handleGroup.add(new THREE.Mesh(handleGeo, matTrim));
 
   const ringGeo = tracker.trackGeo(new THREE.TorusGeometry(0.068, 0.016, 10, 22));
-  const tabGeo = tracker.trackGeo(bevelBox(THREE, 0.15, 0.065, 0.18, 0.016, 2));
+  const tabGeo = tracker.trackGeo(bevelBox(THREE, 0.182, 0.097, 0.18, 0.016, 2));
   for (const hx of [-0.52, 0.52]) {
     const ring = new THREE.Mesh(ringGeo, matHardware);
     ring.rotation.y = Math.PI / 2;
@@ -780,7 +785,7 @@ export function craftLeatherBag(THREE, opts = {}) {
 
   // Saddle-stitching + brass rivets & base feet (InstancedMesh)
   const hardwareGroup = new THREE.Group();
-  const stitchGeo = tracker.trackGeo(bevelBox(THREE, 0.036, 0.012, 0.014, 0.003, 1));
+  const stitchGeo = tracker.trackGeo(bevelBox(THREE, 0.042, 0.018, 0.014, 0.003, 1));
   const stitchItems = [];
   // Front pocket bottom & top horizontal stitch lines
   for (let i = 0; i < 24; i++) {
@@ -794,7 +799,7 @@ export function craftLeatherBag(THREE, opts = {}) {
     stitchItems.push({ x: -0.89, y, z: 0.428, rz: Math.PI / 2 + 0.12 });
     stitchItems.push({ x: 0.89, y, z: 0.428, rz: Math.PI / 2 + 0.12 });
   }
-  const stitches = makeInstanced(THREE, stitchGeo, matStitch, stitchItems, 'hardware');
+  const stitches = makeInstanced(THREE, tracker, stitchGeo, matStitch, stitchItems, 'hardware');
   hardwareGroup.add(stitches);
 
   const rivetGeo = lathePoints(THREE, tracker, [
@@ -817,7 +822,7 @@ export function craftLeatherBag(THREE, opts = {}) {
     { x: -0.84, y: 0.03, z: -0.20, rx: Math.PI },
     { x: 0.84, y: 0.03, z: -0.20, rx: Math.PI },
   ];
-  const rivets = makeInstanced(THREE, rivetGeo, matHardware, rivetItems, 'hardware');
+  const rivets = makeInstanced(THREE, tracker, rivetGeo, matHardware, rivetItems, 'hardware');
   hardwareGroup.add(rivets);
   tagTree(hardwareGroup, 'hardware');
   bodyGroup.add(hardwareGroup);
@@ -960,7 +965,7 @@ export function craftKeydeck(THREE, opts = {}) {
   frameMesh.position.y = 0.042;
   deckPlane.add(frameMesh);
 
-  const plateGeo = tracker.trackGeo(bevelBox(THREE, 2.67, 0.022, 0.89, 0.008, 2));
+  const plateGeo = tracker.trackGeo(bevelBox(THREE, 2.686, 0.038, 0.89, 0.008, 2));
   const plateMesh = new THREE.Mesh(plateGeo, matPlate);
   plateMesh.position.y = 0.015;
   deckPlane.add(plateMesh);
@@ -971,7 +976,7 @@ export function craftKeydeck(THREE, opts = {}) {
 
   // Rear solid brass weight bar + recessed USB-C port collar
   const weightGroup = new THREE.Group();
-  const weightGeo = tracker.trackGeo(bevelBox(THREE, 2.18, 0.135, 0.12, 0.020, 3));
+  const weightGeo = tracker.trackGeo(bevelBox(THREE, 2.22, 0.175, 0.12, 0.020, 3));
   const weightMesh = new THREE.Mesh(weightGeo, matWeight);
   weightMesh.position.set(0, 0.165, -0.505);
   weightGroup.add(weightMesh);
@@ -993,8 +998,8 @@ export function craftKeydeck(THREE, opts = {}) {
   deckPlane.add(keycapsGroup);
 
   const pitch = 0.172;
-  // bevelBox adds 2*r to W/H -> finished 1u keycap is 0.148 x 0.086 x 0.148
-  const keyGeo = tracker.trackGeo(bevelBox(THREE, 0.116, 0.054, 0.148, 0.016, 2));
+  // Exact 1u keycap is 0.148 x 0.086 x 0.148
+  const keyGeo = tracker.trackGeo(bevelBox(THREE, 0.148, 0.086, 0.148, 0.016, 2));
   // Exact 15u-per-row 65% layout (top-right 1u reserved for rotary knob)
   const rows = [
     [
@@ -1036,8 +1041,8 @@ export function craftKeydeck(THREE, opts = {}) {
     }
   }
 
-  const alphaKeys = makeInstanced(THREE, keyGeo, matAlpha, alphaItems, 'keycaps');
-  const modKeys = makeInstanced(THREE, keyGeo, matMod, modItems, 'keycaps');
+  const alphaKeys = makeInstanced(THREE, tracker, keyGeo, matAlpha, alphaItems, 'keycaps');
+  const modKeys = makeInstanced(THREE, tracker, keyGeo, matMod, modItems, 'keycaps');
   keycapsGroup.add(alphaKeys, modKeys);
   tagTree(keycapsGroup, 'keycaps');
 
@@ -1061,8 +1066,8 @@ export function craftKeydeck(THREE, opts = {}) {
   tagTree(knobGroup, 'knob');
 
   // Silicone desk skids (InstancedMesh) seated flush on y = 0..0.024
-  const skidGeo = tracker.trackGeo(bevelBox(THREE, 0.52, 0.014, 0.11, 0.005, 2));
-  const skids = makeInstanced(THREE, skidGeo, matRubber, [
+  const skidGeo = tracker.trackGeo(bevelBox(THREE, 0.53, 0.024, 0.11, 0.005, 2));
+  const skids = makeInstanced(THREE, tracker, skidGeo, matRubber, [
     { x: -0.96, y: 0.012, z: 0.36 },
     { x: 0.96, y: 0.012, z: 0.36 },
     { x: -0.96, y: 0.012, z: -0.36 },

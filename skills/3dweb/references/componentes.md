@@ -6,7 +6,7 @@
 
 - **Presupuesto:** máx. **1 protagonista** (visor 3D, carrusel o stack), **1–2 apoyos** (nav, tarjetas o micro-UX) y **0–1 fondo WebGL**.
 - **Opciones:** ejecuta `prepare.py --offline --propose <tipo>` (`tienda|saas|portafolio|eventos|auth|lanzamiento|local`) y ofrece **A · Recomendada, B · Expresiva y C · Ligera** con qué evitar antes de maquetar.
-- En vanilla usa [ui-kit.mjs](../assets/ui-kit.mjs) + [motion.css](../assets/motion.css); en `--react` aplica equivalentes con mismos límites (sin `captureWheel`, `cursor: none` ni contenido oculto sin JS).
+- En vanilla usa [ui-kit.mjs](../assets/ui-kit.mjs) (o submódulos `assets/ui/{galleries,inputs,navigation,pointer,commerce}.mjs`) + [motion.css](../assets/motion.css); en `--react` aplica equivalentes con mismos límites (sin `captureWheel`, `cursor: none` ni contenido oculto sin JS).
 
 ## Carruseles 3D y tarjetas
 

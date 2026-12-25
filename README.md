@@ -31,16 +31,17 @@ python install.py
 python install.py --check
 ```
 
-Si tu sistema usa `python3` o `py -3`, sustituye `python` en los comandos. El instalador usa la biblioteca estándar. Para instalar solo en un destino añade `--target codex` o `--target antigravity` tanto al instalar como al comprobar.
+Si tu sistema usa `python3` o `py -3`, sustituye `python` en los comandos. El instalador usa la biblioteca estándar. Para instalar solo en un destino añade `--target codex`, `--target antigravity` o `--target workspace` (con `--workspace RUTA` opcional para instalar en `.agents/skills/3dweb` de un proyecto concreto).
 
 | Agente | Carpeta de instalación | Invocación |
 | --- | --- | --- |
 | [Codex](https://developers.openai.com/codex/skills/) | `~/.agents/skills/3dweb` | `$3dweb` |
 | [Antigravity](https://antigravity.google/docs/skills/) | `~/.gemini/config/skills/3dweb` | `/3dweb` |
+| Proyecto local | `<proyecto>/.agents/skills/3dweb` | `$3dweb` / `/3dweb` |
 
 Abre una conversación nueva si el agente aún no muestra la skill. En Antigravity CLI también puedes usar `/skills reload`. Para instalar manualmente copia la carpeta completa [skills/3dweb](skills/3dweb) a uno de esos destinos. El agente completará las dependencias al primer uso.
 
-Para actualizar desde una copia anterior, ejecuta `git pull --ff-only` y después `python install.py --update`. Si hay diferencias, el instalador mueve cada carpeta anterior de 3DWEB a `~/.3dweb/backups/` e imprime su ubicación. Si personalizaste la skill, recupera tus cambios desde esa copia. Las dependencias existentes se conservan.
+Para actualizar desde una copia anterior, ejecuta `git pull --ff-only` y después `python install.py --update`. Si hay diferencias o archivos obsoletos, el instalador mueve cada carpeta anterior de 3DWEB a `~/.3dweb/backups/` e imprime su ubicación. Si personalizaste la skill, recupera tus cambios desde esa copia. Las dependencias existentes se conservan.
 
 ## Qué pedirle
 
@@ -64,12 +65,13 @@ En lugar de cargar manuales completos, [prepare.py](skills/3dweb/scripts/prepare
 | **Conversión y calidad web** | [cro](https://github.com/coreyhaines31/marketingskills), [copywriting](https://github.com/coreyhaines31/marketingskills), [competitor-profiling](https://github.com/coreyhaines31/marketingskills), [seo](https://github.com/addyosmani/web-quality-skills), [accessibility](https://github.com/addyosmani/web-quality-skills) |
 | **Three.js y React** | [threejs-geometry](https://github.com/CloudAI-X/threejs-skills), [threejs-materials](https://github.com/CloudAI-X/threejs-skills), [threejs-lighting](https://github.com/CloudAI-X/threejs-skills), [threejs-animation](https://github.com/CloudAI-X/threejs-skills), [threejs-interaction](https://github.com/CloudAI-X/threejs-skills), [threejs-performance](https://github.com/CloudAI-X/threejs-skills), [threejs-asset-pipeline](https://github.com/CloudAI-X/threejs-skills), [threejs-react-three-fiber](https://github.com/CloudAI-X/threejs-skills), [vercel-react-best-practices](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices) |
 
-Al empezar el encargo el agente ejecuta [prepare.py](skills/3dweb/scripts/prepare.py) con uno o varios enfoques (por ejemplo, `--focus tienda --rubro teclados`). Busca instalaciones en las carpetas de skills compartidas, de Codex y de Antigravity, reutilizando las que encuentra por ruta. En una instalación estándar desde `install.py`, las que falten se guardan en `~/.agents/skills`; al ejecutarse desde `skills/3dweb`, usa la carpeta de skills del propio agente si corresponde.
+Al empezar el encargo el agente ejecuta [prepare.py](skills/3dweb/scripts/prepare.py) con uno o varios enfoques (por ejemplo, `--focus tienda --rubro teclados`). Busca primero en su caché aislada `~/.3dweb/specialists` y después, en modo lectura, en las carpetas compartidas de Codex y Antigravity para reutilizar copias existentes sin duplicarlas. Las dependencias que falten se descargan solo en `~/.3dweb/specialists` (configurable con `D3WEB_SPECIALISTS_DIR`) para no contaminar el autodescubrimiento global de skills del agente.
 
 Cada descarga pública requiere acceso a GitHub y se verifica con su commit y suma SHA-256. El preparador solo lee Markdown y conserva las instalaciones anteriores, incluidas las personalizadas. Con `--install` o `--check` devuelve código 1 si falta alguna dependencia; durante una consulta normal muestra las guías locales disponibles y avisa por `stderr` si algún especialista se omitió.
 
 - `python install.py --offline` instala los archivos incluidos y reutiliza dependencias locales (sin descargas externas).
-- `python install.py --check` comprueba la instalación y los 19 especialistas sin escribir ni conectarse.
+- `python install.py --check` comprueba la instalación (incluidos archivos huérfanos) y los 19 especialistas sin escribir ni conectarse.
+- `python skills/3dweb/scripts/prepare.py --list` lista todos los valores válidos de `--focus`, `--propose`, `--rubro`, `--case` y especialistas.
 - `python skills/3dweb/scripts/prepare.py --plan --react` muestra el enrutamiento de tareas a especialistas sin ejecutar descargas.
 - `python skills/3dweb/scripts/prepare.py --offline --focus tienda --rubro teclados` muestra las secciones locales y los extractos disponibles sin escribir.
 - `python skills/3dweb/scripts/prepare.py --offline --focus pasos` muestra la guía para recorridos discretos Paso 1→4 con transiciones interrumpibles.
@@ -77,7 +79,8 @@ Cada descarga pública requiere acceso a GitHub y se verifica con su commit y su
 - `python skills/3dweb/scripts/prepare.py --section SKILL TEMA` lee una sección concreta de un especialista (`?` lista los títulos disponibles).
 - `python skills/3dweb/scripts/model_stats.py ruta/modelo.glb` resume mallas, triángulos, imágenes y extensiones de GLB o glTF 2.0. Excluye el peso de archivos externos y cuenta cada malla una vez.
 - `node skills/3dweb/scripts/review_glb.mjs modelo.glb vistas.png` genera una lámina de inspección de 6 vistas del GLB con `three`, `playwright` y Chromium locales (admite `chrome` o `msedge` al final).
-- `node skills/3dweb/scripts/review_site.mjs index.html carpeta-nueva --states --compare anterior/report.json` revisa escritorio, móvil con movimiento reducido, modo sin WebGL, canvas no vacío, cambio de estados y regresiones tras editar.
+- `node skills/3dweb/scripts/review_site.mjs index.html carpeta-nueva --states --compare anterior/report.json` revisa 4 vistas (`escritorio`, `movil`, `reducido`, `sin-webgl`), canvas no vacío, controles sin nombre accesible, fallos de red, cambio de estados accionables y regresiones tras editar.
+- En proyectos sin bundler puedes importar módulos individuales desde `skills/3dweb/assets/ui/{galleries,inputs,navigation,pointer,commerce}.mjs` o usar el barrel [ui-kit.mjs](skills/3dweb/assets/ui-kit.mjs).
 
 ## Consumo de contexto
 
@@ -89,9 +92,10 @@ El consumo total varía según los enfoques combinados, el agente, las versiones
 
 ```sh
 python -m unittest discover -s tests -v
+node --test tests/js/*.test.mjs
 ```
 
-Para probar también la descarga y recuperación en un perfil temporal, define `TEST_3DWEB_NETWORK=1` antes de ejecutar las pruebas. La medición opcional se reproduce con `uv run --with tiktoken tests/measure_context.py`. Las demos se prueban con Chrome y Playwright para Node.js mediante `node tests/sonda.cjs` y `node tests/rama.cjs`. Añade `--preview` para actualizar cada captura.
+Para probar también la descarga y recuperación en un perfil temporal, define `TEST_3DWEB_NETWORK=1` antes de ejecutar las pruebas. La medición opcional se reproduce con `uv run --with tiktoken tests/measure_context.py`. Las demos se prueban con Chrome y Playwright para Node.js mediante `node tests/sonda.cjs` y `node tests/rama.cjs`. Añade `--preview` para actualizar cada captura. GitHub Actions (`.github/workflows/ci.yml`) ejecuta automáticamente las pruebas unitarias, la verificación con Three.js real y las comprobaciones con Playwright.
 
 ## Licencia
 

@@ -31,17 +31,47 @@ def update(dest, files, home):
         raise
 
 
+def has_drift(dest, files):
+    existing = {
+        p.relative_to(dest).as_posix()
+        for p in dest.rglob("*")
+        if (p.is_file() or p.is_symlink()) and "__pycache__" not in p.parts
+    }
+    if existing != set(files):
+        return True
+    return any(
+        not (dest / path).is_file() or (dest / path).is_symlink() or
+        (dest / path).read_bytes().replace(b"\r\n", b"\n") != data.replace(b"\r\n", b"\n")
+        for path, data in files.items()
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", choices=("both", "codex", "antigravity"), default="both")
+    parser.add_argument(
+        "--target",
+        choices=("both", "codex", "antigravity", "workspace"),
+        default="both",
+    )
+    parser.add_argument(
+        "--workspace",
+        type=Path,
+        default=None,
+        help="Raíz del proyecto para --target workspace (por defecto, directorio actual)",
+    )
     parser.add_argument("--offline", action="store_true")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--update", action="store_true", help="Respaldar y actualizar 3DWEB")
     args = parser.parse_args()
     home = Path.home()
-    targets = {"codex": home / ".agents/skills", "antigravity": home / ".gemini/config/skills"}
-    locations = list(targets.values()) if args.target == "both" else [targets[args.target]]
+    workspace_root = (args.workspace.resolve() if args.workspace else Path.cwd()) / ".agents/skills"
+    targets = {
+        "codex": home / ".agents/skills",
+        "antigravity": home / ".gemini/config/skills",
+        "workspace": workspace_root,
+    }
+    locations = [targets["codex"], targets["antigravity"]] if args.target == "both" else [targets[args.target]]
     files = {p.relative_to(SKILL).as_posix(): p.read_bytes() for p in SKILL.rglob("*")
              if p.is_file() and not p.is_symlink() and "__pycache__" not in p.parts
              and p.suffix in (".md", ".py", ".json", ".yaml", ".css", ".mjs")}
@@ -49,9 +79,7 @@ def main():
     for base in locations:
         dest = base / "3dweb"
         if dest.exists() or dest.is_symlink():
-            if any(not (dest / path).is_file() or
-                   (dest / path).read_bytes().replace(b"\r\n", b"\n") != data.replace(b"\r\n", b"\n")
-                   for path, data in files.items()):
+            if not dest.is_dir() or dest.is_symlink() or has_drift(dest, files):
                 if not args.update:
                     print(f"! Se conserva otra versión en {dest}. Para actualizar usa --update.", file=sys.stderr)
                     failed = True
@@ -69,7 +97,9 @@ def main():
         else:
             prepare.publish(dest, files)
         print(f"3DWEB -> {dest}")
-    search_roots = list(dict.fromkeys(locations + prepare.roots()))
+    # Put isolated specialist cache first so downloaded dependencies never pollute
+    # global agent auto-discovery or workspace .agents/skills folders.
+    search_roots = list(dict.fromkeys(prepare.roots() + locations))
     names = list(prepare.PASSAGES)
     if args.check:
         found, errors = prepare.resolve(search_roots, names, check=True)
@@ -82,9 +112,12 @@ def main():
         errors = {**err_brief, **err_ext}
     else:
         found, errors = prepare.resolve(search_roots, names, check=False)
-    print(f"Dependencias disponibles: {len(found)}/{len(names)}")
+    print(f"Dependencias disponibles: {len(found)}/{len(names)} (caché: {search_roots[0]})")
     return int(failed or bool(errors))
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     sys.exit(main())

@@ -30,4 +30,4 @@ Mantén encuadre al comparar; ante carga lenta refleja selección al instante, d
 
 ## Prueba de entrega
 
-Tras cambios relevantes ejecuta con Playwright: `node "<skill>/scripts/review_site.mjs" index.html carpeta-nueva --states --compare anterior/report.json` (admite localhost y `chrome`/`msedge`). Verifica escritorio, móvil reducido, sin WebGL, canvas no vacío, cambio de estado y cero regresiones en `report.json`. Revisa teclado, foco, contraste, zoom 200 %, consola y red sin cobros reales; corrige y re-verifica.
+Tras cambios relevantes ejecuta con Playwright: `node "<skill>/scripts/review_site.mjs" index.html carpeta-nueva --states --compare anterior/report.json` (admite localhost y `chrome`/`msedge`). Verifica escritorio, móvil, movimiento reducido, sin WebGL, canvas no vacío, controles nombrados, cambio de estado y cero regresiones en `report.json`. Revisa teclado, foco, contraste, zoom 200 %, consola y red sin cobros reales; corrige y re-verifica.

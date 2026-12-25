@@ -25,6 +25,7 @@ class Sandbox(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.home = Path(folder.name) / "perfil de prueba"
         self.home.mkdir()
+        self.cache = self.home / ".3dweb/specialists"
         self.base = self.home / ".agents/skills"
         self.google = self.home / ".gemini/config/skills"
 
@@ -46,6 +47,7 @@ class Sandbox(unittest.TestCase):
         (dest / "SKILL.md").write_bytes((prepare.HERE / "mejorar-preguntas.md").read_bytes())
         text = self.run_script(prepare.HERE / "prepare.py", "--read-only", code=0)
         self.assertIn(prepare.BRIEF, text)
+        self.assertIn("--section <especialista> ?", text)
         self.assertEqual(list(self.base.iterdir()), [dest])
 
     def test_offline_preserves_local_copy_and_installs_both(self):
@@ -56,7 +58,8 @@ class Sandbox(unittest.TestCase):
         for _ in range(2):
             self.run_script(REPO / "install.py", "--offline", code=1)
         self.assertEqual(existing.read_text(), original)
-        self.assertTrue((self.base / "mejorar-preguntas/SKILL.md").is_file())
+        self.assertTrue((self.cache / "mejorar-preguntas/SKILL.md").is_file())
+        self.assertFalse((self.base / "mejorar-preguntas").exists())
         for base in self.base, self.google:
             self.assertTrue((base / "3dweb/SKILL.md").is_file())
             self.assertTrue((base / "3dweb/assets/scroll-scene.mjs").is_file())
@@ -65,10 +68,50 @@ class Sandbox(unittest.TestCase):
             self.assertTrue((base / "3dweb/assets/models-3d.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/stage-choreo.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/ui-kit.mjs").is_file())
+            self.assertTrue((base / "3dweb/assets/ui/commerce.mjs").is_file())
+            self.assertTrue((base / "3dweb/assets/ui/galleries.mjs").is_file())
+            self.assertTrue((base / "3dweb/assets/ui/inputs.mjs").is_file())
+            self.assertTrue((base / "3dweb/assets/ui/navigation.mjs").is_file())
+            self.assertTrue((base / "3dweb/assets/ui/pointer.mjs").is_file())
             self.assertTrue((base / "3dweb/references/componentes.md").is_file())
             self.assertTrue((base / "3dweb/references/pasos.md").is_file())
             self.assertTrue((base / "3dweb/scripts/review_glb.mjs").is_file())
             self.run_script(base / "3dweb/scripts/prepare.py", "--check", code=1)
+
+    def test_install_workspace_target_and_orphan_file_detection(self):
+        project = self.home / "mi-proyecto"
+        project.mkdir()
+        self.run_script(
+            REPO / "install.py",
+            "--target", "workspace",
+            "--workspace", str(project),
+            "--offline",
+            code=1,
+        )
+        installed = project / ".agents/skills/3dweb"
+        self.assertTrue((installed / "SKILL.md").is_file())
+        self.assertTrue((installed / "assets/ui/navigation.mjs").is_file())
+        self.assertFalse((project / ".agents/skills/mejorar-preguntas").exists())
+        self.assertTrue((self.cache / "mejorar-preguntas/SKILL.md").is_file())
+
+        orphan = installed / "assets/stale-unused.mjs"
+        orphan.write_text("// orphan\n", encoding="utf-8")
+        self.run_script(
+            REPO / "install.py",
+            "--target", "workspace",
+            "--workspace", str(project),
+            "--check",
+            code=1,
+        )
+        self.run_script(
+            REPO / "install.py",
+            "--target", "workspace",
+            "--workspace", str(project),
+            "--update",
+            "--offline",
+            code=1,
+        )
+        self.assertFalse(orphan.exists())
 
     def test_broken_folder_is_preserved(self):
         partial = self.base / prepare.BRIEF
@@ -105,6 +148,8 @@ class Sandbox(unittest.TestCase):
                          (prepare.HERE.parent / "assets/stage-choreo.mjs").read_bytes())
         self.assertEqual((current / "assets/ui-kit.mjs").read_bytes(),
                          (prepare.HERE.parent / "assets/ui-kit.mjs").read_bytes())
+        self.assertEqual((current / "assets/ui/navigation.mjs").read_bytes(),
+                         (prepare.HERE.parent / "assets/ui/navigation.mjs").read_bytes())
         self.assertEqual((current / "references/componentes.md").read_bytes(),
                          (prepare.HERE.parent / "references/componentes.md").read_bytes())
         self.assertEqual((current / "references/pasos.md").read_bytes(),
@@ -153,6 +198,34 @@ class Sandbox(unittest.TestCase):
         for token in ("magnetPull", "codeSlots", "cursor: none", "accordionGallery"):
             self.assertIn(token, ui_out)
 
+    def test_all_reference_sections_are_reachable_and_urls_preserved_in_cases(self):
+        import re
+        refs = REPO / "skills/3dweb/references"
+        reached = [
+            (fn + ".md", t.casefold())
+            for fn, *titles in prepare.FOCUSES.values()
+            for t in titles
+        ]
+        for md in sorted(refs.glob("*.md")):
+            if md.name in ("rubros.md", "casos.md"):
+                continue
+            parts = re.split(r"(?m)^## ", md.read_text(encoding="utf-8-sig"))[1:]
+            for part in parts:
+                heading = part.splitlines()[0].strip()
+                self.assertTrue(
+                    any(md.name == fn and heading.casefold().startswith(t) for fn, t in reached),
+                    f"Sección inalcanzable desde FOCUSES: {md.name} -> ## {heading}",
+                )
+        case_out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--case", "fuego-rosa")
+        self.assertIn("https://cr1sdev.github.io/Demos-Web/fuego-rosa/", case_out)
+        rubro_out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--rubro", "teclados")
+        self.assertIn("https://clavhello.com/", rubro_out)
+        list_out = self.run_script(prepare.HERE / "prepare.py", "--list")
+        for key in ("focus:", "propose:", "rubro:", "case:", "specialists:"):
+            self.assertIn(key, list_out)
+        self.assertIn("threejs-react-three-fiber", prepare.select(["carrusel"], react=True))
+        self.assertIn("threejs-react-three-fiber", prepare.select(["componentes"], react=True))
+
     def test_all_focuses_sectors_and_cases_resolve_guides(self):
         for focus in prepare.FOCUSES:
             filename, *titles = prepare.FOCUSES[focus]
@@ -161,12 +234,25 @@ class Sandbox(unittest.TestCase):
             self.assertTrue(out.getvalue().strip(), focus)
         for sector in prepare.SECTORS:
             with contextlib.redirect_stdout(io.StringIO()) as out:
-                prepare.guide("rubros", sector)
+                prepare.guide("rubros", sector, keep_urls=True)
             self.assertTrue(out.getvalue().strip(), sector)
         for case in prepare.CASES:
             with contextlib.redirect_stdout(io.StringIO()) as out:
-                prepare.guide("casos", case)
+                prepare.guide("casos", case, keep_urls=True)
             self.assertTrue(out.getvalue().strip(), case)
+
+    @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
+    def test_node_esm_unit_tests(self):
+        js_tests = sorted(str(p) for p in (REPO / "tests/js").glob("*.test.mjs"))
+        self.assertTrue(js_tests, "Se esperaban pruebas Node en tests/js/")
+        result = subprocess.run(
+            ["node", "--test", *js_tests],
+            cwd=REPO,
+            capture_output=True,
+            encoding="utf8",
+            timeout=40,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
 
     @unittest.skipUnless(os.getenv("TEST_3DWEB_NETWORK") == "1", "requiere GitHub")
     def test_clean_install_and_repair_from_installed_skill(self):
@@ -179,11 +265,11 @@ class Sandbox(unittest.TestCase):
                 self.assertNotIn("Consulta ", output)
                 self.assertNotIn(prepare.REACT, output)
                 self.assertLess(len(output), 8000)
-        (self.base / prepare.REACT).rename(self.home / "reserva")
+        (self.cache / prepare.REACT).rename(self.home / "reserva")
         output = self.run_script(script, "--react")
         self.assertIn(prepare.REACT, output)
         self.assertNotIn("Consulta ", output)
-        self.assertTrue((self.base / prepare.REACT / "SKILL.md").exists())
+        self.assertTrue((self.cache / prepare.REACT / "SKILL.md").exists())
 
     @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
     def test_step_scene_module_transitions_and_interruption(self):
@@ -758,7 +844,7 @@ const viewer = createOrbitViewer(mockThree, canvas, {{ name: 'demo' }}, {{
 }});
 
 assert.equal(viewer.ok, true);
-assert.equal(canvas.style.touchAction, 'pan-y');
+assert.equal(canvas.style.touchAction, 'pan-y pinch-zoom');
 assert.ok(renders >= 1);
 assert.ok(rafMap.size === 1);
 
@@ -888,7 +974,7 @@ assert.equal(stFallback.renderer.toneMapping, 4);
 stFallback.dispose();
 
 // 2. disposeObject: deduplication, material arrays, 10+ texture slots, envMap excluded, children fallback
-assert.deepEqual(disposeObject(null), {{ geometries: 0, materials: 0, textures: 0 }});
+assert.deepEqual(disposeObject(null), {{ geometries: 0, materials: 0, textures: 0, instanced: 0 }});
 
 const mkDisposable = (extra = {{}}) => {{
   const obj = {{ count: 0, dispose() {{ this.count++; }}, ...extra }};
@@ -930,7 +1016,7 @@ const treeWithTraverse = {{
   }},
 }};
 const counts = disposeObject(treeWithTraverse);
-assert.deepEqual(counts, {{ geometries: 2, materials: 2, textures: 8 }});
+assert.deepEqual(counts, {{ geometries: 2, materials: 2, textures: 8, instanced: 0 }});
 assert.equal(sharedGeo.count, 1);
 assert.equal(uniqueGeo.count, 1);
 assert.equal(matA.count, 1);
@@ -945,7 +1031,7 @@ assert.equal(envTex.count, 0, 'envMap must not be disposed by disposeObject');
 const childGeo = mkDisposable();
 const childMat = mkDisposable();
 const plainTree = {{ children: [{{ geometry: childGeo, material: childMat }}] }};
-assert.deepEqual(disposeObject(plainTree), {{ geometries: 1, materials: 1, textures: 0 }});
+assert.deepEqual(disposeObject(plainTree), {{ geometries: 1, materials: 1, textures: 0, instanced: 0 }});
 assert.equal(childGeo.count, 1);
 assert.equal(childMat.count, 1);
 
@@ -2070,6 +2156,9 @@ assert.equal(cls.focused, true);
 doc.emit('keydown', {{ key: 'Escape', preventDefault() {{}} }});
 assert.equal(drawer.state().open, false);
 assert.equal(trig.attrs['aria-expanded'], 'false');
+assert.equal(pan.inert, true);
+assert.equal(pan.hidden, false);
+pan.emit('transitionend', {{ target: pan }});
 assert.equal(pan.hidden, true);
 assert.equal(trig.focused, true);
 drawer.destroy();

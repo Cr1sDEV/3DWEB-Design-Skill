@@ -3,9 +3,24 @@ import { createRequire } from 'node:module';
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const [input, output, channel] = process.argv.slice(2);
-const fromProject = createRequire(resolve('package.json'));
+
+async function loadDeps() {
+  for (const base of [resolve('package.json'), import.meta.url]) {
+    try {
+      const req = createRequire(base);
+      const { chromium } = req('playwright');
+      const root = resolve(dirname(req.resolve('three')), '..');
+      return { chromium, root };
+    } catch { /* try next resolver */ }
+  }
+  const { chromium } = await import('playwright');
+  const threeEntry = fileURLToPath(import.meta.resolve('three'));
+  const root = resolve(dirname(threeEntry), '..');
+  return { chromium, root };
+}
 
 async function review() {
   if (!input || !/\.png$/i.test(output || '') || (channel && !['chrome','msedge'].includes(channel)))
@@ -20,8 +35,7 @@ async function review() {
     if (part.uri != null && !/^data:/i.test(part.uri)) throw Error('Se requiere GLB autocontenido');
   if (doc.extensionsRequired?.some(e => ['KHR_draco_mesh_compression','KHR_texture_basisu'].includes(e)))
     throw Error('Prueba Draco y KTX2 en el visor del proyecto con sus decodificadores');
-  const { chromium } = fromProject('playwright');
-  const root = resolve(dirname(fromProject.resolve('three')), '..');
+  const { chromium, root } = await loadDeps();
   const browser = await chromium.launch({channel});
   try {
     const page = await browser.newPage({serviceWorkers:'block'});
@@ -64,9 +78,14 @@ async function review() {
       const size = 384;
       const renderer = new T.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
       renderer.setSize(size,size);
-      renderer.toneMapping = T.ACESFilmicToneMapping;
+      renderer.toneMapping = T.AgXToneMapping ?? T.ACESFilmicToneMapping;
       scene.background = new T.Color(0x93979c);
-      scene.environment = new T.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),0.04).texture;
+      const pmrem = new T.PMREMGenerator(renderer);
+      const room = new RoomEnvironment();
+      const envRT = pmrem.fromScene(room, 0.04);
+      scene.environment = envRT.texture;
+      room.dispose();
+      pmrem.dispose();
       const key = new T.DirectionalLight(0xffffff,1.7);
       key.position.set(-3,4,2);
       scene.add(key);
@@ -82,20 +101,26 @@ async function review() {
         [0,0,1,'+Z'], [1,0,0,'+X'], [0,0,-1,'−Z'],
         [1,.48,1,'3/4'], [-1,.48,1,'3/4 opuesto'], [1,.48,1,'3/4 · arcilla']
       ];
-      for (const [i,[x,y,z,label]] of views.entries()) {
-        camera.position.set(x,y,z).setLength(distance).add(center);
-        camera.lookAt(center);
-        if (i === 5) scene.overrideMaterial = clay;
-        renderer.render(scene,camera);
-        if (!renderer.info.render.calls) throw Error('La escena no dibuja objetos');
-        const left = i%3*size, top = Math.floor(i/3)*(size+26);
-        ctx.drawImage(renderer.domElement,left,top);
-        ctx.fillStyle='#181a1e';
-        ctx.fillRect(left,top+size,size,26);
-        ctx.fillStyle='#fff';
-        ctx.fillText(label,left+10,top+size+18);
+      try {
+        for (const [i,[x,y,z,label]] of views.entries()) {
+          camera.position.set(x,y,z).setLength(distance).add(center);
+          camera.lookAt(center);
+          if (i === 5) scene.overrideMaterial = clay;
+          renderer.render(scene,camera);
+          if (!renderer.info.render.calls) throw Error('La escena no dibuja objetos');
+          const left = i%3*size, top = Math.floor(i/3)*(size+26);
+          ctx.drawImage(renderer.domElement,left,top);
+          ctx.fillStyle='#181a1e';
+          ctx.fillRect(left,top+size,size,26);
+          ctx.fillStyle='#fff';
+          ctx.fillText(label,left+10,top+size+18);
+        }
+        return sheet.toDataURL('image/png').split(',')[1];
+      } finally {
+        clay.dispose();
+        envRT.dispose();
+        renderer.dispose();
       }
-      return sheet.toDataURL('image/png').split(',')[1];
     }, !!doc.extensionsUsed?.some(e => /meshopt_compression$/.test(e)));
     if (errors.length) throw Error(errors[0]);
     await writeFile(output, Buffer.from(png,'base64'), {flag:'wx'});

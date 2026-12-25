@@ -11,17 +11,21 @@ export function fitDistance(radius, aspect, fovDeg = 34, margin = 1.08) {
 
 export function bevelBox(THREE, w, h, d, radius = Math.min(w, h, d) * 0.08, segments = 3) {
   const r = Math.max(0.001, Math.min(radius, w * 0.45, h * 0.45, d * 0.45));
-  const hw = w / 2 - r, hh = h / 2 - r;
+  const ow = Math.max(0.0005, w / 2 - r);
+  const oh = Math.max(0.0005, h / 2 - r);
+  const cr = Math.min(r * 0.5, ow * 0.45, oh * 0.45);
+  const hw = ow - cr;
+  const hh = oh - cr;
   const s = new THREE.Shape();
-  s.moveTo(-hw, -hh - r);
-  s.lineTo(hw, -hh - r);
-  s.absarc(hw, -hh, r, -Math.PI / 2, 0);
-  s.lineTo(hw + r, hh);
-  s.absarc(hw, hh, r, 0, Math.PI / 2);
-  s.lineTo(-hw, hh + r);
-  s.absarc(-hw, hh, r, Math.PI / 2, Math.PI);
-  s.lineTo(-hw - r, -hh);
-  s.absarc(-hw, -hh, r, Math.PI, Math.PI * 1.5);
+  s.moveTo(-hw, -oh);
+  s.lineTo(hw, -oh);
+  s.absarc(hw, -hh, cr, -Math.PI / 2, 0);
+  s.lineTo(ow, hh);
+  s.absarc(hw, hh, cr, 0, Math.PI / 2);
+  s.lineTo(-hw, oh);
+  s.absarc(-hw, hh, cr, Math.PI / 2, Math.PI);
+  s.lineTo(-ow, -hh);
+  s.absarc(-hw, -hh, cr, Math.PI, Math.PI * 1.5);
   const geo = new THREE.ExtrudeGeometry(s, {
     depth: Math.max(0.001, d - 2 * r),
     bevelEnabled: true,
@@ -317,7 +321,7 @@ const MATERIAL_TEXTURE_KEYS = [
 ];
 
 export function disposeObject(root) {
-  const counts = { geometries: 0, materials: 0, textures: 0 };
+  const counts = { geometries: 0, materials: 0, textures: 0, instanced: 0 };
   if (!root) return counts;
 
   const seen = new Set();
@@ -348,6 +352,11 @@ export function disposeObject(root) {
   };
   const visit = (node) => {
     if (!node || typeof node !== 'object') return;
+    if (node.isInstancedMesh && !seen.has(node) && typeof node.dispose === 'function') {
+      seen.add(node);
+      node.dispose();
+      counts.instanced++;
+    }
     const geo = node.geometry;
     if (geo && !seen.has(geo) && typeof geo.dispose === 'function') {
       seen.add(geo);
@@ -412,8 +421,10 @@ export function createStudio(THREE, canvas, {
   let envTarget = null;
   if (RoomEnvironment) {
     const pmrem = new THREE.PMREMGenerator(renderer);
-    envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    const room = new RoomEnvironment();
+    envTarget = pmrem.fromScene(room, 0.04);
     scene.environment = envTarget.texture;
+    room.dispose?.();
     pmrem.dispose();
   }
   const key = new THREE.DirectionalLight(keyColor, 1.85); key.position.set(-4.5, 6.2, 3.8);
@@ -583,7 +594,7 @@ export function createOrbitViewer(THREE, canvas, model, {
   const motionQuery = motion || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')) || null;
   const isReduced = () => Boolean(motionQuery?.matches);
 
-  if (canvas.style) canvas.style.touchAction = 'pan-y';
+  if (canvas.style) canvas.style.touchAction = 'pan-y pinch-zoom';
 
   function applyCamera() {
     const aspect = studio.camera.aspect || 1.5;
@@ -692,6 +703,30 @@ export function createOrbitViewer(THREE, canvas, model, {
 
   const stopTap = onPartSelect && typeof onTapFn === 'function' ? onTapFn(canvas, handleTap) : null;
 
+  let captured = false;
+
+  function capturePointer(id) {
+    if (captured || id == null) return;
+    try {
+      if (typeof canvas.setPointerCapture === 'function') {
+        canvas.setPointerCapture(id);
+        captured = true;
+      }
+    } catch {
+      captured = false;
+    }
+  }
+
+  function releasePointer(id) {
+    if (!captured || id == null) return;
+    captured = false;
+    try {
+      canvas.releasePointerCapture?.(id);
+    } catch {
+      // Ignore if pointer already released
+    }
+  }
+
   function onPointerDown(e) {
     if (e.isPrimary === false || (e.button !== undefined && e.button !== 0)) return;
     dragging = true;
@@ -700,6 +735,7 @@ export function createOrbitViewer(THREE, canvas, model, {
     startX = lastX = e.clientX ?? 0;
     startY = lastY = e.clientY ?? 0;
     moved = false;
+    if (dragMode === 'orbit') capturePointer(pointerId);
   }
 
   function onPointerMove(e) {
@@ -717,6 +753,7 @@ export function createOrbitViewer(THREE, canvas, model, {
         return;
       }
       dragMode = 'orbit';
+      capturePointer(pointerId);
     }
     if (Math.hypot(totalDx, totalDy) > 6) moved = true;
     const dx = x - lastX;
@@ -735,12 +772,56 @@ export function createOrbitViewer(THREE, canvas, model, {
 
   function onPointerEnd(e) {
     if (!dragging) return;
+    if (e?.type === 'pointerleave' && captured) return;
     if (e?.pointerId !== undefined && e.pointerId !== pointerId) return;
     const shouldTap = e?.type === 'pointerup' && !moved && onPartSelect && !stopTap;
+    const activeId = pointerId;
     dragging = false;
     pointerId = null;
     dragMode = 'idle';
+    releasePointer(activeId);
     if (shouldTap) handleTap(e);
+  }
+
+  function onWheel(e) {
+    if (!(e?.ctrlKey || e?.metaKey)) return;
+    e.preventDefault?.();
+    const dy = Number(e.deltaY) || 0;
+    if (!dy) return;
+    zoomBy(Math.exp(clamp(dy, -120, 120) * 0.002));
+  }
+
+  function onDblClick() {
+    reset();
+  }
+
+  function onKeyDown(e) {
+    if (!e || disposed) return;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault?.();
+      setPose({ az: targetAz - 0.22 });
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault?.();
+      setPose({ az: targetAz + 0.22 });
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault?.();
+      setPose({ el: clamp(targetEl + 0.16, minEl, maxEl) });
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault?.();
+      setPose({ el: clamp(targetEl - 0.16, minEl, maxEl) });
+    } else if (e.key === '+' || e.key === '=') {
+      e.preventDefault?.();
+      zoomBy(0.88);
+    } else if (e.key === '-' || e.key === '_') {
+      e.preventDefault?.();
+      zoomBy(1.14);
+    } else if (e.key === '0' || e.key === 'Home' || e.key === 'r' || e.key === 'R') {
+      e.preventDefault?.();
+      reset();
+    } else if (e.key === ' ') {
+      e.preventDefault?.();
+      setSpin(!spin);
+    }
   }
 
   const listenerOpts = { passive: true };
@@ -749,6 +830,10 @@ export function createOrbitViewer(THREE, canvas, model, {
   canvas.addEventListener?.('pointerup', onPointerEnd, listenerOpts);
   canvas.addEventListener?.('pointercancel', onPointerEnd, listenerOpts);
   canvas.addEventListener?.('pointerleave', onPointerEnd, listenerOpts);
+  canvas.addEventListener?.('lostpointercapture', onPointerEnd, listenerOpts);
+  canvas.addEventListener?.('wheel', onWheel, { passive: false });
+  canvas.addEventListener?.('dblclick', onDblClick, listenerOpts);
+  canvas.addEventListener?.('keydown', onKeyDown);
 
   let io = null;
   if (typeof IntersectionObserver !== 'undefined') {
@@ -902,6 +987,10 @@ export function createOrbitViewer(THREE, canvas, model, {
     canvas.removeEventListener?.('pointerup', onPointerEnd);
     canvas.removeEventListener?.('pointercancel', onPointerEnd);
     canvas.removeEventListener?.('pointerleave', onPointerEnd);
+    canvas.removeEventListener?.('lostpointercapture', onPointerEnd);
+    canvas.removeEventListener?.('wheel', onWheel);
+    canvas.removeEventListener?.('dblclick', onDblClick);
+    canvas.removeEventListener?.('keydown', onKeyDown);
     studio.dispose();
   }
 
