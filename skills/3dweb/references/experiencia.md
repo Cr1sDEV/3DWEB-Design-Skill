@@ -31,3 +31,8 @@ Mantén encuadre al comparar; ante carga lenta refleja selección al instante, d
 ## Prueba de entrega
 
 Tras cambios relevantes ejecuta con Playwright: `node "<skill>/scripts/review_site.mjs" index.html carpeta-nueva --states --compare anterior/report.json` (admite localhost y `chrome`/`msedge`). Verifica escritorio, móvil, movimiento reducido, sin WebGL, canvas no vacío, controles nombrados, cambio de estado y cero regresiones en `report.json`. Revisa teclado, foco, contraste, zoom 200 %, consola y red sin cobros reales; corrige y re-verifica.
+
+- **Compuerta QA 3D (cuando exista WebGL o GLB):**
+  - Escena procedural: `auditScene(root, { scene })` (`ok === true`, `rawBoxes === 0`, `hasShadow`, cero `NaN`) y `renderStats(renderer)` dentro de presupuesto.
+  - Activos GLB: `python "<skill>/scripts/model_stats.py" modelo.glb --strict` y `node "<skill>/scripts/review_glb.mjs" modelo.glb vistas.png --grid --json reporte.json` comprobando apoyo `minY ≈ 0`, centrado XZ, normales limpias en arcilla y metales iluminados.
+  - Página viva: `review_site.mjs` confirmando `drawCalls > 0` en cada canvas WebGL visible (nunca un canvas transparente vacío), cero `webglcontextlost`, encuadre móvil `390 px` sin recortes ni desborde horizontal, y fallback funcional sin WebGL.

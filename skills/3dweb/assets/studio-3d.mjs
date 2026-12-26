@@ -9,6 +9,24 @@ export function fitDistance(radius, aspect, fovDeg = 34, margin = 1.08) {
   return (radius / Math.sin(Math.min(fovV, fovH) / 2)) * margin;
 }
 
+function traceRoundedRect(target, w, h, cr) {
+  const ow = w / 2;
+  const oh = h / 2;
+  const r = Math.max(0.0005, Math.min(cr, ow * 0.48, oh * 0.48));
+  const hw = ow - r;
+  const hh = oh - r;
+  target.moveTo(-hw, -oh);
+  target.lineTo(hw, -oh);
+  target.absarc(hw, -hh, r, -Math.PI / 2, 0);
+  target.lineTo(ow, hh);
+  target.absarc(hw, hh, r, 0, Math.PI / 2);
+  target.lineTo(-hw, oh);
+  target.absarc(-hw, hh, r, Math.PI / 2, Math.PI);
+  target.lineTo(-ow, -hh);
+  target.absarc(-hw, -hh, r, Math.PI, Math.PI * 1.5);
+  return target;
+}
+
 export function bevelBox(THREE, w, h, d, radius = Math.min(w, h, d) * 0.08, segments = 3) {
   const r = Math.max(0.001, Math.min(radius, w * 0.45, h * 0.45, d * 0.45));
   const ow = Math.max(0.0005, w / 2 - r);
@@ -32,24 +50,102 @@ export function bevelBox(THREE, w, h, d, radius = Math.min(w, h, d) * 0.08, segm
     bevelSegments: segments,
     bevelSize: r,
     bevelThickness: r,
+    curveSegments: Math.max(4, segments * 2),
   });
   geo.center();
   return geo;
 }
 
-export function latheProfile(THREE, points, { segments = 32, phiLength = Math.PI * 2, center = false } = {}) {
+export function roundedSlab(THREE, w, h, d, {
+  radius = Math.min(w, d) * 0.12,
+  bevel = Math.min(w, h, d) * 0.10,
+  bevelSegments = 3,
+  curveSegments = 10,
+} = {}) {
+  const b = Math.max(0.001, Math.min(bevel, w * 0.45, h * 0.45, d * 0.45));
+  const sw = Math.max(0.001, w - 2 * b);
+  const sd = Math.max(0.001, d - 2 * b);
+  const cr = Math.max(0.001, Math.min(Math.max(0.001, radius - b), sw * 0.45, sd * 0.45));
+  const s = traceRoundedRect(new THREE.Shape(), sw, sd, cr);
+  const geo = new THREE.ExtrudeGeometry(s, {
+    depth: Math.max(0.001, h - 2 * b),
+    bevelEnabled: true,
+    bevelSegments: Math.max(1, Math.round(bevelSegments)),
+    bevelSize: b,
+    bevelThickness: b,
+    curveSegments: Math.max(4, Math.round(curveSegments)),
+  });
+  geo.center?.();
+  geo.rotateX?.(-Math.PI / 2);
+  return geo;
+}
+
+export function recessedFrame(THREE, outerW, outerD, innerW, innerD, h, {
+  outerRadius,
+  innerRadius,
+  bevel,
+  bevelSegments = 2,
+  curveSegments = 10,
+  horizontal = true,
+} = {}) {
+  const marginW = Math.max(0.004, (outerW - innerW) * 0.5);
+  const marginD = Math.max(0.004, (outerD - innerD) * 0.5);
+  const maxBevel = Math.min(marginW * 0.42, marginD * 0.42, h * 0.45);
+  const rawBevel = bevel !== undefined ? bevel : Math.min(marginW, marginD, h) * 0.2;
+  const b = Math.max(0, Math.min(rawBevel, maxBevel));
+  const hasBevel = b > 1e-5;
+
+  const sw = Math.max(0.002, outerW - 2 * b);
+  const sd = Math.max(0.002, outerD - 2 * b);
+  const holeW = Math.min(sw - 0.002, Math.max(0.001, innerW + 2 * b));
+  const holeD = Math.min(sd - 0.002, Math.max(0.001, innerD + 2 * b));
+  const orVal = outerRadius ?? Math.min(outerW, outerD) * 0.08;
+  const irVal = innerRadius ?? Math.min(innerW, innerD) * 0.06;
+  const orIn = Math.max(0.001, Math.min(Math.max(0.001, orVal - b), sw * 0.45, sd * 0.45));
+  const irIn = Math.max(0.001, Math.min(irVal + b, holeW * 0.45, holeD * 0.45));
+
+  const outer = traceRoundedRect(new THREE.Shape(), sw, sd, orIn);
+  const PathCtor = typeof THREE.Path === 'function' ? THREE.Path : THREE.Shape;
+  const hole = traceRoundedRect(new PathCtor(), holeW, holeD, irIn);
+  outer.holes?.push?.(hole);
+
+  const geo = new THREE.ExtrudeGeometry(outer, {
+    depth: Math.max(0.001, h - 2 * b),
+    bevelEnabled: hasBevel,
+    bevelSegments: hasBevel ? Math.max(1, Math.round(bevelSegments)) : 0,
+    bevelSize: hasBevel ? b : 0,
+    bevelThickness: hasBevel ? b : 0,
+    curveSegments: Math.max(4, Math.round(curveSegments)),
+  });
+  geo.center?.();
+  if (horizontal) geo.rotateX?.(-Math.PI / 2);
+  return geo;
+}
+
+export function latheProfile(THREE, points, {
+  segments = 32,
+  phiStart = 0,
+  phiLength = Math.PI * 2,
+  center = false,
+} = {}) {
   const vecs = (Array.isArray(points) ? points : []).map((p) => {
     const r = Array.isArray(p) ? p[0] : p?.x;
     const y = Array.isArray(p) ? p[1] : p?.y;
     return new THREE.Vector2(Math.max(0, Number(r) || 0), Number(y) || 0);
   });
-  const geo = new THREE.LatheGeometry(vecs, Math.max(3, Math.round(segments)), 0, phiLength);
+  const geo = new THREE.LatheGeometry(vecs, Math.max(3, Math.round(segments)), phiStart, phiLength);
   if (center) geo.center?.();
-  geo.computeVertexNormals?.();
+  if (!geo.attributes?.normal) geo.computeVertexNormals?.();
   return geo;
 }
 
-export function extrudeProfile(THREE, pointsOrShape, { depth = 0.1, bevel = 0.012, segments = 2, center = true } = {}) {
+export function extrudeProfile(THREE, pointsOrShape, {
+  depth = 0.1,
+  bevel = 0.012,
+  segments = 2,
+  center = true,
+  curveSegments,
+} = {}) {
   let shape = pointsOrShape;
   if (Array.isArray(pointsOrShape)) {
     shape = new THREE.Shape();
@@ -62,12 +158,14 @@ export function extrudeProfile(THREE, pointsOrShape, { depth = 0.1, bevel = 0.01
     if (pointsOrShape.length > 2) shape.closePath?.();
   }
   const hasBevel = Boolean(bevel && bevel > 0);
+  const segs = hasBevel ? Math.max(1, Math.round(segments)) : 0;
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: Math.max(0.001, depth),
     bevelEnabled: hasBevel,
-    bevelSegments: hasBevel ? Math.max(1, Math.round(segments)) : 0,
+    bevelSegments: segs,
     bevelSize: hasBevel ? bevel : 0,
     bevelThickness: hasBevel ? bevel : 0,
+    curveSegments: curveSegments ?? Math.max(4, Math.max(1, Math.round(segments)) * 3),
   });
   if (center) geo.center?.();
   geo.computeVertexNormals?.();
@@ -89,7 +187,7 @@ export function tubeArc(THREE, points, { radius = 0.03, tubular = 28, radial = 1
     Math.max(3, Math.round(radial)),
     closed,
   );
-  geo.computeVertexNormals?.();
+  if (!geo.attributes?.normal) geo.computeVertexNormals?.();
   return geo;
 }
 
@@ -100,10 +198,16 @@ function readVec3(val, fallback) {
   return [val.x ?? fallback[0], val.y ?? fallback[1], val.z ?? fallback[2]];
 }
 
-export function instanceTransforms(THREE, geometry, material, items, { partId = '' } = {}) {
+export function instanceTransforms(THREE, geometry, material, items, {
+  partId = '',
+  castShadow,
+  receiveShadow,
+} = {}) {
   const list = Array.isArray(items) ? items : [];
   const mesh = new THREE.InstancedMesh(geometry, material, list.length);
   const dummy = new THREE.Object3D();
+  const canColor = typeof mesh.setColorAt === 'function' && typeof THREE.Color === 'function';
+  const hasAnyColor = canColor && list.some((it) => !Array.isArray(it) && it && it.color != null);
   for (let i = 0; i < list.length; i++) {
     const item = list[i] || {};
     let pos, rot, scale;
@@ -125,56 +229,314 @@ export function instanceTransforms(THREE, geometry, material, items, { partId = 
     dummy.scale.set(scale[0], scale[1], scale[2]);
     dummy.updateMatrix();
     mesh.setMatrixAt(i, typeof dummy.matrix?.clone === 'function' ? dummy.matrix.clone() : dummy.matrix);
+    if (hasAnyColor) {
+      const col = (!Array.isArray(item) && item.color != null) ? item.color : 0xffffff;
+      mesh.setColorAt(i, new THREE.Color(col));
+    }
   }
   if (mesh.instanceMatrix) mesh.instanceMatrix.needsUpdate = true;
+  if (hasAnyColor && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  if (typeof castShadow === 'boolean') mesh.castShadow = castShadow;
+  if (typeof receiveShadow === 'boolean') mesh.receiveShadow = receiveShadow;
   if (partId) {
     mesh.userData = mesh.userData || {};
     mesh.userData.partId = partId;
   }
+  mesh.computeBoundingBox?.();
   mesh.computeBoundingSphere?.();
   return mesh;
 }
 
-export function surfaceTextures(THREE, { kind = 'grain', size = 128, repeat = 6, seed = 4219 } = {}) {
-  if (typeof document === 'undefined') return null;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d');
-  if (!g) return null;
-  const img = g.createImageData(size, size);
-  let s = seed;
-  const rnd = () => ((s = (s * 16807) % 2147483647) % 256);
-  let weaveCells = Math.max(4, Math.round(size / 8));
-  if (weaveCells % 2 !== 0) weaveCells++;
-  const cellSize = size / weaveCells;
+function isSkippedBoundsNode(node, root) {
+  for (let p = node; p; p = p.parent) {
+    if (p.userData?.isContactShadow || p.userData?.skipPick) return true;
+    if (p === root) break;
+  }
+  return false;
+}
 
-  for (let y = 0; y < size; y++) {
-    const rowBias = kind === 'brushed' ? 116 + (rnd() % 28) : 0;
-    for (let x = 0; x < size; x++) {
-      const i = (y * size + x) * 4;
-      let v;
+export function measureBounds(THREE, root, { includeShadow = false } = {}) {
+  const empty = {
+    valid: false,
+    box: null,
+    min: [0, 0, 0],
+    max: [0, 0, 0],
+    center: [0, 0, 0],
+    size: [0, 0, 0],
+    radius: 1,
+  };
+  if (!root || typeof THREE?.Box3 !== 'function' || typeof THREE?.Vector3 !== 'function') {
+    return empty;
+  }
+  try {
+    root.updateMatrixWorld?.(true);
+    const box = new THREE.Box3();
+    const tmpBox = new THREE.Box3();
+    let matched = false;
+    if (typeof root.traverse === 'function') {
+      root.traverse((n) => {
+        if (!n || !n.isMesh || n.visible === false) return;
+        if (!includeShadow && isSkippedBoundsNode(n, root)) return;
+        if (n.isInstancedMesh && !n.boundingBox) n.computeBoundingBox?.();
+        tmpBox.setFromObject(n);
+        if (!tmpBox.isEmpty?.()) {
+          box.union(tmpBox);
+          matched = true;
+        }
+      });
+    }
+    if (!matched || box.isEmpty?.()) {
+      box.setFromObject(root);
+    }
+    if (box.isEmpty?.()) return { ...empty, box };
+
+    const center = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    box.getCenter(center);
+    box.getSize(size);
+    let r = Math.hypot(size.x, size.y, size.z) * 0.5;
+    if (typeof THREE.Sphere === 'function' && typeof box.getBoundingSphere === 'function') {
+      const sphere = new THREE.Sphere();
+      box.getBoundingSphere(sphere);
+      if (Number.isFinite(sphere.radius) && sphere.radius > 0) r = sphere.radius;
+    }
+    const min = [box.min.x, box.min.y, box.min.z];
+    const max = [box.max.x, box.max.y, box.max.z];
+    const c = [center.x, center.y, center.z];
+    const sz = [size.x, size.y, size.z];
+    if (!Number.isFinite(r) || r <= 0 || !c.every(Number.isFinite) || !min.every(Number.isFinite)) {
+      return { ...empty, box };
+    }
+    return { valid: true, box, min, max, center: c, size: sz, radius: r };
+  } catch {
+    return empty;
+  }
+}
+
+export function groundObject(THREE, root, y = 0, opts = {}) {
+  const before = measureBounds(THREE, root, opts);
+  if (!before.valid || !root?.position) {
+    return { grounded: false, offsetY: 0, bounds: before };
+  }
+  const offsetY = (Number.isFinite(y) ? y : 0) - before.min[1];
+  root.position.y = (root.position.y || 0) + offsetY;
+  if (opts?.centerXZ) {
+    root.position.x = (root.position.x || 0) - before.center[0];
+    root.position.z = (root.position.z || 0) - before.center[2];
+  }
+  root.updateMatrixWorld?.(true);
+  return { grounded: true, offsetY, bounds: measureBounds(THREE, root, opts) };
+}
+
+export function canvasTexture(THREE, width, height, drawFn, {
+  srgb = true,
+  repeat = null,
+  anisotropy = 4,
+  flipY,
+} = {}) {
+  if (
+    typeof document === 'undefined' ||
+    typeof THREE?.CanvasTexture !== 'function' ||
+    typeof drawFn !== 'function'
+  ) {
+    return null;
+  }
+  const c = document.createElement?.('canvas');
+  if (!c) return null;
+  c.width = Math.max(1, Math.round(Number(width) || 256));
+  c.height = Math.max(1, Math.round(Number(height) || 256));
+  const ctx = c.getContext?.('2d');
+  if (!ctx || typeof ctx.fillRect !== 'function') return null;
+  try {
+    drawFn(ctx, c.width, c.height);
+  } catch {
+    return null;
+  }
+  const tex = new THREE.CanvasTexture(c);
+  if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  if (repeat != null) {
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    if (Array.isArray(repeat)) tex.repeat?.set?.(repeat[0] ?? 1, repeat[1] ?? 1);
+    else tex.repeat?.set?.(repeat, repeat);
+  }
+  if (typeof anisotropy === 'number' && anisotropy > 0) tex.anisotropy = anisotropy;
+  if (typeof flipY === 'boolean') tex.flipY = flipY;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function hash2D(ix, iy, seed) {
+  let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+function tileNoise(u, v, px, py, seed) {
+  const fx = u * px;
+  const fy = v * py;
+  const x0 = Math.floor(fx);
+  const y0 = Math.floor(fy);
+  const tx = fx - x0;
+  const ty = fy - y0;
+  const sx = tx * tx * (3 - 2 * tx);
+  const sy = ty * ty * (3 - 2 * ty);
+  const ix0 = ((x0 % px) + px) % px;
+  const ix1 = (ix0 + 1) % px;
+  const iy0 = ((y0 % py) + py) % py;
+  const iy1 = (iy0 + 1) % py;
+  const n00 = hash2D(ix0, iy0, seed);
+  const n10 = hash2D(ix1, iy0, seed);
+  const n01 = hash2D(ix0, iy1, seed);
+  const n11 = hash2D(ix1, iy1, seed);
+  const nx0 = n00 + (n10 - n00) * sx;
+  const nx1 = n01 + (n11 - n01) * sx;
+  return nx0 + (nx1 - nx0) * sy;
+}
+
+export function surfaceTextures(THREE, {
+  kind = 'grain',
+  size = 128,
+  repeat = 6,
+  seed = 4219,
+  anisotropy = 4,
+} = {}) {
+  if (typeof document === 'undefined' || typeof THREE?.CanvasTexture !== 'function') return null;
+  const sz = Math.max(8, Math.round(Number(size) || 128));
+  const c = document.createElement?.('canvas');
+  if (!c) return null;
+  c.width = c.height = sz;
+  const g = c.getContext?.('2d');
+  if (!g || typeof g.createImageData !== 'function' || typeof g.putImageData !== 'function') return null;
+  const img = g.createImageData(sz, sz);
+  const baseSeed = ((Math.abs(Math.round(Number(seed) || 4219)) % 2147483646) || 1);
+  const s1 = baseSeed;
+  const s2 = (baseSeed * 48271) % 2147483647;
+  const s3 = (s2 * 16807) % 2147483647;
+
+  let weaveCells = Math.max(4, Math.round(sz / 8));
+  if (weaveCells % 2 !== 0) weaveCells++;
+  const cellSize = sz / weaveCells;
+
+  let pebbleCells = 0;
+  let pebblePts = null;
+  if (kind === 'leather') {
+    pebbleCells = Math.max(5, Math.min(18, Math.round(sz / 7)));
+    pebblePts = new Float32Array(pebbleCells * pebbleCells * 3);
+    for (let cy = 0; cy < pebbleCells; cy++) {
+      for (let cx = 0; cx < pebbleCells; cx++) {
+        const idx = (cy * pebbleCells + cx) * 3;
+        pebblePts[idx] = cx + 0.14 + 0.72 * hash2D(cx, cy, s1);
+        pebblePts[idx + 1] = cy + 0.14 + 0.72 * hash2D(cx, cy, s2);
+        pebblePts[idx + 2] = hash2D(cx, cy, s3);
+      }
+    }
+  }
+
+  const p1 = Math.max(4, Math.round(sz / 8));
+  const p2 = Math.max(8, Math.round(sz / 4));
+  const by1 = Math.max(8, Math.round(sz * 0.25));
+  const by2 = Math.max(16, Math.round(sz * 0.5));
+  const by3 = Math.max(24, Math.round(sz * 0.75));
+  const knurlFreq = Math.max(4, Math.round(sz / 12));
+
+  for (let y = 0; y < sz; y++) {
+    const vNorm = y / sz;
+    for (let x = 0; x < sz; x++) {
+      const uNorm = x / sz;
+      const i = (y * sz + x) * 4;
+      let val;
       if (kind === 'brushed') {
-        v = clamp(rowBias + (rnd() % 10) - 5, 0, 255);
+        const streak =
+          0.44 * tileNoise(uNorm, vNorm, 2, by1, s1) +
+          0.36 * tileNoise(uNorm, vNorm, 5, by2, s2) +
+          0.20 * tileNoise(uNorm, vNorm, 10, by3, s3);
+        val = 74 + streak * 116;
       } else if (kind === 'weave') {
-        const gx = x / cellSize, gy = y / cellSize;
-        const bx = Math.floor(gx), by = Math.floor(gy);
-        const lx = gx - bx, ly = gy - by;
+        const gx = x / cellSize;
+        const gy = y / cellSize;
+        const bx = Math.floor(gx);
+        const by = Math.floor(gy);
+        const lx = gx - bx;
+        const ly = gy - by;
         const over = ((bx + by) & 1) === 0;
         const across = over ? ly : lx;
         const along = over ? lx : ly;
-        const ridge = Math.sin(Math.PI * across) * (0.65 + 0.35 * Math.sin(Math.PI * along));
-        v = clamp(Math.round(88 + ridge * 82 + (rnd() % 14) - 7), 0, 255);
+        const fiber = 0.5 + 0.5 * Math.sin(Math.PI * 6 * across);
+        const ridge = Math.sin(Math.PI * across) * (0.62 + 0.38 * Math.sin(Math.PI * along));
+        const micro = hash2D(x, y, s3) - 0.5;
+        val = 66 + ridge * 118 + fiber * 12 + micro * 10;
+      } else if (kind === 'wood') {
+        const warp =
+          0.65 * tileNoise(uNorm, vNorm, 3, 2, s1) +
+          0.35 * tileNoise(uNorm, vNorm, 6, 4, s2);
+        const ringPhase = (uNorm * 7 + warp * 1.45) * Math.PI * 2;
+        const ring = Math.pow(0.5 + 0.5 * Math.sin(ringPhase), 0.7);
+        const fineGrain = tileNoise(uNorm, vNorm, p2, 3, s2);
+        const poreRaw = tileNoise(uNorm, vNorm, p2, Math.max(4, Math.round(sz / 10)), s3);
+        const pore = poreRaw < 0.16 ? (0.16 - poreRaw) * 2.4 : 0;
+        val = 76 + ring * 94 + fineGrain * 26 - pore * 58;
+      } else if (kind === 'leather') {
+        const gx = uNorm * pebbleCells;
+        const gy = vNorm * pebbleCells;
+        const bx = Math.floor(gx);
+        const by = Math.floor(gy);
+        let d1 = 99;
+        let d2 = 99;
+        let tone = 0.5;
+        for (let oy = -1; oy <= 1; oy++) {
+          const ncy = ((by + oy) % pebbleCells + pebbleCells) % pebbleCells;
+          const wrapY = by + oy - ncy;
+          for (let ox = -1; ox <= 1; ox++) {
+            const ncx = ((bx + ox) % pebbleCells + pebbleCells) % pebbleCells;
+            const wrapX = bx + ox - ncx;
+            const idx = (ncy * pebbleCells + ncx) * 3;
+            const dx = (pebblePts[idx] + wrapX) - gx;
+            const dy = (pebblePts[idx + 1] + wrapY) - gy;
+            const dist = Math.hypot(dx, dy);
+            if (dist < d1) {
+              d2 = d1;
+              d1 = dist;
+              tone = pebblePts[idx + 2];
+            } else if (dist < d2) {
+              d2 = dist;
+            }
+          }
+        }
+        const edge = clamp((d2 - d1) * 2.15, 0, 1);
+        const dome = edge * edge * (3 - 2 * edge);
+        const micro = tileNoise(uNorm, vNorm, p2, p2, s3) - 0.5;
+        val = 58 + dome * (114 + tone * 28) + micro * 14;
+      } else if (kind === 'knurl') {
+        const a = ((uNorm + vNorm) * knurlFreq) % 1;
+        const b = (((uNorm - vNorm) * knurlFreq) % 1 + 1) % 1;
+        const ta = 1 - 2 * Math.abs(a - 0.5);
+        const tb = 1 - 2 * Math.abs(b - 0.5);
+        const pyramid = Math.min(1, Math.min(ta, tb) * 1.28);
+        const micro = (hash2D(x, y, s3) - 0.5) * 10;
+        val = 52 + pyramid * 156 + micro;
+      } else if (kind === 'anodized') {
+        const n =
+          0.30 * tileNoise(uNorm, vNorm, p1, p1, s1) +
+          0.42 * tileNoise(uNorm, vNorm, p2, p2, s2) +
+          0.28 * hash2D(x, y, s3);
+        val = 96 + n * 68;
       } else {
-        v = 112 + (rnd() % 32);
+        const n =
+          0.44 * tileNoise(uNorm, vNorm, p1, p1, s1) +
+          0.34 * tileNoise(uNorm, vNorm, p2, p2, s2) +
+          0.22 * hash2D(x, y, s3);
+        val = 82 + n * 96;
       }
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      const vByte = clamp(Math.round(val), 0, 255);
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = vByte;
       img.data[i + 3] = 255;
     }
   }
   g.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(repeat, repeat);
+  tex.repeat?.set?.(repeat, repeat);
+  if (typeof anisotropy === 'number' && anisotropy > 0) tex.anisotropy = anisotropy;
   return tex;
 }
 
@@ -186,7 +548,7 @@ const PBR_PRESETS = {
       sheen: 0.28, sheenRoughness: 0.62, sheenColor: 0x7b5b49,
     },
     fallbackParams: { color: 0x4a3228, roughness: 0.62, metalness: 0.04, envMapIntensity: 0.9 },
-    tex: { kind: 'grain', repeat: 8, bumpScale: 0.018, seed: 4219 },
+    tex: { kind: 'leather', repeat: 6, bumpScale: 0.016, seed: 4219 },
   },
   brushedMetal: {
     params: { color: 0xc8ccd2, roughness: 0.28, metalness: 0.92, envMapIntensity: 1.15 },
@@ -194,7 +556,7 @@ const PBR_PRESETS = {
   },
   anodized: {
     params: { color: 0x2b313a, roughness: 0.34, metalness: 0.82, envMapIntensity: 1.05 },
-    tex: { kind: 'grain', repeat: 10, bumpScale: 0.005, seed: 5171 },
+    tex: { kind: 'anodized', repeat: 10, bumpScale: 0.005, seed: 5171 },
   },
   mattePlastic: {
     params: { color: 0xd8d5ce, roughness: 0.58, metalness: 0.02, envMapIntensity: 0.85 },
@@ -216,7 +578,7 @@ const PBR_PRESETS = {
       clearcoat: 0.28, clearcoatRoughness: 0.34,
     },
     fallbackParams: { color: 0x8a5e3c, roughness: 0.66, metalness: 0.02, envMapIntensity: 0.8 },
-    tex: { kind: 'brushed', repeat: 4, bumpScale: 0.015, seed: 3581 },
+    tex: { kind: 'wood', repeat: 3, bumpScale: 0.014, seed: 3581 },
   },
   fabric: {
     physical: true,
@@ -248,21 +610,30 @@ const PBR_PRESETS = {
 export function pbrMaterial(THREE, preset = 'mattePlastic', overrides = {}) {
   const key = Object.prototype.hasOwnProperty.call(PBR_PRESETS, preset) ? preset : 'mattePlastic';
   const spec = PBR_PRESETS[key];
-  const { texture = true, repeat, size, seed, kind, ...matOverrides } = overrides || {};
+  const { texture = true, repeat, size, seed, kind, anisotropy, ...matOverrides } = overrides || {};
+  const autoRoughnessMap = matOverrides.roughnessMap === true;
+  if (autoRoughnessMap) delete matOverrides.roughnessMap;
   const usePhysical = Boolean(spec.physical && typeof THREE.MeshPhysicalMaterial === 'function');
   const base = usePhysical ? spec.params : (spec.fallbackParams || spec.params);
   const params = { ...base, ...matOverrides };
 
-  if (texture !== false && spec.tex && params.bumpMap === undefined && typeof document !== 'undefined') {
-    const tex = surfaceTextures(THREE, {
+  let generatedTex = null;
+  if (texture !== false && spec.tex && (params.bumpMap === undefined || autoRoughnessMap) && typeof document !== 'undefined') {
+    generatedTex = surfaceTextures(THREE, {
       kind: kind ?? spec.tex.kind,
       size: size ?? 128,
       repeat: repeat ?? spec.tex.repeat,
       seed: seed ?? spec.tex.seed,
+      anisotropy: anisotropy ?? 4,
     });
-    if (tex) {
-      params.bumpMap = tex;
-      if (params.bumpScale === undefined) params.bumpScale = spec.tex.bumpScale;
+    if (generatedTex) {
+      if (params.bumpMap === undefined) {
+        params.bumpMap = generatedTex;
+        if (params.bumpScale === undefined) params.bumpScale = spec.tex.bumpScale;
+      }
+      if (autoRoughnessMap) {
+        params.roughnessMap = generatedTex;
+      }
     }
   }
 
@@ -275,31 +646,137 @@ export function pbrMaterial(THREE, preset = 'mattePlastic', overrides = {}) {
   return mat;
 }
 
-export function contactShadow(THREE, width = 3, depth = 3, y = -0.02, opacity = 0.85) {
-  let map = null;
-  if (typeof document !== 'undefined') {
-    const s = 256, c = document.createElement('canvas');
-    c.width = c.height = s;
-    const g = c.getContext('2d');
-    if (g) {
-      const grad = g.createRadialGradient(s / 2, s / 2, s * 0.08, s / 2, s / 2, s * 0.48);
-      grad.addColorStop(0, 'rgba(18, 20, 24, 0.34)');
-      grad.addColorStop(0.5, 'rgba(18, 20, 24, 0.14)');
-      grad.addColorStop(1, 'rgba(18, 20, 24, 0)');
-      g.fillStyle = grad;
-      g.fillRect(0, 0, s, s);
-      map = new THREE.CanvasTexture(c);
-      if (THREE.SRGBColorSpace) map.colorSpace = THREE.SRGBColorSpace;
+function parseRgbColor(color, fallback = [18, 20, 24]) {
+  if (typeof color === 'number' && Number.isFinite(color)) {
+    return [(color >> 16) & 255, (color >> 8) & 255, color & 255];
+  }
+  if (typeof color === 'string') {
+    const trimmed = color.trim();
+    const hex6 = /^#([0-9a-f]{6})$/i.exec(trimmed);
+    if (hex6) {
+      const n = parseInt(hex6[1], 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    const hex3 = /^#([0-9a-f]{3})$/i.exec(trimmed);
+    if (hex3) {
+      const s = hex3[1];
+      return [parseInt(s[0] + s[0], 16), parseInt(s[1] + s[1], 16), parseInt(s[2] + s[2], 16)];
+    }
+    const rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(trimmed);
+    if (rgb) {
+      return [clamp(Number(rgb[1]), 0, 255), clamp(Number(rgb[2]), 0, 255), clamp(Number(rgb[3]), 0, 255)];
     }
   }
-  const mat = new THREE.MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false });
+  return fallback;
+}
+
+export function contactShadow(THREE, width = 3, depth = 3, y = -0.02, opacity = 0.85, opts = {}) {
+  let posY = y;
+  let alphaOp = opacity;
+  let cfg = opts || {};
+  if (y && typeof y === 'object') {
+    cfg = y;
+    posY = cfg.y ?? -0.02;
+    alphaOp = cfg.opacity ?? 0.85;
+  }
+  const shape = cfg.shape === 'roundedRect' ? 'roundedRect' : 'radial';
+  const umbra = clamp(Number.isFinite(cfg.umbra) ? cfg.umbra : 0.42, 0.05, 1);
+  const softness = clamp(Number.isFinite(cfg.softness) ? cfg.softness : 0.55, 0.1, 1);
+  const cornerRadius = clamp(Number.isFinite(cfg.radius) ? cfg.radius : 0.22, 0.04, 0.46);
+  const [cr, cg, cb] = parseRgbColor(cfg.color, [18, 20, 24]);
+  const s = clamp(Math.round(Number(cfg.size) || 128), 32, 512);
+
+  let map = null;
+  if (typeof document !== 'undefined' && typeof THREE?.CanvasTexture === 'function') {
+    const c = document.createElement?.('canvas');
+    if (c) {
+      c.width = c.height = s;
+      const g = c.getContext?.('2d');
+      if (g && typeof g.createImageData === 'function' && typeof g.putImageData === 'function') {
+        const img = g.createImageData(s, s);
+        const umbraSigma = 0.20 + softness * 0.14;
+        const penumbraSigma = 0.34 + softness * 0.20;
+        const bx = 0.52;
+        const by = 0.52;
+        const rCorner = Math.min(cornerRadius, bx * 0.85, by * 0.85);
+        for (let py = 0; py < s; py++) {
+          const ny = ((py + 0.5) / s) * 2 - 1;
+          for (let px = 0; px < s; px++) {
+            const nx = ((px + 0.5) / s) * 2 - 1;
+            const i = (py * s + px) * 4;
+            let a = 0;
+            if (shape === 'roundedRect') {
+              const qx = Math.abs(nx) - (bx - rCorner);
+              const qy = Math.abs(ny) - (by - rCorner);
+              const sd = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rCorner;
+              const edgeDist = Math.max(0, sd);
+              const core = sd <= 0
+                ? umbra * (0.86 + 0.14 * clamp(-sd / 0.28, 0, 1))
+                : umbra * 0.86 * Math.exp(-(edgeDist * edgeDist) / (2 * (umbraSigma * 0.65) ** 2));
+              const haloT = clamp(1 - edgeDist / (0.42 + softness * 0.12), 0, 1);
+              const halo = umbra * 0.42 * haloT * haloT * (3 - 2 * haloT);
+              const borderFade = clamp((0.99 - Math.max(Math.abs(nx), Math.abs(ny))) / 0.16, 0, 1);
+              a = clamp((core + halo * (sd <= 0 ? 0.35 : 1)) * borderFade, 0, 1);
+            } else {
+              const d = Math.hypot(nx, ny);
+              const core = umbra * Math.exp(-(d * d) / (2 * umbraSigma * umbraSigma));
+              const haloT = clamp(1 - d / 0.98, 0, 1);
+              const halo = umbra * 0.46 * Math.exp(-(d * d) / (2 * penumbraSigma * penumbraSigma)) * haloT * haloT * (3 - 2 * haloT);
+              const borderFade = clamp((0.99 - d) / 0.16, 0, 1);
+              a = clamp((core + halo) * borderFade, 0, 1);
+            }
+            img.data[i] = cr;
+            img.data[i + 1] = cg;
+            img.data[i + 2] = cb;
+            img.data[i + 3] = Math.round(a * 255);
+          }
+        }
+        g.putImageData(img, 0, 0);
+        map = new THREE.CanvasTexture(c);
+        if (THREE.SRGBColorSpace) map.colorSpace = THREE.SRGBColorSpace;
+      } else if (g && typeof g.createRadialGradient === 'function' && typeof g.fillRect === 'function') {
+        const grad = g.createRadialGradient(s / 2, s / 2, s * 0.06, s / 2, s / 2, s * 0.48);
+        grad.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, ${umbra.toFixed(3)})`);
+        grad.addColorStop(0.45, `rgba(${cr}, ${cg}, ${cb}, ${(umbra * 0.42).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
+        g.fillStyle = grad;
+        g.fillRect(0, 0, s, s);
+        map = new THREE.CanvasTexture(c);
+        if (THREE.SRGBColorSpace) map.colorSpace = THREE.SRGBColorSpace;
+      }
+    }
+  }
+
+  const mat = new THREE.MeshBasicMaterial({
+    color: map ? 0xffffff : 0x000000,
+    map,
+    transparent: true,
+    opacity: map ? alphaOp : 0,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
+  });
   const geo = new THREE.PlaneGeometry(width, depth);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = y;
+  mesh.position.y = posY;
+  mesh.renderOrder = -1;
   mesh.userData.skipPick = true;
   mesh.userData.isContactShadow = true;
-  return { mesh, mat, dispose() { geo.dispose(); mat.dispose(); map?.dispose?.(); } };
+
+  let disposed = false;
+  return {
+    mesh,
+    mat,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      geo.dispose?.();
+      mat.dispose?.();
+      map?.dispose?.();
+    },
+  };
 }
 
 function resolveToneMapping(THREE, toneMapping = 'agx') {
@@ -401,9 +878,103 @@ export function renderStats(renderer) {
   };
 }
 
+export function createStudioEnvironment(THREE, renderer, {
+  preset = 'softbox',
+  intensity = 1,
+  blur = 0.04,
+} = {}) {
+  if (
+    !THREE ||
+    !renderer ||
+    typeof THREE.PMREMGenerator !== 'function' ||
+    typeof THREE.Scene !== 'function' ||
+    typeof THREE.Mesh !== 'function' ||
+    typeof THREE.PlaneGeometry !== 'function' ||
+    typeof THREE.MeshBasicMaterial !== 'function'
+  ) {
+    return null;
+  }
+
+  const palettes = {
+    softbox: {
+      bg: 0x161920,
+      panels: [
+        { pos: [0, 5.2, 0.5], rot: [Math.PI / 2, 0, 0], size: [6.5, 4.2], color: 0xffffff, gain: 2.2 },
+        { pos: [-5.5, 2.2, 3.2], rot: [0, Math.PI / 3, 0], size: [3.2, 5.4], color: 0xfff3e2, gain: 2.6 },
+        { pos: [5.8, 1.8, -1.8], rot: [0, -Math.PI * 0.62, 0], size: [4.0, 4.6], color: 0xdce9ff, gain: 1.45 },
+        { pos: [0.4, 2.4, -5.8], rot: [0, 0, 0], size: [7.2, 1.3], color: 0xf4f8ff, gain: 2.1 },
+        { pos: [0, -4.4, 0], rot: [-Math.PI / 2, 0, 0], size: [10, 10], color: 0x3b3e46, gain: 0.45 },
+      ],
+    },
+    warm: {
+      bg: 0x1a1614,
+      panels: [
+        { pos: [0, 5.0, 0.4], rot: [Math.PI / 2, 0, 0], size: [6.0, 4.0], color: 0xfff6e8, gain: 2.0 },
+        { pos: [-5.4, 2.0, 3.0], rot: [0, Math.PI / 3, 0], size: [3.4, 5.2], color: 0xffdfb8, gain: 2.8 },
+        { pos: [5.6, 1.9, -2.0], rot: [0, -Math.PI * 0.6, 0], size: [3.8, 4.4], color: 0xcfe0f8, gain: 1.25 },
+        { pos: [0.2, 2.2, -5.6], rot: [0, 0, 0], size: [6.8, 1.1], color: 0xffe8cc, gain: 1.9 },
+        { pos: [0, -4.4, 0], rot: [-Math.PI / 2, 0, 0], size: [10, 10], color: 0x453a32, gain: 0.5 },
+      ],
+    },
+    dramatic: {
+      bg: 0x0b0d12,
+      panels: [
+        { pos: [0, 5.4, -0.4], rot: [Math.PI / 2, 0, 0], size: [5.5, 1.8], color: 0xf5f8ff, gain: 2.8 },
+        { pos: [-5.6, 2.0, 2.6], rot: [0, Math.PI / 3, 0], size: [1.8, 5.6], color: 0xfff1dc, gain: 3.1 },
+        { pos: [5.6, 1.6, -2.4], rot: [0, -Math.PI * 0.62, 0], size: [2.0, 4.8], color: 0xc2d9ff, gain: 1.5 },
+        { pos: [0, 2.6, -5.8], rot: [0, 0, 0], size: [6.4, 0.9], color: 0xffffff, gain: 2.6 },
+        { pos: [0, -4.4, 0], rot: [-Math.PI / 2, 0, 0], size: [10, 10], color: 0x22262e, gain: 0.3 },
+      ],
+    },
+  };
+
+  const spec = palettes[preset] || palettes.softbox;
+  const envScene = new THREE.Scene();
+  if (typeof THREE.Color === 'function') {
+    envScene.background = new THREE.Color(spec.bg);
+  }
+  const scale = Number.isFinite(intensity) && intensity > 0 ? intensity : 1;
+  for (const p of spec.panels) {
+    const matCfg = { color: p.color };
+    if (THREE.DoubleSide !== undefined) matCfg.side = THREE.DoubleSide;
+    const mat = new THREE.MeshBasicMaterial(matCfg);
+    if (mat.color && typeof mat.color.multiplyScalar === 'function') {
+      mat.color.multiplyScalar(p.gain * scale);
+    }
+    const geo = new THREE.PlaneGeometry(p.size[0], p.size[1]);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position?.set?.(p.pos[0], p.pos[1], p.pos[2]);
+    mesh.rotation?.set?.(p.rot[0], p.rot[1], p.rot[2]);
+    envScene.add?.(mesh);
+  }
+
+  let pmrem = null;
+  let target = null;
+  try {
+    pmrem = new THREE.PMREMGenerator(renderer);
+    target = pmrem.fromScene(envScene, blur);
+  } catch {
+    target = null;
+  } finally {
+    disposeObject(envScene);
+    pmrem?.dispose?.();
+  }
+  return target;
+}
+
 export function createStudio(THREE, canvas, {
-  RoomEnvironment = null, exposure = 1.06, fov = 34, toneMapping = 'agx',
-  keyColor = 0xffffff, fillColor = 0xe4ecfa, rimColor = 0xffffff, onContextLost = null,
+  RoomEnvironment = null,
+  exposure = 1.06,
+  fov = 34,
+  toneMapping = 'agx',
+  keyColor = 0xffffff,
+  fillColor = 0xe4ecfa,
+  rimColor = 0xffffff,
+  shadows = false,
+  environment = true,
+  envPreset = 'softbox',
+  onContextLost = null,
+  onContextRestored = null,
 } = {}) {
   let renderer;
   try {
@@ -415,6 +986,10 @@ export function createStudio(THREE, canvas, {
   renderer.toneMapping = resolveToneMapping(THREE, toneMapping);
   renderer.toneMappingExposure = exposure;
   if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
+  if (shadows && renderer.shadowMap) {
+    renderer.shadowMap.enabled = true;
+    if (THREE.PCFSoftShadowMap !== undefined) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  }
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(fov, 1.5, 0.1, 60);
@@ -426,14 +1001,36 @@ export function createStudio(THREE, canvas, {
     scene.environment = envTarget.texture;
     room.dispose?.();
     pmrem.dispose();
+  } else if (environment !== false) {
+    envTarget = createStudioEnvironment(THREE, renderer, { preset: envPreset });
+    if (envTarget?.texture) scene.environment = envTarget.texture;
   }
+
   const key = new THREE.DirectionalLight(keyColor, 1.85); key.position.set(-4.5, 6.2, 3.8);
   const fill = new THREE.DirectionalLight(fillColor, 0.85); fill.position.set(4.8, 3.0, -3.5);
   const rim = new THREE.DirectionalLight(rimColor, 0.95); rim.position.set(0.4, 2.4, -5.5);
+  if (shadows) {
+    key.castShadow = true;
+    if (key.shadow) {
+      key.shadow.mapSize?.set?.(1024, 1024);
+      key.shadow.bias = -0.0004;
+      key.shadow.normalBias = 0.02;
+      if (key.shadow.camera) {
+        key.shadow.camera.near = 0.5;
+        key.shadow.camera.far = 20;
+        key.shadow.camera.left = -3.2;
+        key.shadow.camera.right = 3.2;
+        key.shadow.camera.top = 3.2;
+        key.shadow.camera.bottom = -3.2;
+      }
+    }
+  }
   scene.add(key, fill, rim);
 
-  const onLost = (e) => { e.preventDefault(); onContextLost?.(); };
+  const onLost = (e) => { e?.preventDefault?.(); onContextLost?.(e); };
+  const onRestored = (e) => { onContextRestored?.(e); };
   canvas.addEventListener?.('webglcontextlost', onLost, { passive: false });
+  canvas.addEventListener?.('webglcontextrestored', onRestored, { passive: true });
 
   function resize() {
     const w = Math.max(1, canvas.clientWidth || canvas.width || 1);
@@ -442,12 +1039,19 @@ export function createStudio(THREE, canvas, {
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
   }
+
+  let disposed = false;
   function dispose() {
+    if (disposed) return;
+    disposed = true;
     canvas.removeEventListener?.('webglcontextlost', onLost);
+    canvas.removeEventListener?.('webglcontextrestored', onRestored);
+    if (scene) scene.environment = null;
     envTarget?.dispose?.();
-    renderer.dispose();
+    envTarget = null;
+    renderer.dispose?.();
   }
-  return { renderer, scene, camera, resize, dispose };
+  return { renderer, scene, camera, lights: { key, fill, rim }, resize, dispose };
 }
 
 function defaultPartPicker(THREE, canvas, camera, root) {
@@ -476,6 +1080,19 @@ function findPartId(object) {
   return null;
 }
 
+function findNodeByPartId(root, partId) {
+  if (!root || !partId) return null;
+  let found = null;
+  if (typeof root.traverse === 'function') {
+    root.traverse((n) => {
+      if (!found && n?.userData?.partId === partId) found = n;
+    });
+  } else if (root.userData?.partId === partId) {
+    found = root;
+  }
+  return found;
+}
+
 export function createOrbitViewer(THREE, canvas, model, {
   RoomEnvironment = null,
   fov = 32,
@@ -483,8 +1100,13 @@ export function createOrbitViewer(THREE, canvas, model, {
   toneMapping = 'agx',
   margin = 1.15,
   autoRotate = true,
+  resumeSpinDelay = 0,
+  shadows = false,
+  environment = true,
+  envPreset = 'softbox',
   onPartSelect = null,
   onFallback = null,
+  onContextRestored = null,
   partPickerFn = null,
   onTapFn = null,
   minZoom = 0.55,
@@ -513,6 +1135,8 @@ export function createOrbitViewer(THREE, canvas, model, {
       setSpin() {},
       pause() {},
       reset() {},
+      refit() { return null; },
+      focusOn() { return null; },
       render() {},
       resize() {},
       state: noopState,
@@ -527,10 +1151,22 @@ export function createOrbitViewer(THREE, canvas, model, {
   let inView = true;
   let tabVisible = typeof document === 'undefined' ? true : !document.hidden;
   let frameId = 0;
+  let activeModel = model;
+  let spinHold = false;
+  let spinResumeTimer = null;
+  const spinDelayMs = Number.isFinite(resumeSpinDelay) && resumeSpinDelay > 0 ? resumeSpinDelay : 0;
 
   const reqFrame = raf || (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : null);
   const cancelFrame = caf || (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : null);
   const getNow = now || (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
+
+  function clearSpinTimer() {
+    if (spinResumeTimer !== null) {
+      clearTimeout(spinResumeTimer);
+      spinResumeTimer = null;
+    }
+    spinHold = false;
+  }
 
   function cancelLoop() {
     if (frameId && cancelFrame) cancelFrame(frameId);
@@ -542,40 +1178,40 @@ export function createOrbitViewer(THREE, canvas, model, {
     exposure,
     fov,
     toneMapping,
+    shadows,
+    environment,
+    envPreset,
     onContextLost: () => {
       paused = true;
       cancelLoop();
+      clearSpinTimer();
       onFallback?.({ reason: 'context-lost' });
+    },
+    onContextRestored: (e) => {
+      if (disposed) return;
+      paused = false;
+      resize();
+      if ((spin && !isReduced() && !spinHold) || !isSettled()) schedule();
+      onContextRestored?.(e);
     },
   });
   if (!studio) return makeFallbackHandle('webgl-unavailable');
 
-  if (model) studio.scene.add?.(model);
+  if (activeModel) studio.scene.add?.(activeModel);
 
-  // Measure bounds for clean fitDistance framing
+  // Measure bounds excluding contactShadow / skipPick planes for accurate fitDistance framing
   let radius = 1;
   let baseTarget = [0, 0, 0];
-  if (model && typeof THREE.Box3 === 'function' && typeof THREE.Vector3 === 'function') {
-    try {
-      const box = new THREE.Box3().setFromObject(model);
-      const center = new THREE.Vector3();
-      const size = new THREE.Vector3();
-      box.getCenter(center);
-      box.getSize(size);
-      let r = Math.hypot(size.x, size.y, size.z) * 0.5;
-      if (typeof THREE.Sphere === 'function' && typeof box.getBoundingSphere === 'function') {
-        const sphere = new THREE.Sphere();
-        box.getBoundingSphere(sphere);
-        if (Number.isFinite(sphere.radius) && sphere.radius > 0) r = sphere.radius;
-      }
-      if (Number.isFinite(r) && r > 0) radius = Math.max(0.1, r);
-      if (Number.isFinite(center.x) && Number.isFinite(center.y) && Number.isFinite(center.z)) {
-        baseTarget = [center.x, center.y, center.z];
-      }
-    } catch {
-      // Keep default unit sphere bounds for mock/partial models
+  function applyMeasuredBounds(targetObj) {
+    const b = measureBounds(THREE, targetObj, { includeShadow: false });
+    if (b.valid) {
+      radius = Math.max(0.1, b.radius);
+      baseTarget = [...b.center];
+      return true;
     }
+    return false;
   }
+  applyMeasuredBounds(activeModel);
 
   const initialPose = {
     az: initialAz,
@@ -595,6 +1231,9 @@ export function createOrbitViewer(THREE, canvas, model, {
   const isReduced = () => Boolean(motionQuery?.matches);
 
   if (canvas.style) canvas.style.touchAction = 'pan-y pinch-zoom';
+  if (typeof canvas.hasAttribute === 'function' && typeof canvas.setAttribute === 'function' && !canvas.hasAttribute('tabindex')) {
+    canvas.setAttribute('tabindex', '0');
+  }
 
   function applyCamera() {
     const aspect = studio.camera.aspect || 1.5;
@@ -616,13 +1255,17 @@ export function createOrbitViewer(THREE, canvas, model, {
     studio.renderer.render?.(studio.scene, studio.camera);
   }
 
-  function resize() {
-    if (disposed) return;
-    studio.resize();
+  function updateFrustum() {
     const baseDist = fitDistance(radius, studio.camera.aspect || 1.5, fov, margin);
     if (typeof studio.camera.near === 'number') studio.camera.near = Math.max(0.01, radius * 0.02);
     if (typeof studio.camera.far === 'number') studio.camera.far = Math.max(60, baseDist * 12);
     studio.camera.updateProjectionMatrix?.();
+  }
+
+  function resize() {
+    if (disposed) return;
+    studio.resize();
+    updateFrustum();
     renderFrame();
   }
 
@@ -649,6 +1292,20 @@ export function createOrbitViewer(THREE, canvas, model, {
     frameId = reqFrame(step);
   }
 
+  function noteUserInteraction() {
+    if (!spinDelayMs || !spin || disposed) return;
+    spinHold = true;
+    if (spinResumeTimer !== null) clearTimeout(spinResumeTimer);
+    spinResumeTimer = setTimeout(() => {
+      spinResumeTimer = null;
+      spinHold = false;
+      if (!disposed && spin && !paused && inView && tabVisible && !isReduced()) {
+        lastTime = 0;
+        schedule();
+      }
+    }, spinDelayMs);
+  }
+
   let dragging = false;
   let pointerId = null;
   let dragMode = 'idle';
@@ -663,7 +1320,7 @@ export function createOrbitViewer(THREE, canvas, model, {
     lastTime = nowMs;
 
     const reduced = isReduced();
-    if (spin && !dragging && !reduced) {
+    if (spin && !spinHold && !dragging && !reduced) {
       targetAz += spinSpeed * dt;
     }
 
@@ -682,18 +1339,19 @@ export function createOrbitViewer(THREE, canvas, model, {
 
     renderFrame();
 
-    if ((spin && !reduced) || dragging || !isSettled()) {
+    if ((spin && !spinHold && !reduced) || dragging || !isSettled()) {
       schedule();
     } else {
       lastTime = 0;
     }
   }
 
-  const picker = onPartSelect
+  const makePicker = (targetObj) => (onPartSelect
     ? (typeof partPickerFn === 'function'
-      ? partPickerFn(THREE, canvas, studio.camera, model)
-      : defaultPartPicker(THREE, canvas, studio.camera, model))
-    : null;
+      ? partPickerFn(THREE, canvas, studio.camera, targetObj)
+      : defaultPartPicker(THREE, canvas, studio.camera, targetObj))
+    : null);
+  let picker = makePicker(activeModel);
 
   function handleTap(e) {
     if (disposed || !onPartSelect || !picker) return;
@@ -760,6 +1418,7 @@ export function createOrbitViewer(THREE, canvas, model, {
     const dy = y - lastY;
     lastX = x;
     lastY = y;
+    noteUserInteraction();
     targetAz -= dx * 0.0085;
     targetEl = clamp(targetEl + dy * 0.006, minEl, maxEl);
     if (isReduced()) {
@@ -780,6 +1439,7 @@ export function createOrbitViewer(THREE, canvas, model, {
     pointerId = null;
     dragMode = 'idle';
     releasePointer(activeId);
+    if (moved) noteUserInteraction();
     if (shouldTap) handleTap(e);
   }
 
@@ -788,6 +1448,7 @@ export function createOrbitViewer(THREE, canvas, model, {
     e.preventDefault?.();
     const dy = Number(e.deltaY) || 0;
     if (!dy) return;
+    noteUserInteraction();
     zoomBy(Math.exp(clamp(dy, -120, 120) * 0.002));
   }
 
@@ -799,21 +1460,27 @@ export function createOrbitViewer(THREE, canvas, model, {
     if (!e || disposed) return;
     if (e.key === 'ArrowLeft') {
       e.preventDefault?.();
+      noteUserInteraction();
       setPose({ az: targetAz - 0.22 });
     } else if (e.key === 'ArrowRight') {
       e.preventDefault?.();
+      noteUserInteraction();
       setPose({ az: targetAz + 0.22 });
     } else if (e.key === 'ArrowUp') {
       e.preventDefault?.();
+      noteUserInteraction();
       setPose({ el: clamp(targetEl + 0.16, minEl, maxEl) });
     } else if (e.key === 'ArrowDown') {
       e.preventDefault?.();
+      noteUserInteraction();
       setPose({ el: clamp(targetEl - 0.16, minEl, maxEl) });
     } else if (e.key === '+' || e.key === '=') {
       e.preventDefault?.();
+      noteUserInteraction();
       zoomBy(0.88);
     } else if (e.key === '-' || e.key === '_') {
       e.preventDefault?.();
+      noteUserInteraction();
       zoomBy(1.14);
     } else if (e.key === '0' || e.key === 'Home' || e.key === 'r' || e.key === 'R') {
       e.preventDefault?.();
@@ -845,7 +1512,7 @@ export function createOrbitViewer(THREE, canvas, model, {
           lastTime = 0;
         } else if (!paused && tabVisible) {
           renderFrame();
-          if ((spin && !isReduced()) || !isSettled()) schedule();
+          if ((spin && !spinHold && !isReduced()) || !isSettled()) schedule();
         }
       }, { threshold: 0.01 });
       io.observe(canvas);
@@ -876,7 +1543,7 @@ export function createOrbitViewer(THREE, canvas, model, {
     } else if (!paused && inView) {
       lastTime = 0;
       renderFrame();
-      if ((spin && !isReduced()) || !isSettled()) schedule();
+      if ((spin && !spinHold && !isReduced()) || !isSettled()) schedule();
     }
   }
   if (typeof document !== 'undefined') {
@@ -888,7 +1555,7 @@ export function createOrbitViewer(THREE, canvas, model, {
       cancelLoop();
       snapToTarget();
       renderFrame();
-    } else if (spin && !paused && inView && tabVisible) {
+    } else if (spin && !spinHold && !paused && inView && tabVisible) {
       lastTime = 0;
       schedule();
     }
@@ -932,6 +1599,7 @@ export function createOrbitViewer(THREE, canvas, model, {
 
   function setSpin(enabled) {
     if (disposed) return;
+    clearSpinTimer();
     spin = Boolean(enabled);
     if (spin && !isReduced() && !paused && inView && tabVisible) {
       lastTime = 0;
@@ -947,16 +1615,54 @@ export function createOrbitViewer(THREE, canvas, model, {
     paused = Boolean(value);
     if (paused) {
       cancelLoop();
+      clearSpinTimer();
       lastTime = 0;
     } else if (inView && tabVisible) {
       lastTime = 0;
       renderFrame();
-      if ((spin && !isReduced()) || !isSettled()) schedule();
+      if ((spin && !spinHold && !isReduced()) || !isSettled()) schedule();
     }
   }
 
   function reset(instant = false) {
     setPose({ ...initialPose, instant });
+  }
+
+  function refit(targetModel = activeModel, { resetPose = false, instant = true } = {}) {
+    if (disposed) return null;
+    if (targetModel && targetModel !== activeModel) {
+      activeModel = targetModel;
+      picker = makePicker(activeModel);
+    }
+    applyMeasuredBounds(activeModel);
+    initialPose.target = [...baseTarget];
+    updateFrustum();
+    if (resetPose) {
+      setPose({ ...initialPose, instant });
+    } else {
+      setPose({ target: [...baseTarget], instant });
+    }
+    return { radius, target: [...baseTarget] };
+  }
+
+  function focusOn(partOrObj, { zoom = null, az, el, instant = false } = {}) {
+    if (disposed || !partOrObj) return null;
+    const node = typeof partOrObj === 'string'
+      ? findNodeByPartId(activeModel, partOrObj)
+      : partOrObj;
+    if (!node) return null;
+    const b = measureBounds(THREE, node, { includeShadow: false });
+    let target = [...baseTarget];
+    if (b.valid) {
+      target = [...b.center];
+    } else if (node.position) {
+      target = [Number(node.position.x) || 0, Number(node.position.y) || 0, Number(node.position.z) || 0];
+    }
+    const chosenZoom = typeof zoom === 'number' && Number.isFinite(zoom)
+      ? clamp(zoom, minZoom, maxZoom)
+      : (b.valid && radius > 0 ? clamp((b.radius / radius) * 1.45, minZoom, maxZoom) : clamp(0.72, minZoom, maxZoom));
+    setPose({ target, zoom: chosenZoom, az, el, instant });
+    return { target, zoom: targetZoom, radius: b.valid ? b.radius : null };
   }
 
   function state() {
@@ -976,6 +1682,7 @@ export function createOrbitViewer(THREE, canvas, model, {
     if (disposed) return;
     disposed = true;
     cancelLoop();
+    clearSpinTimer();
     stopTap?.();
     io?.disconnect?.();
     ro?.disconnect?.();
@@ -1005,6 +1712,8 @@ export function createOrbitViewer(THREE, canvas, model, {
     setSpin,
     pause,
     reset,
+    refit,
+    focusOn,
     render: renderFrame,
     resize,
     state,
@@ -1035,7 +1744,7 @@ export function auditScene(root, { scene = null, minMaterials = 2 } = {}) {
 
     const pos = n.geometry?.attributes?.position?.array;
     if (pos) {
-      for (let i = 0; i < pos.length; i++) if (Number.isNaN(pos[i])) { hasNaN = true; break; }
+      for (let i = 0; i < pos.length; i++) if (!Number.isFinite(pos[i])) { hasNaN = true; break; }
     }
     const mats = Array.isArray(n.material) ? n.material : [n.material];
     for (const m of mats) {

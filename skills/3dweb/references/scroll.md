@@ -14,11 +14,11 @@ Conecta el progreso a `createOrbitViewer` ([studio-3d.mjs](../assets/studio-3d.m
 
 ## Inspección
 
-Usa [inspect-parts.mjs](../assets/inspect-parts.mjs) o `createOrbitViewer(..., { onPartSelect })`: `pick = partPicker(THREE, canvas, camera, grupo)` y `onTap(canvas, e => pick(e.clientX, e.clientY))`. Auxiliares con `userData.skipPick`; usa `arc` (rad) y `zoomSpan` (distancias > 0) y limpia listeners. Como [Aurora](https://mobbin.com/explore/sections/8b2fccd6-3778-4eb7-a2fa-3f4ca66893d7) explica función; como [Seasats](https://mobbin.com/explore/sections/c68ddfae-31e1-4a8a-ba35-53579d069d96) conserva selección.
+Usa [inspect-parts.mjs](../assets/inspect-parts.mjs) o `createOrbitViewer(..., { onPartSelect })`: `partInspector(THREE, canvas, camera, root, opts)` unifica hover con throttle (omitido en tacto/arrastre), selección por tap (`partPicker` + `onTap`) y navegación por teclado (`Arrow`/`Enter`/`Escape` con retorno de foco), manteniendo el cursor nativo (**nunca** `cursor: none`). Auxiliares con `userData.skipPick`; usa `findPartId`/`findPartNode`, `arc` (rad) y `zoomSpan` (distancias > 0) y llama `dispose()` al desmontar. Como [Aurora](https://mobbin.com/explore/sections/8b2fccd6-3778-4eb7-a2fa-3f4ca66893d7) explica función; como [Seasats](https://mobbin.com/explore/sections/c68ddfae-31e1-4a8a-ba35-53579d069d96) conserva selección.
 
-- Por pieza: ID (`userData.partId`), nombre, anclaje local, encuadre y beneficio. Detecta malla más cercana (incluidos `instanceId`), separa tap de arrastre y cancela en `pointercancel` sin bloquear scroll.
-- Proyecta anclajes a botones HTML táctiles con foco; oculta ocluidos y da teclado. Reserva franja de texto móvil.
-- `control.inspect({part, slot})` acerca según `amount` (0→1) sin atravesar mallas y pausa órbita; `inspect(null)` (`Escape`/botón) restaura vista y foco; retomar scroll cierra detalle.
+- **Piezas y resalte:** define por pieza ID (`userData.partId`), nombre, anclaje local, encuadre y beneficio. Detecta malla más cercana (incluidos `instanceId`), separa tap de arrastre y cancela en `pointercancel` sin bloquear scroll. Usa `partHighlighter(THREE, root)` para feedback visual en hover/selección (restauración limpia y respeto a movimiento reducido).
+- **Anclajes accesibles:** proyecta anclajes 3D→2D con `projectAnchors(THREE, camera, canvas, anchors)` hacia botones HTML táctiles con foco (paridad total con teclado), oculta ocluidos y reserva franja de texto móvil.
+- **Encuadre y despiece:** calcula foco seguro sin atravesar mallas con `framePart(THREE, part, camera)` y coordina piezas internas con `explodeParts(root, spec)` (`set(0→1)`/`reset()`). `control.inspect({part, slot})` acerca según `amount` (0→1) y pausa órbita; `inspect(null)` (`Escape`/botón) restaura vista, despiece y foco; retomar scroll cierra detalle.
 
 ## Validación
 

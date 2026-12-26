@@ -4,6 +4,8 @@ import io
 import json
 import os
 from pathlib import Path
+import re
+import shlex
 import shutil
 import struct
 import subprocess
@@ -17,6 +19,17 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "skills/3dweb/scripts"))
 import model_stats
 import prepare
+
+
+def resolve_three_module_url():
+    env_path = os.getenv("THREE_MODULE_PATH")
+    if env_path:
+        path = Path(env_path)
+        if not path.is_file():
+            raise FileNotFoundError(f"THREE_MODULE_PATH no existe: {path}")
+        return path.resolve().as_uri()
+    fallback = REPO.parent / "alforja-cuero-tienda/vendor/three/three.module.js"
+    return fallback.resolve().as_uri() if fallback.is_file() else ""
 
 
 class Sandbox(unittest.TestCase):
@@ -116,6 +129,70 @@ class Sandbox(unittest.TestCase):
             code=1,
         )
         self.assertFalse(orphan.exists())
+
+    def test_install_workspace_update_outside_home(self):
+        external_tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(external_tmp.cleanup)
+        external_project = Path(external_tmp.name) / "proyecto-externo"
+        external_project.mkdir()
+        self.assertFalse(external_project.resolve().is_relative_to(self.home.resolve()))
+
+        self.run_script(
+            REPO / "install.py",
+            "--target", "workspace",
+            "--workspace", str(external_project),
+            "--offline",
+            code=1,
+        )
+        installed = external_project / ".agents/skills/3dweb"
+        self.assertTrue((installed / "SKILL.md").is_file())
+
+        old = "---\nname: 3dweb\n---\nPersonalizacion externa\n"
+        (installed / "SKILL.md").write_text(old, encoding="utf-8")
+        orphan = installed / "assets/obsolete-external.mjs"
+        orphan.write_text("// orphan\n", encoding="utf-8")
+
+        for _ in range(2):
+            self.run_script(
+                REPO / "install.py",
+                "--target", "workspace",
+                "--workspace", str(external_project),
+                "--update",
+                "--offline",
+                code=1,
+            )
+
+        self.assertFalse(orphan.exists())
+        self.assertEqual(
+            (installed / "SKILL.md").read_bytes(),
+            (REPO / "skills/3dweb/SKILL.md").read_bytes(),
+        )
+        backups = list((self.home / ".3dweb/backups").rglob("SKILL.md"))
+        self.assertEqual(len(backups), 1)
+        self.assertIn("external", backups[0].parts)
+        self.assertEqual(backups[0].read_text(encoding="utf-8"), old)
+
+    def test_install_bundles_every_non_pycache_skill_file(self):
+        self.run_script(REPO / "install.py", "--target", "codex", "--offline", code=1)
+        source_root = REPO / "skills/3dweb"
+        dest_root = self.base / "3dweb"
+        expected = {
+            p.relative_to(source_root).as_posix()
+            for p in source_root.rglob("*")
+            if p.is_file() and not p.is_symlink() and "__pycache__" not in p.parts
+        }
+        installed = {
+            p.relative_to(dest_root).as_posix()
+            for p in dest_root.rglob("*")
+            if p.is_file() and not p.is_symlink() and "__pycache__" not in p.parts
+        }
+        self.assertEqual(installed, expected)
+        for rel in sorted(expected):
+            self.assertEqual(
+                (dest_root / rel).read_bytes(),
+                (source_root / rel).read_bytes(),
+                f"Contenido distinto al instalar: {rel}",
+            )
 
     def test_broken_folder_is_preserved(self):
         partial = self.base / prepare.BRIEF
@@ -263,6 +340,72 @@ class Sandbox(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 prepare.guide("casos", case, keep_urls=True)
             self.assertTrue(out.getvalue().strip(), case)
+
+    def test_rubros_and_casos_reverse_reachability(self):
+        refs = REPO / "skills/3dweb/references"
+        rubro_headings = [
+            part.splitlines()[0].strip()
+            for part in re.split(r"(?m)^## ", (refs / "rubros.md").read_text(encoding="utf-8-sig"))[1:]
+        ]
+        self.assertEqual(len(rubro_headings), len(prepare.SECTORS))
+        for heading in rubro_headings:
+            self.assertTrue(
+                any(heading.casefold().startswith(s.casefold()) for s in prepare.SECTORS),
+                f"Sección inalcanzable desde SECTORS: rubros.md -> ## {heading}",
+            )
+
+        caso_headings = [
+            part.splitlines()[0].strip()
+            for part in re.split(r"(?m)^## ", (refs / "casos.md").read_text(encoding="utf-8-sig"))[1:]
+        ]
+        self.assertEqual(len(caso_headings), len(prepare.CASES))
+        for heading in caso_headings:
+            self.assertTrue(
+                any(heading.casefold().startswith(c.casefold()) for c in prepare.CASES),
+                f"Sección inalcanzable desde CASES: casos.md -> ## {heading}",
+            )
+
+    def test_focuses_routes_and_profiles_integrity(self):
+        self.assertEqual(set(prepare.FOCUSES), set(prepare.ROUTES))
+        for focus, specialists in prepare.ROUTES.items():
+            for specialist in specialists:
+                self.assertIn(
+                    specialist,
+                    prepare.PASSAGES,
+                    f"Especialista desconocido en ROUTES[{focus!r}]: {specialist}",
+                )
+
+        for kind, data in prepare.PROFILES.items():
+            tokens = shlex.split(data["foco"])
+            self.assertTrue(tokens, f"PROFILES[{kind!r}]['foco'] vacío")
+            i = 0
+            while i < len(tokens):
+                flag = tokens[i]
+                i += 1
+                if flag == "--focus":
+                    vals = []
+                    while i < len(tokens) and not tokens[i].startswith("--"):
+                        vals.append(tokens[i])
+                        i += 1
+                    self.assertTrue(vals, f"PROFILES[{kind!r}] --focus sin valores")
+                    for val in vals:
+                        self.assertIn(val, prepare.FOCUSES, f"PROFILES[{kind!r}] foco inválido: {val}")
+                elif flag == "--rubro":
+                    self.assertLess(i, len(tokens), f"PROFILES[{kind!r}] --rubro sin valor")
+                    self.assertIn(tokens[i], prepare.SECTORS, f"PROFILES[{kind!r}] rubro inválido: {tokens[i]}")
+                    i += 1
+                elif flag == "--case":
+                    self.assertLess(i, len(tokens), f"PROFILES[{kind!r}] --case sin valor")
+                    self.assertIn(tokens[i], prepare.CASES, f"PROFILES[{kind!r}] caso inválido: {tokens[i]}")
+                    i += 1
+                else:
+                    self.fail(f"Bandera no reconocida en PROFILES[{kind!r}]['foco']: {flag}")
+
+    def test_measure_context_budgets_offline(self):
+        out = self.run_script(REPO / "tests/measure_context.py", "--budgets", code=0)
+        self.assertIn("SKILL.md", out)
+        self.assertIn("componentes + micro", out)
+        self.assertIn("Summary: PASS", out)
 
     @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
     def test_node_esm_unit_tests(self):
@@ -541,8 +684,7 @@ console.log('studio-3d assertions passed');
     @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
     def test_studio_3d_module_sculpt_helpers_pbr_and_orbit_viewer(self):
         mod_url = (REPO / "skills/3dweb/assets/studio-3d.mjs").as_uri()
-        three_path = REPO.parent / "alforja-cuero-tienda/vendor/three/three.module.js"
-        three_url = three_path.as_uri() if three_path.is_file() else ""
+        three_url = resolve_three_module_url()
         script = f"""
 import assert from 'node:assert/strict';
 import {{
@@ -1119,8 +1261,7 @@ console.log('studio-3d agx, dispose, stats & physical pbr assertions passed');
     def test_models_3d_archetypes_pass_audit_and_lifecycle(self):
         models_url = (REPO / "skills/3dweb/assets/models-3d.mjs").as_uri()
         studio_url = (REPO / "skills/3dweb/assets/studio-3d.mjs").as_uri()
-        three_path = REPO.parent / "alforja-cuero-tienda/vendor/three/three.module.js"
-        three_url = three_path.as_uri() if three_path.is_file() else ""
+        three_url = resolve_three_module_url()
         script = f"""
 import assert from 'node:assert/strict';
 import {{ MODEL_PRESETS, createArchetype }} from {json.dumps(models_url)};

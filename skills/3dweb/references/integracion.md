@@ -14,17 +14,17 @@ Entrega título, precio, controles y acción en HTML. Reserva espacio con [póst
 
 ## Cámara e interacción
 
-- Encuadre mínimo (`fitDistance`): `r / sin(min(fovV, fovH) / 2)` (rad) + margen; `createOrbitViewer` recalcula en resize sin recentrar durante gestos.
-- Scroll/pasos: objetivo, detalle y texto por estado; interpola reversible sin secuestrar rueda, congela al intervenir y ofrece reinicio (`reset()`) + acceso directo en reducido.
-- Giro horizontal: `touch-action: pan-y pinch-zoom`, umbral tap/arrastre, limpieza en `pointercancel` y `pointer-events: none` en fondos. Zoom con rueda solo con `Ctrl/Cmd+rueda` (pista visible) o `zoomBy()`, doble clic reinicia y `setSpin()`/`hoverTilt` opcional.
+- **Encuadre de héroe:** `fov 28–36°` (sin distorsión gran angular), 3/4 inicial (`az ≈ 0.55`, `el ≈ 0.25–0.35`), `measureBounds` (excluye `contactShadow`/`skipPick`) y `fitDistance`: `r / sin(min(fovV, fovH) / 2)` + margen. `createOrbitViewer` recalcula en resize sin recentrar gestos y ofrece `focusOn(parte)`/`refit()` coordinados con la amortiguación.
+- Scroll/pasos: objetivo, detalle y texto por estado; interpola reversible sin secuestrar rueda, congela al intervenir y ofrece `reset()` + acceso directo en reducido.
+- Giro: `touch-action: pan-y pinch-zoom`, umbral tap/arrastre, limpieza en `pointercancel` y `pointer-events: none` en fondos. Zoom solo con `Ctrl/Cmd+rueda` (pista visible) o `zoomBy()`; doble clic reinicia, `setSpin()`/`hoverTilt` opcionales.
 - Proyecta anclajes al rectángulo real, oculta ocluidos y sincroniza lista HTML por ID.
 
 ## Rendimiento
 
 Mide bytes iniciales/diferidos, primer cuadro, ms/cuadro y `renderStats(renderer)` (`renderer.info`: `calls`, `triangles`, `geometries`, `textures`, `programs`). Meta [Core Web Vitals](https://web.dev/articles/vitals) p75: `LCP ≤ 2,5 s`, `INP ≤ 200 ms`, `CLS ≤ 0,1`.
 
-- **Inicio y LCP/INP:** usa `fetchpriority="high"` en el héroe LCP (nunca `loading="lazy"`), aplica `loading="lazy"` y `[data-lazy-section]` (`content-visibility: auto; contain-intrinsic-size`) bajo el pliegue; ajusta texturas y usa [glTF Transform](https://gltf-transform.dev/) (`KHR_meshopt_compression`/Draco y KTX2).
-- **Tirones:** aísla resolución, sombras, transmisión y posprocesado; limita DPR, instancia repeticiones (`instanceTransforms`) y usa LOD si compensa.
-- **Reposo y VRAM:** render bajo demanda con **máximo 1 bucle WebGL activo**; pausa visores/animaciones fuera de vista o pestaña con `inViewPause` (`IntersectionObserver` + `visibilitychange`) o `pause(true)` tras modales, invalida solo en cambios y llama `disposeObject(root)` + `dispose()` al desmontar o descartar cargas.
+- **Techos 3D:** héroe `calls ≤ 30–60`, `DPR ≤ 2` (`≤ 1.5` con shaders pesados o transmisión), `shadowMap` desactivado cuando basta `contactShadow` (o `≤ 1024 px`), instancia repeticiones (`instanceTransforms`), usa LOD si compensa y **cero asignaciones por cuadro** (reutiliza `Vector3`/`Matrix4`/`Color` fuera de `rAF`).
+- **Inicio y LCP/INP:** `fetchpriority="high"` en el héroe LCP (nunca `loading="lazy"`), `loading="lazy"` y `[data-lazy-section]` (`content-visibility: auto; contain-intrinsic-size`) bajo el pliegue; ajusta texturas y usa [glTF Transform](https://gltf-transform.dev/) (`KHR_meshopt_compression`/Draco y KTX2).
+- **Reposo, VRAM y contexto WebGL:** render bajo demanda con **máximo 1 bucle WebGL activo**; pausa visores/animaciones fuera de vista o pestaña (`inViewPause` o `pause(true)` en modales), maneja `webglcontextlost`/`webglcontextrestored` (`onContextRestored`) con fallback estático y llama `disposeObject(root)` + `dispose()` al desmontar o descartar cargas.
 
-Prueba móvil/escritorio, carga lenta, modelo bloqueado, resize y movimiento reducido.
+Prueba móvil/escritorio, carga lenta, modelo bloqueado, resize, pérdida de contexto y movimiento reducido.

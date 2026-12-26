@@ -1,5 +1,6 @@
 """Install the self-contained skill and prepare dependencies for both agents."""
 import argparse
+import shutil
 import stat
 import sys
 import tempfile
@@ -11,6 +12,16 @@ sys.path.insert(0, str(SKILL / "scripts"))
 import prepare  # noqa: E402
 
 
+def _backup_relpath(dest, home):
+    if dest.is_relative_to(home):
+        return dest.relative_to(home)
+    resolved_dest = dest.resolve()
+    resolved_home = home.resolve()
+    if resolved_dest.is_relative_to(resolved_home):
+        return resolved_dest.relative_to(resolved_home)
+    return Path("external") / (dest.parent.name or "root") / dest.name
+
+
 def update(dest, files, home):
     """Preserve the entire previous installation outside agent discovery."""
     if (not dest.is_dir() or dest.is_symlink() or
@@ -19,15 +30,15 @@ def update(dest, files, home):
         raise ValueError(f"Destino no reconocido o enlazado: {dest}")
     backups = home / ".3dweb/backups"
     backups.mkdir(parents=True, exist_ok=True)
-    previous = Path(tempfile.mkdtemp(dir=backups)) / dest.relative_to(home)
-    previous.parent.mkdir(parents=True)
-    dest.rename(previous)
+    previous = Path(tempfile.mkdtemp(dir=backups)) / _backup_relpath(dest, home)
+    previous.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(dest), str(previous))
     print(f"Copia anterior -> {previous}")
     try:
         prepare.publish(dest, files)
     except BaseException:
         if not dest.exists() and not dest.is_symlink():
-            previous.rename(dest)
+            shutil.move(str(previous), str(dest))
         raise
 
 

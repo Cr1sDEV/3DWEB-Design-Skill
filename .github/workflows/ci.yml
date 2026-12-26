@@ -5,27 +5,39 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   unit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Python & embedded skill tests
         run: python -m unittest discover -s tests -v
       - name: Node ESM unit tests
         run: node --test tests/js/*.test.mjs
+      - name: Offline context budget check
+        run: python tests/measure_context.py --budgets
 
   browser-and-three:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Install ephemeral Playwright, Chromium, and Three.js outside repo
@@ -33,34 +45,253 @@ jobs:
           mkdir -p /tmp/ci-deps
           npm --prefix /tmp/ci-deps install --no-save playwright three
           /tmp/ci-deps/node_modules/.bin/playwright install chromium
-      - name: Verify real Three.js bevelBox geometry & models-3d archetypes
+      - name: Verify real Three.js studio-3d, models-3d & inspect-parts
         env:
           NODE_PATH: /tmp/ci-deps/node_modules
         run: |
           node --input-type=module -e '
             import assert from "node:assert/strict";
             import * as THREE from "/tmp/ci-deps/node_modules/three/build/three.module.js";
-            import { bevelBox, auditScene } from "./skills/3dweb/assets/studio-3d.mjs";
+            import {
+              bevelBox,
+              roundedSlab,
+              recessedFrame,
+              latheProfile,
+              extrudeProfile,
+              tubeArc,
+              instanceTransforms,
+              pbrMaterial,
+              contactShadow,
+              measureBounds,
+              groundObject,
+              disposeObject,
+              renderStats,
+              auditScene,
+            } from "./skills/3dweb/assets/studio-3d.mjs";
             import { MODEL_PRESETS, createArchetype } from "./skills/3dweb/assets/models-3d.mjs";
+            import { partPicker, framePart, explodeParts } from "./skills/3dweb/assets/inspect-parts.mjs";
 
-            const geo = bevelBox(THREE, 2.4, 0.8, 1.2, 0.08, 4);
-            geo.computeBoundingBox();
-            const size = new THREE.Vector3();
-            geo.boundingBox.getSize(size);
-            assert.ok(Math.abs(size.x - 2.4) < 0.01, "bevelBox X: " + size.x);
-            assert.ok(Math.abs(size.y - 0.8) < 0.01, "bevelBox Y: " + size.y);
-            assert.ok(Math.abs(size.z - 1.2) < 0.01, "bevelBox Z: " + size.z);
-            geo.dispose();
+            const sizeOf = (geo) => {
+              geo.computeBoundingBox();
+              const s = new THREE.Vector3();
+              geo.boundingBox.getSize(s);
+              return s;
+            };
 
+            // 1. Sculpted geometry helpers
+            const boxGeo = bevelBox(THREE, 2.4, 0.8, 1.2, 0.08, 4);
+            const boxSize = sizeOf(boxGeo);
+            assert.ok(Math.abs(boxSize.x - 2.4) < 0.01, "bevelBox X: " + boxSize.x);
+            assert.ok(Math.abs(boxSize.y - 0.8) < 0.01, "bevelBox Y: " + boxSize.y);
+            assert.ok(Math.abs(boxSize.z - 1.2) < 0.01, "bevelBox Z: " + boxSize.z);
+            boxGeo.dispose();
+
+            const slabGeo = roundedSlab(THREE, 2.0, 0.24, 1.2);
+            const slabSize = sizeOf(slabGeo);
+            assert.ok(Math.abs(slabSize.x - 2.0) < 0.02, "roundedSlab X: " + slabSize.x);
+            assert.ok(Math.abs(slabSize.y - 0.24) < 0.02, "roundedSlab Y: " + slabSize.y);
+            assert.ok(Math.abs(slabSize.z - 1.2) < 0.02, "roundedSlab Z: " + slabSize.z);
+            slabGeo.dispose();
+
+            const frameGeo = recessedFrame(THREE, 1.8, 1.2, 1.4, 0.8, 0.12);
+            const frameSize = sizeOf(frameGeo);
+            assert.ok(Math.abs(frameSize.x - 1.8) < 0.02, "recessedFrame X: " + frameSize.x);
+            assert.ok(Math.abs(frameSize.y - 0.12) < 0.02, "recessedFrame Y: " + frameSize.y);
+            assert.ok(Math.abs(frameSize.z - 1.2) < 0.02, "recessedFrame Z: " + frameSize.z);
+            frameGeo.dispose();
+
+            const latheGeo = latheProfile(THREE, [[0.01, 0], [0.25, 0.1], [0.2, 0.4], [0.01, 0.45]], { segments: 24, center: true });
+            assert.ok(latheGeo.attributes.position.count > 0);
+            assert.ok(latheGeo.attributes.normal.count > 0);
+
+            const extGeo = extrudeProfile(THREE, [[0, 0], [0.8, 0], [0.8, 0.4], [0, 0.4]], { depth: 0.15, bevel: 0.02 });
+            assert.ok(extGeo.attributes.position.count > 0);
+
+            const tubeGeo = tubeArc(THREE, [[-0.5, 0, 0], [0, 0.35, 0], [0.5, 0, 0]], { radius: 0.04, tubular: 16, radial: 8 });
+            assert.ok(tubeGeo.attributes.position.count > 0);
+            assert.ok(tubeGeo.attributes.normal.count > 0);
+
+            // 2. All 9 pbrMaterial presets
+            const presets = ["leather", "brushedMetal", "anodized", "mattePlastic", "ceramic", "wood", "fabric", "glass", "rubber"];
+            const mats = presets.map((preset) => {
+              const mat = pbrMaterial(THREE, preset);
+              assert.equal(mat.isMaterial, true, preset);
+              assert.equal(mat.userData.preset, preset, preset);
+              return mat;
+            });
+
+            // 3. instanceTransforms, contactShadow, measureBounds, groundObject, disposeObject, renderStats
+            const inst = instanceTransforms(
+              THREE,
+              latheGeo,
+              mats[1],
+              [{ pos: [0, 0.3, 0], color: 0xc0c0c0 }, { pos: [0.5, 0.3, 0], scale: 0.9 }],
+              { partId: "rivets" },
+            );
+            assert.equal(inst.isInstancedMesh, true);
+            assert.equal(inst.count, 2);
+
+            const group = new THREE.Group();
+            const body = new THREE.Mesh(extGeo, mats[0]);
+            body.position.set(0, 0.6, 0);
+            body.userData.partId = "body";
+            const arch = new THREE.Mesh(tubeGeo, mats[2]);
+            arch.position.set(0, 0.9, 0);
+            arch.userData.partId = "arch";
+            const shadow = contactShadow(THREE, 4.0, 4.0, -0.001);
+            assert.equal(shadow.mesh.userData.isContactShadow, true);
+            assert.equal(shadow.mesh.userData.skipPick, true);
+            group.add(body, arch, inst, shadow.mesh);
+
+            const boundsNoShadow = measureBounds(THREE, group);
+            const boundsWithShadow = measureBounds(THREE, group, { includeShadow: true });
+            assert.equal(boundsNoShadow.valid, true);
+            assert.ok(boundsNoShadow.radius < boundsWithShadow.radius, "measureBounds should exclude contactShadow");
+
+            const grounded = groundObject(THREE, group, 0);
+            assert.equal(grounded.grounded, true);
+            assert.ok(Math.abs(grounded.bounds.min[1]) < 0.01, "groundObject minY: " + grounded.bounds.min[1]);
+
+            assert.deepEqual(
+              renderStats({ info: { render: { calls: 8, triangles: 1200 }, memory: { geometries: 4, textures: 2 }, programs: [{}] } }),
+              { calls: 8, triangles: 1200, geometries: 4, textures: 2, programs: 1 },
+            );
+
+            // 4. inspect-parts: partPicker, framePart, explodeParts with real Three.js
+            const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
+            cam.position.set(0, body.getWorldPosition(new THREE.Vector3()).y, 4);
+            cam.lookAt(body.getWorldPosition(new THREE.Vector3()));
+            cam.updateMatrixWorld(true);
+            const mockCanvas = { getBoundingClientRect: () => ({ left: 0, top: 0, right: 400, bottom: 400, width: 400, height: 400 }) };
+            const pick = partPicker(THREE, mockCanvas, cam, group);
+            const hit = pick(200, 200);
+            assert.ok(hit && hit.object, "partPicker should hit centered mesh");
+
+            const framed = framePart(THREE, body, cam);
+            assert.ok(Number.isFinite(framed.dist) && framed.dist > 0, "framePart dist: " + framed.dist);
+            assert.ok(Number.isFinite(framed.radius) && framed.radius > 0, "framePart radius: " + framed.radius);
+
+            const baseY = arch.position.y;
+            const exp = explodeParts(group, { arch: [0, 0.5, 0] });
+            exp.set(1);
+            assert.ok(Math.abs(arch.position.y - (baseY + 0.5)) < 1e-6, "explodeParts set(1)");
+            exp.reset();
+            assert.ok(Math.abs(arch.position.y - baseY) < 1e-6, "explodeParts reset()");
+            exp.dispose();
+
+            const disposed = disposeObject(group);
+            assert.ok(disposed.geometries >= 3 && disposed.materials >= 3 && disposed.instanced >= 1);
+            shadow.dispose();
+            for (const mat of mats) mat.dispose();
+
+            // 5. All MODEL_PRESETS archetypes: audit, grounding, finishes, poses 0->1
             for (const name of Object.keys(MODEL_PRESETS)) {
+              const preset = MODEL_PRESETS[name];
               const m = createArchetype(THREE, name);
               const res = auditScene(m.root, { scene: { environment: { isTexture: true } }, minMaterials: 3 });
               assert.equal(res.ok, true, name + ": " + JSON.stringify(res));
               assert.equal(res.stats.rawBoxes, 0, name);
+
+              const bounds = measureBounds(THREE, m.root);
+              assert.equal(bounds.valid, true, name + " invalid bounds");
+              assert.ok(Math.abs(bounds.min[1]) < 0.03, name + " not grounded at y=0: minY=" + bounds.min[1]);
+
+              for (const finishId of preset.finishes) {
+                assert.equal(m.setFinish(finishId), finishId, name + " finish " + finishId);
+              }
+              m.setPose(Object.fromEntries(preset.poses.map((k) => [k, 0])));
+              m.setPose(Object.fromEntries(preset.poses.map((k) => [k, 1])));
+              const post = auditScene(m.root, { scene: { environment: { isTexture: true } }, minMaterials: 3 });
+              assert.equal(post.ok, true, name + " post-pose: " + JSON.stringify(post));
               m.dispose();
             }
             console.log("Real Three.js verification passed");
           '
+      - name: Verify model_stats.py --strict and review_glb.mjs --grid --json on generated GLB
+        env:
+          NODE_PATH: /tmp/ci-deps/node_modules
+        run: |
+          node --input-type=module -e '
+            import { writeFileSync } from "node:fs";
+            const faces = [
+              { n: [0, 0, 1], v: [[-0.4, 0, 0.4], [0.4, 0, 0.4], [0.4, 0.8, 0.4], [-0.4, 0.8, 0.4]] },
+              { n: [0, 0, -1], v: [[0.4, 0, -0.4], [-0.4, 0, -0.4], [-0.4, 0.8, -0.4], [0.4, 0.8, -0.4]] },
+              { n: [1, 0, 0], v: [[0.4, 0, 0.4], [0.4, 0, -0.4], [0.4, 0.8, -0.4], [0.4, 0.8, 0.4]] },
+              { n: [-1, 0, 0], v: [[-0.4, 0, -0.4], [-0.4, 0, 0.4], [-0.4, 0.8, 0.4], [-0.4, 0.8, -0.4]] },
+              { n: [0, 1, 0], v: [[-0.4, 0.8, 0.4], [0.4, 0.8, 0.4], [0.4, 0.8, -0.4], [-0.4, 0.8, -0.4]] },
+              { n: [0, -1, 0], v: [[-0.4, 0, -0.4], [0.4, 0, -0.4], [0.4, 0, 0.4], [-0.4, 0, 0.4]] },
+            ];
+            const pos = [], norm = [], uv = [], idx = [];
+            faces.forEach((f, fi) => {
+              const base = fi * 4;
+              for (const p of f.v) pos.push(...p);
+              for (let i = 0; i < 4; i++) norm.push(...f.n);
+              uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+              idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+            });
+            const posBuf = Buffer.from(new Float32Array(pos).buffer);
+            const normBuf = Buffer.from(new Float32Array(norm).buffer);
+            const uvBuf = Buffer.from(new Float32Array(uv).buffer);
+            const idxBuf = Buffer.from(new Uint16Array(idx).buffer);
+            const bin = Buffer.concat([posBuf, normBuf, uvBuf, idxBuf]);
+            const doc = {
+              asset: { version: "2.0" },
+              scene: 0,
+              scenes: [{ nodes: [0] }],
+              nodes: [{ name: "TestPrism", mesh: 0 }],
+              materials: [{ name: "StudioMat", pbrMetallicRoughness: { baseColorFactor: [0.72, 0.58, 0.44, 1], metallicFactor: 0.15, roughnessFactor: 0.48 } }],
+              meshes: [{ name: "TestPrism", primitives: [{ attributes: { POSITION: 0, NORMAL: 1, TEXCOORD_0: 2 }, indices: 3, material: 0 }] }],
+              buffers: [{ byteLength: bin.length }],
+              bufferViews: [
+                { buffer: 0, byteOffset: 0, byteLength: posBuf.length, target: 34962 },
+                { buffer: 0, byteOffset: posBuf.length, byteLength: normBuf.length, target: 34962 },
+                { buffer: 0, byteOffset: posBuf.length + normBuf.length, byteLength: uvBuf.length, target: 34962 },
+                { buffer: 0, byteOffset: posBuf.length + normBuf.length + uvBuf.length, byteLength: idxBuf.length, target: 34963 },
+              ],
+              accessors: [
+                { bufferView: 0, componentType: 5126, count: 24, type: "VEC3", min: [-0.4, 0, -0.4], max: [0.4, 0.8, 0.4] },
+                { bufferView: 1, componentType: 5126, count: 24, type: "VEC3" },
+                { bufferView: 2, componentType: 5126, count: 24, type: "VEC2" },
+                { bufferView: 3, componentType: 5123, count: 36, type: "SCALAR" },
+              ],
+            };
+            let jsonBuf = Buffer.from(JSON.stringify(doc), "utf8");
+            const jsonPad = (4 - (jsonBuf.length % 4)) % 4;
+            if (jsonPad) jsonBuf = Buffer.concat([jsonBuf, Buffer.alloc(jsonPad, 0x20)]);
+            const total = 12 + 8 + jsonBuf.length + 8 + bin.length;
+            const header = Buffer.alloc(12);
+            header.write("glTF", 0, "ascii");
+            header.writeUInt32LE(2, 4);
+            header.writeUInt32LE(total, 8);
+            const jHdr = Buffer.alloc(8);
+            jHdr.writeUInt32LE(jsonBuf.length, 0);
+            jHdr.write("JSON", 4, "ascii");
+            const bHdr = Buffer.alloc(8);
+            bHdr.writeUInt32LE(bin.length, 0);
+            bHdr.write("BIN\0", 4, "ascii");
+            writeFileSync("/tmp/ci-test-model.glb", Buffer.concat([header, jHdr, jsonBuf, bHdr, bin]));
+          '
+          python3 skills/3dweb/scripts/model_stats.py /tmp/ci-test-model.glb --strict > /tmp/ci-model-stats.json
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import { readFileSync } from "node:fs";
+            const stats = JSON.parse(readFileSync("/tmp/ci-model-stats.json", "utf8"));
+            assert.equal(stats.bounds.grounded_y0, true);
+            assert.equal(stats.bounds.centered_xz, true);
+            assert.equal(stats.geometry.missing_normals, 0);
+          '
+          node skills/3dweb/scripts/review_glb.mjs /tmp/ci-test-model.glb /tmp/ci-test-vistas.png --grid --json /tmp/ci-test-glb-report.json
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import { readFileSync, statSync } from "node:fs";
+            assert.ok(statSync("/tmp/ci-test-vistas.png").size > 1000, "expected non-empty GLB sheet PNG");
+            const report = JSON.parse(readFileSync("/tmp/ci-test-glb-report.json", "utf8"));
+            assert.ok(report && typeof report === "object", "expected valid GLB JSON report");
+          '
+      - name: Run Python unittest suite with real Three.js
+        env:
+          THREE_MODULE_PATH: /tmp/ci-deps/node_modules/three/build/three.module.js
+        run: python3 -m unittest tests/test_skill.py -v
       - name: Run Playwright demo & review_site smoke tests
         env:
           NODE_PATH: /tmp/ci-deps/node_modules
