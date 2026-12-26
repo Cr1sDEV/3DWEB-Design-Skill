@@ -12,6 +12,7 @@ import {
   decodePngRgba,
   analyzePngBlank,
   selectCanvasesToCheck,
+  analyzeCraftMetrics,
   compareReports,
 } from '../../skills/3dweb/scripts/review_site.mjs';
 
@@ -332,15 +333,84 @@ describe('review_site.mjs & review_glb.mjs validation', () => {
 });
 
 describe('review_site.mjs pure helpers (PNG blank detection, canvas selection, --compare)', () => {
-  it('parseSiteArgs validates local URLs, --states, and --compare', () => {
-    const parsed = parseSiteArgs(['http://localhost:5173', 'out', 'chrome', '--states', '--compare', 'prev/report.json']);
+  it('parseSiteArgs validates local URLs, --states, --craft, and --compare', () => {
+    const parsed = parseSiteArgs(['http://localhost:5173', 'out', 'chrome', '--states', '--craft', '--compare', 'prev/report.json']);
     assert.equal(parsed.statesMode, true);
+    assert.equal(parsed.craftMode, true);
     assert.equal(parsed.comparePath, 'prev/report.json');
     assert.equal(parsed.channel, 'chrome');
     assert.equal(parsed.url.hostname, 'localhost');
 
+    const defaultCraft = parseSiteArgs(['index.html', 'out']);
+    assert.equal(defaultCraft.craftMode, false);
+
     assert.throws(() => parseSiteArgs(['http://192.168.1.5:3000', 'out']), /local/);
     assert.throws(() => parseSiteArgs(['index.html', 'out', '--bogus']), /review_site\.mjs/);
+  });
+
+  it('analyzeCraftMetrics flags AI-slop clichés, emojis, purple gradient H1, weak scale, and passes clean editorial snapshots', () => {
+    const clean = analyzeCraftMetrics({
+      width: 1440,
+      bodyFontSize: 17,
+      bodyFontFamily: '"Instrument Sans", system-ui, sans-serif',
+      h1FontSize: 58,
+      h1FontFamily: '"Newsreader", Georgia, serif',
+      h1TextWrap: 'balance',
+      gradientH1: false,
+      aiPurpleGlow: false,
+      clicheTexts: ['Lámpara de mesa en cerámica mate y latón torneado.', 'Fabricada en lotes de 40 piezas en Valparaíso.'],
+      uiEmojiTexts: ['Lámpara de mesa', 'Ver acabados', 'Encargar'],
+      tinyTextNodes: 0,
+      wideProseCount: 0,
+      centeredProse: 0,
+      totalProse: 5,
+      heroPillCount: 1,
+      uniformCardCount: 3,
+      glassCardCount: 0,
+    });
+    assert.equal(clean.ok, true);
+    assert.deepEqual(clean.issues, []);
+    assert.deepEqual(clean.warnings, []);
+    assert.ok(clean.h1BodyRatio > 3);
+
+    const slop = analyzeCraftMetrics({
+      width: 1440,
+      bodyFontSize: 16,
+      bodyFontFamily: 'Arial, sans-serif',
+      h1FontSize: 24,
+      h1FontFamily: 'Arial, sans-serif',
+      h1TextWrap: 'wrap',
+      gradientH1: true,
+      aiPurpleGlow: true,
+      clicheTexts: [
+        'Eleva tu negocio al siguiente nivel con soluciones integrales.',
+        'Todo en un solo lugar para una experiencia sin fricciones.',
+      ],
+      uiEmojiTexts: ['🚀 Lanza ahora', '✨ Magia IA', '💡 Empieza gratis', '🔥 Ver más'],
+      tinyTextNodes: 6,
+      wideProseCount: 3,
+      centeredProse: 4,
+      totalProse: 5,
+      heroPillCount: 8,
+      uniformCardCount: 12,
+      glassCardCount: 6,
+    });
+    assert.equal(slop.ok, false);
+    assert.ok(slop.cliches.length >= 3);
+    assert.equal(slop.uiEmojiCount, 4);
+    assert.ok(slop.issues.some((m) => /copy cliché/.test(m)));
+    assert.ok(slop.issues.some((m) => /emojis decorativos/.test(m)));
+    assert.ok(slop.issues.some((m) => /background-clip: text/.test(m)));
+    assert.ok(slop.issues.some((m) => /estética IA genérica/.test(m)));
+    assert.ok(slop.issues.some((m) => /escala tipográfica débil/.test(m)));
+    assert.ok(slop.issues.some((m) => /<12 px/.test(m)));
+    assert.ok(slop.issues.some((m) => />82 ch/.test(m)));
+    assert.ok(slop.issues.some((m) => /monotonía centrada/.test(m)));
+    assert.ok(slop.issues.some((m) => /exceso de pastillas/.test(m)));
+    assert.ok(slop.warnings.some((m) => /muro de tarjetas/.test(m)));
+    assert.ok(slop.warnings.some((m) => /glassmorphism/.test(m)));
+    assert.ok(slop.warnings.some((m) => /text-wrap: balance/.test(m)));
+    assert.ok(slop.warnings.some((m) => /tipografía genérica/.test(m)));
   });
 
   it('decodePngRgba & analyzePngBlank work in pure Node across all 5 PNG filters and RGB/RGBA', () => {
@@ -411,10 +481,13 @@ describe('review_site.mjs pure helpers (PNG blank detection, canvas selection, -
     assert.deepEqual(mixed.map((c) => c.domIndex), [0, 1]);
   });
 
-  it('compareReports detects both view regressions and states regressions', () => {
+  it('compareReports detects view, states, and --craft regressions', () => {
     const base = {
       views: {
-        escritorio: { overflow: 0, broken: 0, unnamed: 0, canvasBlank: false, errors: [] },
+        escritorio: {
+          overflow: 0, broken: 0, unnamed: 0, canvasBlank: false, errors: [],
+          craft: { ok: true, issues: [], warnings: [] },
+        },
       },
       states: { tested: true, changed: true, canvasChanged: true, overflow: 0, errors: [] },
     };
@@ -436,6 +509,11 @@ describe('review_site.mjs pure helpers (PNG blank detection, canvas selection, -
     const vRegs = compareReports(base, regressedView);
     assert.ok(vRegs.some((r) => /canvas vacío/.test(r)));
     assert.ok(vRegs.some((r) => /\+1 errores/.test(r)));
+
+    const regressedCraft = structuredClone(base);
+    regressedCraft.views.escritorio.craft = { ok: false, issues: ['copy cliché de IA: eleva tu …'], warnings: [] };
+    assert.deepEqual(compareReports(base, regressedCraft), []);
+    assert.ok(compareReports(base, regressedCraft, { craftMode: true }).some((r) => /alertas de oficio/.test(r)));
   });
 });
 

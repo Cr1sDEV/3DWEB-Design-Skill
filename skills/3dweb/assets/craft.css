@@ -1,0 +1,222 @@
+/* Opt-in editorial craft foundation for 3DWEB. Override tokens on your page root to match the brand. */
+:where([data-craft-page]) {
+  --craft-ground: #f6f3ec;
+  --craft-surface: #ffffff;
+  --craft-sunken: #ece7dc;
+  --craft-ink: #16181d;
+  --craft-muted: #525866;
+  --craft-accent: #b8242a;
+  --craft-accent-ink: #ffffff;
+  --craft-hairline: color-mix(in srgb, var(--craft-ink) 14%, transparent);
+  --craft-hairline-strong: color-mix(in srgb, var(--craft-ink) 26%, transparent);
+  --craft-font-display: ui-serif, Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --craft-font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --craft-font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --craft-measure: 64ch;
+  --craft-radius-sm: 6px;
+  --craft-radius-md: 12px;
+  --craft-ease: cubic-bezier(.2, .75, .25, 1);
+  background: var(--craft-ground);
+  color: var(--craft-ink);
+  font-family: var(--craft-font-body);
+  font-size: clamp(1rem, 0.96rem + 0.18vw, 1.08rem);
+  line-height: 1.58;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where([data-craft-page][data-craft-theme="dark"]) {
+  --craft-ground: #101216;
+  --craft-surface: #181b22;
+  --craft-sunken: #0b0c0f;
+  --craft-ink: #f3f0e8;
+  --craft-muted: #a6adbb;
+  --craft-hairline: color-mix(in srgb, var(--craft-ink) 14%, transparent);
+  --craft-hairline-strong: color-mix(in srgb, var(--craft-ink) 28%, transparent);
+}
+
+/* Editorial typography craft */
+[data-craft-display] {
+  font-family: var(--craft-font-display);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  font-kerning: normal;
+  margin: 0;
+}
+
+[data-craft-prose] {
+  max-width: var(--craft-measure, 64ch);
+  text-wrap: pretty;
+  line-height: 1.6;
+}
+
+[data-craft-num] {
+  font-family: var(--craft-font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+[data-craft-kicker] {
+  display: inline-block;
+  font-family: var(--craft-font-mono);
+  font-size: max(0.75rem, 12px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--craft-muted);
+}
+
+/* Architectural section rhythm & asymmetric grids (replaces uniform card soup) */
+[data-craft-band] {
+  padding-block: clamp(3.25rem, 7vw, 6rem);
+  border-top: 1px solid var(--craft-hairline);
+}
+
+[data-craft-band]:first-of-type {
+  border-top: 0;
+}
+
+[data-craft-rule] {
+  border: 1px solid var(--craft-hairline);
+  border-radius: var(--craft-radius-md);
+  background: var(--craft-surface);
+}
+
+[data-craft-split] {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  align-items: start;
+}
+
+[data-craft-split="reverse"] {
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+}
+
+/* Hairline-ruled technical ledger (alternative to repetitive feature cards) */
+[data-craft-spec-list] {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--craft-hairline-strong);
+}
+
+[data-craft-spec-list] > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 1rem;
+  padding-block: 0.9rem;
+  border-bottom: 1px solid var(--craft-hairline);
+}
+
+/* Numbered editorial index rows */
+[data-craft-index] {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: craft-idx;
+  border-top: 1px solid var(--craft-hairline-strong);
+}
+
+[data-craft-index] > li {
+  counter-increment: craft-idx;
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  gap: 0.75rem 1.25rem;
+  padding-block: clamp(1rem, 2.2vw, 1.5rem);
+  border-bottom: 1px solid var(--craft-hairline);
+  transition: border-color 180ms var(--craft-ease);
+}
+
+[data-craft-index] > li::before {
+  content: counter(craft-idx, decimal-leading-zero);
+  font-family: var(--craft-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: max(0.78rem, 12px);
+  color: var(--craft-muted);
+  padding-top: 0.25rem;
+}
+
+/* Tactile controls with optical height & crisp focus */
+[data-craft-button] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0.65rem 1.25rem;
+  border-radius: var(--craft-radius-sm);
+  border: 1px solid var(--craft-hairline-strong);
+  background: var(--craft-surface);
+  color: var(--craft-ink);
+  font-weight: 650;
+  font-size: max(0.875rem, 14px);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms var(--craft-ease), border-color 160ms var(--craft-ease), transform 110ms var(--craft-ease);
+}
+
+[data-craft-button="primary"] {
+  background: var(--craft-accent);
+  border-color: var(--craft-accent);
+  color: var(--craft-accent-ink);
+}
+
+[data-craft-button]:focus-visible {
+  outline: 3px solid var(--craft-accent);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-craft-button]:not(:disabled, [aria-disabled="true"]):hover {
+    border-color: var(--craft-ink);
+  }
+  [data-craft-button="primary"]:not(:disabled, [aria-disabled="true"]):hover {
+    filter: brightness(1.06);
+  }
+  [data-craft-index] > li:hover {
+    border-bottom-color: var(--craft-hairline-strong);
+  }
+}
+
+[data-craft-button]:not(:disabled, [aria-disabled="true"]):active {
+  transform: scale(0.985);
+}
+
+/* Subtle tactile paper/film grain (never heavy noise, zero pointer capture) */
+[data-craft-grain] {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-craft-grain]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: var(--craft-grain-alpha, 0.032);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+@media (max-width: 880px) {
+  [data-craft-split],
+  [data-craft-split="reverse"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-craft-button],
+  [data-craft-index] > li {
+    transition: none;
+  }
+  [data-craft-button]:active {
+    transform: none;
+  }
+  [data-craft-grain]::after {
+    display: none;
+  }
+}

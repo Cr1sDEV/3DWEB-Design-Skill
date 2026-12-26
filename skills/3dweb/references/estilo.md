@@ -2,7 +2,7 @@
 
 ## Decidir antes de decorar
 
-Parte del contenido, visitante, frecuencia y confianza; respeta identidad de marca. Si el estilo está abierto, compara 2 composiciones estructurales y elige la mejor. Fija foco visual, evidencia, gesto propio y ritmo antes de decorar.
+Parte del contenido, visitante, frecuencia y confianza; respeta identidad de marca. Compara 2 estructuras antes de decorar y fija foco visual, paleta 60/30/10 en neutros teñidos (≤1 acento saturado), par tipográfico (display + cuerpo + mono tabular) y gesto propio (`--focus oficio`).
 
 ## Familias para orientar el diseño
 
@@ -18,9 +18,7 @@ Parte del contenido, visitante, frecuencia y confianza; respeta identidad de mar
 
 ## Llevarlo a código
 
-- Define tokens por función (fondo, superficie, tinta, acento, error, foco, tipografía, espacios, tiempos) con escala fluida legible.
-- Fija orden de lectura antes de repartir columnas; aplica `text-wrap: balance` en titulares (`h1`–`h3`), recompón en móvil sin romper tabulación y prueba titulares largos, imágenes ausentes y zoom.
-- Alterna densidad donde cambie la intención; elimina tarjetas o efectos sin evidencia y repite solo al comparar.
-- Si cambiando el nombre sirve para otra marca, reemplaza lo genérico por un rasgo propio.
-- En boutiques/gastronomía local (`--case fuego-rosa|panaderia`), usa packshots `[data-packshot]` (`multiply`) o contraste madera/crema con `[data-scallop]`.
-- Si superpones tipografía y escena (`[data-depth-stage]`), añade scrim `≥4,5:1` sobre foto/nubes, usa `scrollHeader` (`[data-scroll-header]`) para el contraste de la barra fija al hacer scroll y mantén `≥12 px` en filtros y rótulos accionables.
+- Define tokens por función (`assets/craft.css`): fondo teñido, superficie, filete `1 px`, tinta, acento, foco, escala fluida (`h1/body ≥ 2,4×`), medida `55–68 ch` y radios consistentes.
+- Aplica `text-wrap: balance` en `h1`–`h3` y `pretty` en párrafos; alterna densidad (listados `[data-craft-spec-list]`/`[data-craft-index]` antes que muros de tarjetas idénticas) y prueba móvil, titulares largos y zoom.
+- **Anti-IA:** nada de degradado morado/cian en `h1` (`background-clip: text`), emojis en UI, copy cliché (*«Eleva/Revoluciona»*) ni exceso de pastillas; si cambiando el nombre sirve para otra marca, rehace el rasgo propio.
+- En boutiques/gastronomía local (`--case fuego-rosa|panaderia`), usa `[data-packshot]` (`multiply`) o `[data-scallop]`; sobre escena (`[data-depth-stage]`), añade scrim `≥4,5:1`, `scrollHeader` y rótulos `≥12 px`.

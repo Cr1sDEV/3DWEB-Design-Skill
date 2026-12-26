@@ -30,8 +30,11 @@ Mantén encuadre al comparar; ante carga lenta refleja selección al instante, d
 
 ## Prueba de entrega
 
-Tras cambios relevantes ejecuta con Playwright: `node "<skill>/scripts/review_site.mjs" index.html carpeta-nueva --states --compare anterior/report.json` (admite localhost y `chrome`/`msedge`). Verifica escritorio, móvil, movimiento reducido, sin WebGL, canvas no vacío, controles nombrados, cambio de estado y cero regresiones en `report.json`. Revisa teclado, foco, contraste, zoom 200 %, consola y red sin cobros reales; corrige y re-verifica.
+Tras cambios relevantes ejecuta con Playwright: `node "<skill>/scripts/review_site.mjs" index.html carpeta-nueva --states --craft --compare anterior/report.json` (admite localhost y `chrome`/`msedge`). Verifica escritorio, móvil, movimiento reducido, sin WebGL, canvas no vacío, controles nombrados, cambio de estado y cero regresiones en `report.json`. Revisa teclado, foco, contraste, zoom 200 %, consola y red sin cobros reales; corrige y re-verifica.
 
+- **Compuerta de oficio visual (anti-IA):**
+  - Pasa `--craft` sin alertas: cero copy cliché (*«Eleva/Revoluciona»*, *«siguiente nivel»*), cero emojis decorativos en titulares/botones, sin `background-clip: text` con degradado en `h1`, escala `h1 / body ≥ 1,8×`, texto `≥ 12 px`, párrafos `≤ 80 ch` sin abuso de centrado ni exceso de pastillas/tarjetas idénticas.
+  - Inspecciona las capturas reales (`escritorio.png` y `movil.png`) antes de entregar: verifica ritmo entre secciones, aire en el héroe, contraste real sobre fondos y que el sitio no parezca plantilla genérica.
 - **Compuerta QA 3D (cuando exista WebGL o GLB):**
   - Escena procedural: `auditScene(root, { scene })` (`ok === true`, `rawBoxes === 0`, `hasShadow`, cero `NaN`) y `renderStats(renderer)` dentro de presupuesto.
   - Activos GLB: `python "<skill>/scripts/model_stats.py" modelo.glb --strict` y `node "<skill>/scripts/review_glb.mjs" modelo.glb vistas.png --grid --json reporte.json` comprobando apoyo `minY ≈ 0`, centrado XZ, normales limpias en arcilla y metales iluminados.

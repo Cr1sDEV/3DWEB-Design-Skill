@@ -6,16 +6,19 @@ import { existsSync, realpathSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { inflateSync } from 'node:zlib';
 
-export const USAGE = 'node review_site.mjs index.html|http://localhost:PORT carpeta-nueva [chrome|msedge] [--states] [--compare prev/report.json]';
+export const USAGE = 'node review_site.mjs index.html|http://localhost:PORT carpeta-nueva [chrome|msedge] [--states] [--craft] [--compare prev/report.json]';
 
 export function parseSiteArgs(argv) {
   const pos = [];
   let statesMode = false;
+  let craftMode = false;
   let comparePath = null;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--states') {
       statesMode = true;
+    } else if (arg === '--craft') {
+      craftMode = true;
     } else if (arg === '--compare') {
       const next = argv[i + 1];
       if (!next || next.startsWith('-')) throw Error(USAGE);
@@ -35,7 +38,7 @@ export function parseSiteArgs(argv) {
   if (url.protocol !== 'file:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
     throw Error('Usa una página local de desarrollo');
   }
-  return { target, folder, channel, statesMode, comparePath, url };
+  return { target, folder, channel, statesMode, craftMode, comparePath, url };
 }
 
 function shortUrl(raw) {
@@ -290,7 +293,140 @@ export function selectCanvasesToCheck(canvasInfos) {
   return chosen;
 }
 
-export function compareReports(prev, curr) {
+const AI_COPY_PATTERNS = [
+  { label: 'lleva tu … al siguiente nivel', re: /\blleva\s+tu\b[^.!?]{0,48}\bsiguiente\s+nivel\b/i },
+  { label: 'eleva tu …', re: /\beleva\s+tu\b/i },
+  { label: 'revoluciona tu …', re: /\brevoluciona\s+(?:tu|la\s+forma)\b/i },
+  { label: 'potencia tu …', re: /\bpotencia\s+tu\b/i },
+  { label: 'transforma tu experiencia', re: /\btransforma\s+tu\s+(?:experiencia|negocio|futuro)\b/i },
+  { label: 'soluciones integrales', re: /\bsoluciones\s+integrales\b/i },
+  { label: 'todo en un solo lugar', re: /\btodo\s+en\s+un\s+solo\s+lugar\b/i },
+  { label: 'descubre el futuro de', re: /\bdescubre\s+el\s+futuro\s+de\b/i },
+  { label: 'sin fricciones', re: /\bexperiencia\s+sin\s+fricciones\b/i },
+  { label: 'cutting-edge / next-gen', re: /\b(?:cutting[- ]edge|next[- ]gen(?:eration)?)\b/i },
+  { label: 'seamless experience', re: /\bseamless\s+(?:experience|workflow|integration)\b/i },
+  { label: 'unlock the power', re: /\bunlock\s+the\s+(?:full\s+)?power\b/i },
+  { label: 'lorem ipsum', re: /\blorem\s+ipsum\b/i },
+  { label: 'placeholder persona/marca', re: /\b(?:john\s+doe|jane\s+doe|acme\s+corp)\b/i },
+];
+
+const UI_DECOR_EMOJI_RE = /[🚀✨💡🔥⚡🎯🌟💎🤖📈🎉🏆💥🧠]/gu;
+const GENERIC_FALLBACK_FONT_RE = /^(?:arial|helvetica|times new roman|dejavu sans|liberation sans|sans-serif|serif)$/i;
+
+export function analyzeCraftMetrics(snapshot = {}) {
+  const bodyFontSize = Number(snapshot.bodyFontSize) || 0;
+  const h1FontSize = Number(snapshot.h1FontSize) || 0;
+  const h1BodyRatio = bodyFontSize > 0 && h1FontSize > 0
+    ? Number((h1FontSize / bodyFontSize).toFixed(2))
+    : null;
+
+  const cliches = [];
+  const clicheTexts = Array.isArray(snapshot.clicheTexts) ? snapshot.clicheTexts : [];
+  const combinedCopy = clicheTexts.join('\n');
+  for (const { label, re } of AI_COPY_PATTERNS) {
+    if (re.test(combinedCopy)) cliches.push(label);
+  }
+
+  let uiEmojiCount = Number.isFinite(Number(snapshot.uiEmojiCount))
+    ? Number(snapshot.uiEmojiCount)
+    : 0;
+  if (Array.isArray(snapshot.uiEmojiTexts) && snapshot.uiEmojiTexts.length) {
+    uiEmojiCount = 0;
+    for (const txt of snapshot.uiEmojiTexts) {
+      const m = String(txt || '').match(UI_DECOR_EMOJI_RE);
+      if (m) uiEmojiCount += m.length;
+    }
+  }
+
+  const gradientH1 = Boolean(snapshot.gradientH1);
+  const aiPurpleGlow = Boolean(snapshot.aiPurpleGlow);
+  const tinyTextNodes = Math.max(0, Number(snapshot.tinyTextNodes) || 0);
+  const wideProseCount = Math.max(0, Number(snapshot.wideProseCount) || 0);
+  const totalProse = Math.max(0, Number(snapshot.totalProse) || 0);
+  const centeredProse = Math.max(0, Number(snapshot.centeredProse) || 0);
+  const centeredProseRatio = totalProse > 0
+    ? Number((centeredProse / totalProse).toFixed(2))
+    : 0;
+  const heroPillCount = Math.max(0, Number(snapshot.heroPillCount) || 0);
+  const uniformCardCount = Math.max(0, Number(snapshot.uniformCardCount) || 0);
+  const glassCardCount = Math.max(0, Number(snapshot.glassCardCount) || 0);
+
+  const issues = [];
+  const warnings = [];
+
+  if (cliches.length) {
+    issues.push(`copy cliché de IA: ${cliches.slice(0, 3).join(', ')}`);
+  }
+  if (uiEmojiCount >= 3) {
+    issues.push(`${uiEmojiCount} emojis decorativos en titulares/botones`);
+  } else if (uiEmojiCount > 0) {
+    warnings.push(`${uiEmojiCount} emoji(s) decorativo(s) en titulares/botones`);
+  }
+  if (gradientH1) {
+    issues.push('h1 usa degradado recortado (background-clip: text)');
+  }
+  if (aiPurpleGlow) {
+    issues.push('estética IA genérica (fondo oscuro + degradado morado/índigo-cian)');
+  }
+  if (h1BodyRatio !== null && h1BodyRatio < 1.8) {
+    issues.push(`escala tipográfica débil (h1/body = ${h1BodyRatio}× < 1.8×)`);
+  } else if (h1BodyRatio !== null && h1BodyRatio < 2.2) {
+    warnings.push(`escala h1/body moderada (${h1BodyRatio}×; ideal ≥2.4×)`);
+  }
+  if (tinyTextNodes >= 4) {
+    issues.push(`${tinyTextNodes} textos legibles <12 px`);
+  } else if (tinyTextNodes > 0) {
+    warnings.push(`${tinyTextNodes} texto(s) <12 px`);
+  }
+  if (wideProseCount >= 2) {
+    issues.push(`${wideProseCount} párrafos demasiado anchos (>82 ch)`);
+  } else if (wideProseCount === 1) {
+    warnings.push('1 párrafo supera 82 ch de medida');
+  }
+  if (totalProse >= 4 && centeredProseRatio >= 0.75) {
+    issues.push(`monotonía centrada (${Math.round(centeredProseRatio * 100)}% de párrafos centrados)`);
+  }
+  if (heroPillCount > 6) {
+    issues.push(`exceso de pastillas en portada (${heroPillCount} > 6)`);
+  } else if (heroPillCount > 3) {
+    warnings.push(`varias pastillas en portada (${heroPillCount})`);
+  }
+  if (uniformCardCount >= 9) {
+    warnings.push(`posible muro de tarjetas idénticas (${uniformCardCount})`);
+  }
+  if (glassCardCount >= 5) {
+    warnings.push(`abuso de glassmorphism (${glassCardCount} paneles con blur)`);
+  }
+  if (h1FontSize > 0 && snapshot.h1TextWrap && snapshot.h1TextWrap !== 'balance') {
+    warnings.push('h1 sin text-wrap: balance');
+  }
+
+  const primaryFont = (raw) => String(raw || '').split(',')[0].replace(/['"]/g, '').trim();
+  const h1Font = primaryFont(snapshot.h1FontFamily);
+  const bodyFont = primaryFont(snapshot.bodyFontFamily);
+  if (h1Font && bodyFont && h1Font.toLowerCase() === bodyFont.toLowerCase() && GENERIC_FALLBACK_FONT_RE.test(h1Font)) {
+    warnings.push(`tipografía genérica sin emparejamiento display/cuerpo (${h1Font})`);
+  }
+
+  return {
+    ok: issues.length === 0,
+    h1BodyRatio,
+    cliches,
+    uiEmojiCount,
+    gradientH1,
+    aiPurpleGlow,
+    tinyTextNodes,
+    wideProseCount,
+    centeredProseRatio,
+    heroPillCount,
+    uniformCardCount,
+    glassCardCount,
+    issues,
+    warnings,
+  };
+}
+
+export function compareReports(prev, curr, { craftMode = false } = {}) {
   const regressions = [];
   for (const [k, cur] of Object.entries(curr.views || {})) {
     const old = prev?.views?.[k];
@@ -309,6 +445,9 @@ export function compareReports(prev, curr) {
     }
     if ((cur.unnamed || 0) > (old.unnamed || 0)) {
       regressions.push(`${k}: +${cur.unnamed - old.unnamed} controles sin nombre`);
+    }
+    if (craftMode && cur.craft && old.craft && (cur.craft.issues?.length || 0) > (old.craft.issues?.length || 0)) {
+      regressions.push(`${k}: +${cur.craft.issues.length - old.craft.issues.length} alertas de oficio`);
     }
   }
   if (prev?.states?.changed === true && !curr?.states?.changed) {
@@ -408,7 +547,7 @@ const VIEWS = [
 ];
 
 export async function runReviewSite(argv = process.argv.slice(2)) {
-  const { folder, channel, statesMode, comparePath, url } = parseSiteArgs(argv);
+  const { folder, channel, statesMode, craftMode, comparePath, url } = parseSiteArgs(argv);
   const reportFile = join(folder, 'report.json');
   if (existsSync(reportFile)) {
     throw Error(`Ya existe ${reportFile}; elige una carpeta nueva para no sobrescribir la referencia`);
@@ -531,7 +670,8 @@ export async function runReviewSite(argv = process.argv.slice(2)) {
       // Capture top-of-page view before any canvas locator screenshot can scroll the document
       const image = await page.screenshot({ animations: 'disabled', timeout: 12000 });
 
-      const evalResult = await page.evaluate(() => {
+      const collectCraft = label === 'escritorio';
+      const evalResult = await page.evaluate((withCraft) => {
         const shown = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
         const visible = (query) => [...document.querySelectorAll(query)].filter(shown);
         const unnamed = visible('button,a[href],[role="button"]').filter((e) =>
@@ -594,6 +734,150 @@ export async function runReviewSite(argv = process.argv.slice(2)) {
           ? [...telemetry.state.contextLostEvents]
           : [];
 
+        let craftSnapshot = null;
+        if (withCraft) {
+          const isVisuallyHidden = (el, cs) => {
+            const r = el.getBoundingClientRect();
+            if (r.width <= 1 && r.height <= 1) return true;
+            if (cs.opacity === '0' || cs.clip === 'rect(0px, 0px, 0px, 0px)' || cs.clipPath === 'inset(50%)') return true;
+            return false;
+          };
+          const parseRgbLuma = (str) => {
+            const m = String(str || '').match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?/i);
+            if (!m) return null;
+            if (m[4] !== undefined && Number(m[4]) === 0) return null;
+            return (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) / 255;
+          };
+          const hasDarkGradientStop = (bgImg) => {
+            if (!/gradient\(/i.test(bgImg || '')) return false;
+            const matches = [...String(bgImg).matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?/gi)];
+            return matches.some((m) => {
+              if (m[4] !== undefined && Number(m[4]) < 0.6) return false;
+              const l = (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) / 255;
+              return l < 0.14;
+            });
+          };
+          const hasPurpleGradient = (bgImg) => {
+            if (!/gradient\(/i.test(bgImg || '')) return false;
+            const matches = [...String(bgImg).matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/gi)];
+            let purple = false;
+            let cyanOrPink = false;
+            for (const m of matches) {
+              const r = Number(m[1]), g = Number(m[2]), b = Number(m[3]);
+              if (r >= 70 && r <= 205 && g >= 35 && g <= 135 && b >= 200 && b - g >= 65) purple = true;
+              if ((b >= 180 && g >= 140 && r <= 90) || (r >= 200 && b >= 160 && g <= 110)) cyanOrPink = true;
+            }
+            return purple && (cyanOrPink || matches.length >= 2);
+          };
+
+          const bodyCs = getComputedStyle(document.body);
+          const h1 = visible('h1')[0] || null;
+          const h1Cs = h1 ? getComputedStyle(h1) : null;
+          const gradientH1 = Boolean(
+            h1Cs &&
+            (h1Cs.backgroundClip === 'text' || h1Cs.webkitBackgroundClip === 'text') &&
+            /gradient\(/i.test(h1Cs.backgroundImage) &&
+            (h1Cs.color === 'rgba(0, 0, 0, 0)' || h1Cs.webkitTextFillColor === 'rgba(0, 0, 0, 0)'),
+          );
+
+          const heroCandidates = [document.documentElement, document.body, ...visible('main, section, header').slice(0, 4)];
+          let aiPurpleGlow = false;
+          for (const el of heroCandidates) {
+            const cs = getComputedStyle(el);
+            const luma = parseRgbLuma(cs.backgroundColor);
+            const isDarkSurface = (luma !== null && luma < 0.16) || hasDarkGradientStop(cs.backgroundImage);
+            if (isDarkSurface && hasPurpleGradient(cs.backgroundImage)) {
+              aiPurpleGlow = true;
+              break;
+            }
+          }
+
+          const clicheTexts = visible('h1,h2,h3,p,blockquote')
+            .slice(0, 120)
+            .map((e) => e.innerText.trim())
+            .filter(Boolean);
+          const uiEmojiTexts = visible('h1,h2,h3,button,a[href],[role="button"],[class*="badge"],[class*="pill"]')
+            .slice(0, 120)
+            .map((e) => e.innerText.trim())
+            .filter(Boolean);
+
+          let tinyTextNodes = 0;
+          for (const el of visible('p,li,a,button,span,label,small,td,th,dd,dt').slice(0, 400)) {
+            const hasDirectText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 0);
+            if (!hasDirectText) continue;
+            const cs = getComputedStyle(el);
+            if (isVisuallyHidden(el, cs)) continue;
+            if (parseFloat(cs.fontSize) < 11.5) tinyTextNodes++;
+          }
+
+          let wideProseCount = 0;
+          let centeredProse = 0;
+          let totalProse = 0;
+          for (const p of visible('p').slice(0, 120)) {
+            const txt = p.innerText.trim();
+            if (txt.length < 90) continue;
+            const cs = getComputedStyle(p);
+            if (isVisuallyHidden(p, cs)) continue;
+            const r = p.getBoundingClientRect();
+            const fs = parseFloat(cs.fontSize) || 16;
+            totalProse++;
+            if (cs.textAlign === 'center') centeredProse++;
+            if (r.width / (fs * 0.52) > 82) wideProseCount++;
+          }
+
+          let heroPillCount = 0;
+          for (const el of visible('span,div,p').slice(0, 260)) {
+            if (el.closest('header,nav,button,a')) continue;
+            const txt = el.innerText.trim();
+            if (!txt || txt.length > 42 || el.children.length > 2) continue;
+            const r = el.getBoundingClientRect();
+            if (r.top < 0 || r.top > innerHeight || r.height < 16 || r.height > 42 || r.width < 36 || r.width > 260) continue;
+            const cs = getComputedStyle(el);
+            const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+            const hasBgOrBorder = (parseRgbLuma(cs.backgroundColor) !== null) || (parseFloat(cs.borderTopWidth) > 0);
+            if (rad >= 16 && hasBgOrBorder) heroPillCount++;
+          }
+
+          const cardClusters = new Map();
+          let glassCardCount = 0;
+          for (const el of visible('article,section > div > div,section li').slice(0, 220)) {
+            if (el.closest('header,nav,aside,[data-sticky-dock]')) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width < 140 || r.height < 90 || r.width > 560) continue;
+            const cs = getComputedStyle(el);
+            const rad = Math.round(parseFloat(cs.borderTopLeftRadius) || 0);
+            const hasShadow = cs.boxShadow && cs.boxShadow !== 'none';
+            const hasBorder = parseFloat(cs.borderTopWidth) > 0;
+            const hasBlur = /blur\(/i.test(cs.backdropFilter || cs.webkitBackdropFilter || '');
+            if (hasBlur) glassCardCount++;
+            if (rad >= 8 && (hasShadow || hasBorder)) {
+              const key = `${Math.round(rad / 4) * 4}:${hasShadow ? 1 : 0}:${hasBorder ? 1 : 0}`;
+              cardClusters.set(key, (cardClusters.get(key) || 0) + 1);
+            }
+          }
+          const uniformCardCount = cardClusters.size ? Math.max(...cardClusters.values()) : 0;
+
+          craftSnapshot = {
+            width: innerWidth,
+            bodyFontSize: parseFloat(bodyCs.fontSize) || 16,
+            bodyFontFamily: bodyCs.fontFamily || '',
+            h1FontSize: h1Cs ? parseFloat(h1Cs.fontSize) || 0 : 0,
+            h1FontFamily: h1Cs ? h1Cs.fontFamily || '' : '',
+            h1TextWrap: h1Cs ? h1Cs.textWrap || '' : '',
+            gradientH1,
+            aiPurpleGlow,
+            clicheTexts,
+            uiEmojiTexts,
+            tinyTextNodes,
+            wideProseCount,
+            centeredProse,
+            totalProse,
+            heroPillCount,
+            uniformCardCount,
+            glassCardCount,
+          };
+        }
+
         return {
           stats: {
             width: innerWidth,
@@ -614,22 +898,30 @@ export async function runReviewSite(argv = process.argv.slice(2)) {
           },
           canvasInfos,
           contextLostEvents,
+          craftSnapshot,
         };
-      });
+      }, collectCraft);
 
       for (const msg of evalResult.contextLostEvents) {
         errors.add(msg.slice(0, 140));
       }
 
-      const { stats, canvases, canvasInfos } = evalResult;
+      const { stats, canvases, canvasInfos, craftSnapshot } = evalResult;
       const canvasBlank = !opts.noWebGL && stats.canvas
         ? await inspectCanvasesBlank(page, canvasInfos)
         : false;
       await writeFile(join(folder, `${label}.png`), image, { flag: 'wx' });
       const entry = { ...stats, canvasBlank, errors: [...errors].slice(0, 8), canvases };
+      if (craftSnapshot) {
+        entry.craft = analyzeCraftMetrics(craftSnapshot);
+      }
       report.views[label] = entry;
       console.log(label, JSON.stringify(entry));
       if (stats.overflow > 1 || stats.broken || stats.unnamed || canvasBlank || errors.size) process.exitCode = 2;
+      if (craftMode && entry.craft) {
+        console.log('oficio', JSON.stringify(entry.craft));
+        if (!entry.craft.ok) process.exitCode = 2;
+      }
 
       if (statesMode && label === 'escritorio') {
         const found = await findStateControl(page);
@@ -684,7 +976,7 @@ export async function runReviewSite(argv = process.argv.slice(2)) {
     await writeFile(reportFile, JSON.stringify(report, null, 2));
     if (comparePath) {
       const prev = JSON.parse(await readFile(resolve(comparePath), 'utf8'));
-      const regressions = compareReports(prev, report);
+      const regressions = compareReports(prev, report, { craftMode });
       console.log('comparacion', JSON.stringify({ regressions }));
       if (regressions.length) process.exitCode = 2;
     }

@@ -288,6 +288,25 @@ class Sandbox(unittest.TestCase):
         for token in ("beforeAfter", "billingSwitch", "roiCalculator", "stickyDock", "slotPicker", "scrollHeader", "data-depth-stage", "data-faq-item"):
             self.assertIn(token, conv_out)
         self.assertEqual(prepare.select(["conversion"], react=False), ["cro", "copywriting", "accessibility"])
+        oficio_out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--focus", "oficio")
+        self.assertLess(len(oficio_out), 2300, f"oficio exceeded 2300 chars ({len(oficio_out)})")
+        self.assertNotIn("https://", oficio_out)
+        for token in ("60/30/10", "craft.css", "--craft", "tabular-nums", "text-wrap: balance", "background-clip: text"):
+            self.assertIn(token, oficio_out)
+        self.assertEqual(
+            prepare.select(["oficio"], react=False),
+            ["unslop", "frontend-design", "unslop-anything", "copywriting"],
+        )
+        craft_css = (REPO / "skills/3dweb/assets/craft.css").read_text(encoding="utf-8")
+        for selector in (
+            "[data-craft-page]", "[data-craft-display]", "[data-craft-prose]",
+            "[data-craft-num]", "[data-craft-kicker]", "[data-craft-band]",
+            "[data-craft-rule]", "[data-craft-split]", "[data-craft-spec-list]",
+            "[data-craft-index]", "[data-craft-button]", "[data-craft-grain]",
+            "prefers-reduced-motion: reduce",
+        ):
+            self.assertIn(selector, craft_css)
+        self.assertNotIn("cursor: none", craft_css)
 
     def test_all_reference_sections_are_reachable_and_urls_preserved_in_cases(self):
         import re
