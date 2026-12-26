@@ -1,14 +1,23 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { delimiter, join, resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
 
-import { parseGlbArgs, validateGlbBuffer } from '../../skills/3dweb/scripts/review_glb.mjs';
+import {
+  parseGlbArgs,
+  validateGlbBuffer,
+  resolvePackagePath as resolveGlbPackagePath,
+  findPackageRoot,
+} from '../../skills/3dweb/scripts/review_glb.mjs';
 import {
   parseSiteArgs,
+  resolvePackagePath,
+  parseColorLuma,
+  hasTransitionAll,
+  countCoexistingTopBars,
   decodePngRgba,
   analyzePngBlank,
   selectCanvasesToCheck,
@@ -348,7 +357,76 @@ describe('review_site.mjs pure helpers (PNG blank detection, canvas selection, -
     assert.throws(() => parseSiteArgs(['index.html', 'out', '--bogus']), /review_site\.mjs/);
   });
 
-  it('analyzeCraftMetrics flags AI-slop clichés, emojis, purple gradient H1, weak scale, and passes clean editorial snapshots', () => {
+  it('resolvePackagePath & findPackageRoot resolve CJS, multi-entry, and ESM-only packages via NODE_PATH', () => {
+    const dir = mkdtempSync(join(tmpdir(), '3dweb-nodepath-'));
+    try {
+      const cjsDir = join(dir, 'custom-libs', 'fake-pw-pkg');
+      mkdirSync(cjsDir, { recursive: true });
+      writeFileSync(join(cjsDir, 'package.json'), JSON.stringify({ name: 'fake-pw-pkg', main: 'index.js' }));
+      writeFileSync(join(cjsDir, 'index.js'), 'module.exports = { ok: true };\n');
+
+      const esmDir = join(dir, 'esm-libs', 'fake-three-esm');
+      mkdirSync(join(esmDir, 'build'), { recursive: true });
+      writeFileSync(
+        join(esmDir, 'package.json'),
+        JSON.stringify({ name: 'fake-three-esm', type: 'module', exports: { '.': { import: './build/index.mjs' } } }),
+      );
+      writeFileSync(join(esmDir, 'build', 'index.mjs'), 'export const ok = true;\n');
+
+      const expectedCjs = join(cjsDir, 'index.js');
+      const expectedEsm = join(esmDir, 'build', 'index.mjs');
+      const multiNodePath = [join(dir, 'empty-dir'), join(dir, 'custom-libs'), join(dir, 'esm-libs')].join(delimiter);
+
+      assert.equal(resolvePackagePath('fake-pw-pkg', { envNodePath: multiNodePath }), expectedCjs);
+      assert.equal(resolveGlbPackagePath('fake-pw-pkg', { envNodePath: multiNodePath }), expectedCjs);
+      assert.equal(resolvePackagePath('fake-three-esm', { envNodePath: multiNodePath }), expectedEsm);
+      assert.equal(resolveGlbPackagePath('fake-three-esm', { envNodePath: multiNodePath }), expectedEsm);
+      assert.equal(findPackageRoot(expectedEsm), esmDir);
+      assert.equal(resolvePackagePath('definitely-nonexistent-3dweb-pkg', { envNodePath: '' }), null);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('parseColorLuma, hasTransitionAll, and countCoexistingTopBars handle modern CSS and edge cases accurately', () => {
+    assert.equal(parseColorLuma('transparent'), null);
+    assert.equal(parseColorLuma('rgba(0, 0, 0, 0)'), null);
+    assert.equal(parseColorLuma('color(srgb 0.1 0.1 0.1 / 0)'), null);
+    assert.equal(parseColorLuma('oklch(0.2 0.01 240 / 0)'), null);
+    assert.ok(parseColorLuma('rgb(255, 255, 255)') > 0.99);
+    assert.ok(parseColorLuma('color(srgb 0.086 0.094 0.114 / 0.14)') < 0.12);
+    assert.ok(Math.abs(parseColorLuma('oklch(0.15 0.02 250 / 0.9)') - 0.15) < 1e-6);
+    assert.ok(Math.abs(parseColorLuma('oklch(80% 0.02 250)') - 0.8) < 1e-6);
+
+    assert.equal(hasTransitionAll('all', '0s'), false);
+    assert.equal(hasTransitionAll('opacity, transform', '0.2s, 0.2s'), false);
+    assert.equal(hasTransitionAll('all', '0.18s'), true);
+    assert.equal(hasTransitionAll('opacity, color, transform, all', '0s, 0.2s'), true);
+    assert.equal(hasTransitionAll('opacity, all', '0.2s, 0s'), false);
+
+    // Two independent non-overlapping sticky section headers must NOT trigger stackedStickyCount >= 2
+    assert.equal(countCoexistingTopBars([
+      { position: 'sticky', top: 0, containerTop: 0, containerBottom: 600 },
+      { position: 'sticky', top: 0, containerTop: 600, containerBottom: 1200 },
+    ]), 1);
+    // Two overlapping sticky bars inside the same parent container MUST trigger 2
+    assert.equal(countCoexistingTopBars([
+      { position: 'sticky', top: 0, containerTop: 0, containerBottom: 2000 },
+      { position: 'sticky', top: 48, containerTop: 0, containerBottom: 2000 },
+    ]), 2);
+    // Fixed header + sticky subbar anywhere below it MUST trigger 2
+    assert.equal(countCoexistingTopBars([
+      { position: 'fixed', top: 0, containerTop: 0, containerBottom: 64 },
+      { position: 'sticky', top: 48, containerTop: 800, containerBottom: 1600 },
+    ]), 2);
+    // Two fixed top bars MUST trigger 2
+    assert.equal(countCoexistingTopBars([
+      { position: 'fixed', top: 0, containerTop: 0, containerBottom: 48 },
+      { position: 'fixed', top: 48, containerTop: 0, containerBottom: 96 },
+    ]), 2);
+  });
+
+  it('analyzeCraftMetrics flags AI-slop clichés, emojis, purple gradient H1, structural/mobile issues, and passes clean editorial snapshots', () => {
     const clean = analyzeCraftMetrics({
       width: 1440,
       bodyFontSize: 17,
@@ -358,7 +436,12 @@ describe('review_site.mjs pure helpers (PNG blank detection, canvas selection, -
       h1TextWrap: 'balance',
       gradientH1: false,
       aiPurpleGlow: false,
-      clicheTexts: ['Lámpara de mesa en cerámica mate y latón torneado.', 'Fabricada en lotes de 40 piezas en Valparaíso.'],
+      aboveFoldHeroFail: false,
+      clicheTexts: [
+        'Lámpara de mesa en cerámica mate y latón torneado.',
+        'No es solo decorativo, es lavable y resistente a la humedad.',
+        'Fabricada en lotes de 40 piezas en Valparaíso.',
+      ],
       uiEmojiTexts: ['Lámpara de mesa', 'Ver acabados', 'Encargar'],
       tinyTextNodes: 0,
       wideProseCount: 0,
@@ -367,11 +450,30 @@ describe('review_site.mjs pure helpers (PNG blank detection, canvas selection, -
       heroPillCount: 1,
       uniformCardCount: 3,
       glassCardCount: 0,
+      cardInCardCount: 0,
+      rawTopBars: [
+        { position: 'sticky', top: 0, containerTop: 0, containerBottom: 500 },
+        { position: 'sticky', top: 0, containerTop: 500, containerBottom: 1000 },
+      ],
+      rawControlTransitions: [['all', '0s'], ['opacity, transform', '0.2s, 0.2s']],
+      missingImgDimensions: 0,
     });
     assert.equal(clean.ok, true);
     assert.deepEqual(clean.issues, []);
     assert.deepEqual(clean.warnings, []);
+    assert.equal(clean.stackedStickyCount, 1);
+    assert.equal(clean.transitionAllCount, 0);
     assert.ok(clean.h1BodyRatio > 3);
+
+    // Structural "It's not just X, it's Y" emits a soft warning rather than exit-2 hard fail on honest copy
+    const softCopy = analyzeCraftMetrics({
+      bodyFontSize: 16,
+      h1FontSize: 52,
+      h1TextWrap: 'balance',
+      clicheTexts: ["It's not just a café, it's a neighborhood roastery."],
+    });
+    assert.equal(softCopy.ok, true);
+    assert.ok(softCopy.warnings.some((m) => /fórmula retórica/.test(m)));
 
     const slop = analyzeCraftMetrics({
       width: 1440,
@@ -382,9 +484,12 @@ describe('review_site.mjs pure helpers (PNG blank detection, canvas selection, -
       h1TextWrap: 'wrap',
       gradientH1: true,
       aiPurpleGlow: true,
+      aboveFoldHeroFail: true,
       clicheTexts: [
         'Eleva tu negocio al siguiente nivel con soluciones integrales.',
         'Todo en un solo lugar para una experiencia sin fricciones.',
+        'No es solo un CRM, es tu copiloto. Di adiós a las hojas de cálculo.',
+        'Reimagina tu flujo: a true game-changer. Say goodbye to manual ops.',
       ],
       uiEmojiTexts: ['🚀 Lanza ahora', '✨ Magia IA', '💡 Empieza gratis', '🔥 Ver más'],
       tinyTextNodes: 6,
@@ -394,23 +499,48 @@ describe('review_site.mjs pure helpers (PNG blank detection, canvas selection, -
       heroPillCount: 8,
       uniformCardCount: 12,
       glassCardCount: 6,
+      cardInCardCount: 3,
+      stackedStickyCount: 2,
+      transitionAllCount: 5,
+      missingImgDimensions: 2,
     });
     assert.equal(slop.ok, false);
-    assert.ok(slop.cliches.length >= 3);
+    assert.ok(slop.cliches.length >= 6);
+    assert.ok(slop.cliches.includes('di adiós a'));
+    assert.ok(slop.cliches.includes('reimagina …'));
+    assert.ok(slop.cliches.includes('game-changer'));
+    assert.ok(slop.cliches.includes('say goodbye to'));
+    assert.ok(slop.warnings.some((m) => /no es solo/.test(m)));
     assert.equal(slop.uiEmojiCount, 4);
     assert.ok(slop.issues.some((m) => /copy cliché/.test(m)));
     assert.ok(slop.issues.some((m) => /emojis decorativos/.test(m)));
     assert.ok(slop.issues.some((m) => /background-clip: text/.test(m)));
     assert.ok(slop.issues.some((m) => /estética IA genérica/.test(m)));
+    assert.ok(slop.issues.some((m) => /por debajo del primer pliegue/.test(m)));
     assert.ok(slop.issues.some((m) => /escala tipográfica débil/.test(m)));
     assert.ok(slop.issues.some((m) => /<12 px/.test(m)));
     assert.ok(slop.issues.some((m) => />82 ch/.test(m)));
     assert.ok(slop.issues.some((m) => /monotonía centrada/.test(m)));
     assert.ok(slop.issues.some((m) => /exceso de pastillas/.test(m)));
+    assert.ok(slop.issues.some((m) => /tarjetas anidadas/.test(m)));
+    assert.ok(slop.issues.some((m) => /barras fijas\/sticky apiladas/.test(m)));
+    assert.ok(slop.issues.some((m) => /transition: all/.test(m)));
     assert.ok(slop.warnings.some((m) => /muro de tarjetas/.test(m)));
     assert.ok(slop.warnings.some((m) => /glassmorphism/.test(m)));
+    assert.ok(slop.warnings.some((m) => /width\/height/.test(m)));
     assert.ok(slop.warnings.some((m) => /text-wrap: balance/.test(m)));
     assert.ok(slop.warnings.some((m) => /tipografía genérica/.test(m)));
+
+    const mobileClean = analyzeCraftMetrics({ mobile: true, width: 390, mobileSmallInputs: 0, mobileEdgeCramp: 0 });
+    assert.equal(mobileClean.ok, true);
+    assert.equal(mobileClean.mobile, true);
+    assert.deepEqual(mobileClean.issues, []);
+    assert.deepEqual(mobileClean.warnings, []);
+
+    const mobileBad = analyzeCraftMetrics({ mobile: true, width: 390, mobileSmallInputs: 2, mobileEdgeCramp: 2 });
+    assert.equal(mobileBad.ok, false);
+    assert.ok(mobileBad.issues.some((m) => /<16 px/.test(m)));
+    assert.ok(mobileBad.warnings.some((m) => /borde móvil/.test(m)));
   });
 
   it('decodePngRgba & analyzePngBlank work in pure Node across all 5 PNG filters and RGB/RGBA', () => {
@@ -481,12 +611,16 @@ describe('review_site.mjs pure helpers (PNG blank detection, canvas selection, -
     assert.deepEqual(mixed.map((c) => c.domIndex), [0, 1]);
   });
 
-  it('compareReports detects view, states, and --craft regressions', () => {
+  it('compareReports detects view, states, and --craft regressions (desktop and mobile)', () => {
     const base = {
       views: {
         escritorio: {
           overflow: 0, broken: 0, unnamed: 0, canvasBlank: false, errors: [],
           craft: { ok: true, issues: [], warnings: [] },
+        },
+        movil: {
+          overflow: 0, broken: 0, unnamed: 0, canvasBlank: false, errors: [],
+          craft: { ok: true, mobile: true, issues: [], warnings: [] },
         },
       },
       states: { tested: true, changed: true, canvasChanged: true, overflow: 0, errors: [] },
@@ -512,8 +646,11 @@ describe('review_site.mjs pure helpers (PNG blank detection, canvas selection, -
 
     const regressedCraft = structuredClone(base);
     regressedCraft.views.escritorio.craft = { ok: false, issues: ['copy cliché de IA: eleva tu …'], warnings: [] };
+    regressedCraft.views.movil.craft = { ok: false, mobile: true, issues: ['1 campo(s) de formulario en móvil con fuente <16 px'], warnings: [] };
     assert.deepEqual(compareReports(base, regressedCraft), []);
-    assert.ok(compareReports(base, regressedCraft, { craftMode: true }).some((r) => /alertas de oficio/.test(r)));
+    const craftRegs = compareReports(base, regressedCraft, { craftMode: true });
+    assert.ok(craftRegs.some((r) => /escritorio: \+1 alertas de oficio/.test(r)));
+    assert.ok(craftRegs.some((r) => /movil: \+1 alertas de oficio/.test(r)));
   });
 });
 

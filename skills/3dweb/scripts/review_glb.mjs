@@ -1,9 +1,9 @@
 // Local six-view inspection, with no web server. Run from the project's directory.
 import { createRequire } from 'node:module';
 import { readFile, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
-import { existsSync, realpathSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { delimiter, dirname, join, resolve } from 'node:path';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const USAGE = 'node review_glb.mjs modelo.glb vistas.png [chrome|msedge] [--grid] [--json [archivo.json] | --report archivo.json]';
 
@@ -88,19 +88,100 @@ export function validateGlbBuffer(bytes) {
   return doc;
 }
 
-async function loadDeps() {
-  for (const base of [resolve('package.json'), import.meta.url]) {
+function resolveEsmPkgEntry(pkgDir) {
+  const pkgJsonPath = join(pkgDir, 'package.json');
+  if (!existsSync(pkgJsonPath)) return null;
+  try {
+    const pkg = JSON.parse(readFileSync(pkgJsonPath, 'utf8'));
+    const pickExport = (exp) => {
+      if (typeof exp === 'string') return exp;
+      if (exp && typeof exp === 'object') {
+        const rootExp = exp['.'] ?? exp;
+        if (typeof rootExp === 'string') return rootExp;
+        if (rootExp && typeof rootExp === 'object') {
+          return pickExport(rootExp.import ?? rootExp.default ?? rootExp.require ?? rootExp.node);
+        }
+      }
+      return null;
+    };
+    const rel = pickExport(pkg.exports) || pkg.module || pkg.main || 'index.js';
+    const candidate = resolve(pkgDir, rel);
+    return existsSync(candidate) ? candidate : null;
+  } catch {
+    return null;
+  }
+}
+
+export function resolvePackagePath(
+  specifier,
+  { envNodePath = process.env.NODE_PATH, bases = [resolve('package.json'), import.meta.url] } = {},
+) {
+  for (const base of bases) {
     try {
-      const req = createRequire(base);
-      const { chromium } = req('playwright');
-      const root = resolve(dirname(req.resolve('three')), '..');
-      return { chromium, root };
+      return createRequire(base).resolve(specifier);
     } catch { /* try next resolver */ }
   }
-  const { chromium } = await import('playwright');
-  const threeEntry = fileURLToPath(import.meta.resolve('three'));
-  const root = resolve(dirname(threeEntry), '..');
-  return { chromium, root };
+  const extraPaths = String(envNodePath || '')
+    .split(delimiter)
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => resolve(entry));
+  if (extraPaths.length) {
+    const req = createRequire(bases[0] || resolve('package.json'));
+    try {
+      return req.resolve(specifier, { paths: extraPaths });
+    } catch { /* try direct NODE_PATH entries */ }
+    for (const dir of extraPaths) {
+      const direct = join(dir, specifier);
+      try {
+        return req.resolve(direct);
+      } catch { /* try ESM package entry */ }
+      const esmDirect = resolveEsmPkgEntry(direct) || resolveEsmPkgEntry(join(dir, 'node_modules', specifier));
+      if (esmDirect) return esmDirect;
+    }
+  }
+  return null;
+}
+
+export function findPackageRoot(entryPath) {
+  let cur = dirname(resolve(entryPath));
+  for (let i = 0; i < 6; i++) {
+    if (existsSync(join(cur, 'package.json'))) return cur;
+    const parent = dirname(cur);
+    if (parent === cur) break;
+    cur = parent;
+  }
+  return resolve(dirname(entryPath), '..');
+}
+
+async function loadModuleFromPath(resolved, fallbackSpecifier) {
+  if (resolved) {
+    try {
+      return createRequire(resolve('package.json'))(resolved);
+    } catch {
+      return await import(pathToFileURL(resolved).href);
+    }
+  }
+  return await import(fallbackSpecifier);
+}
+
+async function loadDeps() {
+  let chromium;
+  try {
+    const pwEntry = resolvePackagePath('playwright');
+    ({ chromium } = await loadModuleFromPath(pwEntry, 'playwright'));
+  } catch {
+    throw Error('No se encontró playwright (instala playwright en el proyecto o en NODE_PATH)');
+  }
+  let resolvedThree = resolvePackagePath('three');
+  if (!resolvedThree) {
+    try {
+      resolvedThree = fileURLToPath(import.meta.resolve('three'));
+    } catch {
+      throw Error('No se encontró three (instala three en el proyecto o en NODE_PATH)');
+    }
+  }
+  return { chromium, root: findPackageRoot(resolvedThree) };
 }
 
 export async function review(argv = process.argv.slice(2)) {

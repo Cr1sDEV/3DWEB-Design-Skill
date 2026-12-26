@@ -1,8 +1,8 @@
 // Run from a local project with Playwright. No purchases or form submissions.
 import { createRequire } from 'node:module';
-import { resolve, join } from 'node:path';
+import { delimiter, resolve, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { inflateSync } from 'node:zlib';
 
@@ -51,12 +51,69 @@ function shortUrl(raw) {
   }
 }
 
-async function loadPlaywright() {
-  const candidates = [resolve('package.json'), import.meta.url];
-  for (const base of candidates) {
+function resolveEsmPkgEntry(pkgDir) {
+  const pkgJsonPath = join(pkgDir, 'package.json');
+  if (!existsSync(pkgJsonPath)) return null;
+  try {
+    const pkg = JSON.parse(readFileSync(pkgJsonPath, 'utf8'));
+    const pickExport = (exp) => {
+      if (typeof exp === 'string') return exp;
+      if (exp && typeof exp === 'object') {
+        const rootExp = exp['.'] ?? exp;
+        if (typeof rootExp === 'string') return rootExp;
+        if (rootExp && typeof rootExp === 'object') {
+          return pickExport(rootExp.import ?? rootExp.default ?? rootExp.require ?? rootExp.node);
+        }
+      }
+      return null;
+    };
+    const rel = pickExport(pkg.exports) || pkg.module || pkg.main || 'index.js';
+    const candidate = resolve(pkgDir, rel);
+    return existsSync(candidate) ? candidate : null;
+  } catch {
+    return null;
+  }
+}
+
+export function resolvePackagePath(
+  specifier,
+  { envNodePath = process.env.NODE_PATH, bases = [resolve('package.json'), import.meta.url] } = {},
+) {
+  for (const base of bases) {
     try {
-      return createRequire(base)('playwright');
+      return createRequire(base).resolve(specifier);
     } catch { /* try next resolver */ }
+  }
+  const extraPaths = String(envNodePath || '')
+    .split(delimiter)
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => resolve(entry));
+  if (extraPaths.length) {
+    const req = createRequire(bases[0] || resolve('package.json'));
+    try {
+      return req.resolve(specifier, { paths: extraPaths });
+    } catch { /* try direct NODE_PATH entries */ }
+    for (const dir of extraPaths) {
+      const direct = join(dir, specifier);
+      try {
+        return req.resolve(direct);
+      } catch { /* try ESM package entry */ }
+      const esmDirect = resolveEsmPkgEntry(direct) || resolveEsmPkgEntry(join(dir, 'node_modules', specifier));
+      if (esmDirect) return esmDirect;
+    }
+  }
+  return null;
+}
+
+async function loadPlaywright() {
+  const resolved = resolvePackagePath('playwright');
+  if (resolved) {
+    try {
+      return createRequire(resolve('package.json'))(resolved);
+    } catch {
+      return await import(pathToFileURL(resolved).href);
+    }
   }
   try {
     return await import('playwright');
@@ -293,6 +350,66 @@ export function selectCanvasesToCheck(canvasInfos) {
   return chosen;
 }
 
+export function parseColorLuma(str) {
+  const s = String(str || '').trim();
+  if (!s || s === 'transparent' || s === 'none') return null;
+  let m = s.match(/rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)/i);
+  if (m) {
+    const a = m[4] === undefined ? 1 : (m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4]));
+    if (!(a > 0)) return null;
+    return (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) / 255;
+  }
+  m = s.match(/color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+%?))?\s*\)/i);
+  if (m) {
+    const a = m[4] === undefined ? 1 : (m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4]));
+    if (!(a > 0)) return null;
+    return 0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3]);
+  }
+  m = s.match(/oklch\(\s*([\d.]+%?)\s+[\d.]+\s+[\d.]+(?:deg|rad|grad|turn)?(?:\s*\/\s*([\d.]+%?))?\s*\)/i);
+  if (m) {
+    const a = m[2] === undefined ? 1 : (m[2].endsWith('%') ? parseFloat(m[2]) / 100 : parseFloat(m[2]));
+    if (!(a > 0)) return null;
+    const l = m[1].endsWith('%') ? parseFloat(m[1]) / 100 : parseFloat(m[1]);
+    return Number.isFinite(l) ? l : null;
+  }
+  return null;
+}
+
+export function hasTransitionAll(transitionProperty, transitionDuration) {
+  const props = String(transitionProperty || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const durs = String(transitionDuration || '').split(',').map((s) => parseFloat(s) || 0);
+  if (!props.length || !durs.length) return false;
+  return props.some((prop, idx) => prop === 'all' && durs[idx % durs.length] > 0);
+}
+
+export function countCoexistingTopBars(bars = []) {
+  const fixed = [];
+  const sticky = [];
+  for (const bar of bars) {
+    if (!bar) continue;
+    if (bar.position === 'fixed') fixed.push(bar);
+    else if (bar.position === 'sticky') sticky.push(bar);
+  }
+  let maxSticky = 0;
+  if (sticky.length) {
+    const events = [];
+    for (const s of sticky) {
+      const start = Number.isFinite(s.containerTop) ? s.containerTop : 0;
+      const end = Number.isFinite(s.containerBottom) ? s.containerBottom : start + 10000;
+      if (end <= start) continue;
+      events.push([start, 1], [end - 2, -1]);
+    }
+    events.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
+    let active = 0;
+    for (const [, delta] of events) {
+      active += delta;
+      if (active > maxSticky) maxSticky = active;
+    }
+    if (maxSticky === 0 && sticky.length > 0) maxSticky = 1;
+  }
+  return fixed.length + maxSticky;
+}
+
 const AI_COPY_PATTERNS = [
   { label: 'lleva tu … al siguiente nivel', re: /\blleva\s+tu\b[^.!?]{0,48}\bsiguiente\s+nivel\b/i },
   { label: 'eleva tu …', re: /\beleva\s+tu\b/i },
@@ -303,17 +420,51 @@ const AI_COPY_PATTERNS = [
   { label: 'todo en un solo lugar', re: /\btodo\s+en\s+un\s+solo\s+lugar\b/i },
   { label: 'descubre el futuro de', re: /\bdescubre\s+el\s+futuro\s+de\b/i },
   { label: 'sin fricciones', re: /\bexperiencia\s+sin\s+fricciones\b/i },
+  { label: 'di adiós a', re: /\bdi\s+adi[oó]s\s+a\b/i },
+  { label: 'reimagina …', re: /\breimagina(?:r|mos)?\s+(?:tu|el|la|los|las)\b/i },
   { label: 'cutting-edge / next-gen', re: /\b(?:cutting[- ]edge|next[- ]gen(?:eration)?)\b/i },
   { label: 'seamless experience', re: /\bseamless\s+(?:experience|workflow|integration)\b/i },
   { label: 'unlock the power', re: /\bunlock\s+the\s+(?:full\s+)?power\b/i },
+  { label: 'say goodbye to', re: /\bsay\s+goodbye\s+to\b/i },
+  { label: 'reimagine …', re: /\breimagine\s+(?:your|the|how)\b/i },
+  { label: 'game-changer', re: /\bgame[- ]changer\b/i },
   { label: 'lorem ipsum', re: /\blorem\s+ipsum\b/i },
   { label: 'placeholder persona/marca', re: /\b(?:john\s+doe|jane\s+doe|acme\s+corp)\b/i },
+];
+
+const AI_SOFT_COPY_PATTERNS = [
+  { label: 'no es solo … es …', re: /\bno\s+es\s+solo\b[^.!?\n]{1,42}[,;—–:-]\s*es\s+(?:un|una|el|la|tu)\b/i },
+  { label: "it's not just … it's …", re: /\bit['’]s\s+not\s+just\b[^.!?\n]{1,42}[,;—–:-]\s*it['’]s\s+(?:a|an|the|your)\b/i },
 ];
 
 const UI_DECOR_EMOJI_RE = /[🚀✨💡🔥⚡🎯🌟💎🤖📈🎉🏆💥🧠]/gu;
 const GENERIC_FALLBACK_FONT_RE = /^(?:arial|helvetica|times new roman|dejavu sans|liberation sans|sans-serif|serif)$/i;
 
 export function analyzeCraftMetrics(snapshot = {}) {
+  const mobileSmallInputs = Math.max(0, Number(snapshot.mobileSmallInputs) || 0);
+  const mobileEdgeCramp = Math.max(0, Number(snapshot.mobileEdgeCramp) || 0);
+
+  if (snapshot.mobile === true) {
+    const issues = [];
+    const warnings = [];
+    if (mobileSmallInputs > 0) {
+      issues.push(`${mobileSmallInputs} campo(s) de formulario en móvil con fuente <16 px (dispara zoom iOS)`);
+    }
+    if (mobileEdgeCramp >= 2) {
+      warnings.push(`${mobileEdgeCramp} bloques de texto pegados al borde móvil (<8 px)`);
+    } else if (mobileEdgeCramp === 1) {
+      warnings.push('1 bloque de texto pegado al borde móvil (<8 px)');
+    }
+    return {
+      ok: issues.length === 0,
+      mobile: true,
+      mobileSmallInputs,
+      mobileEdgeCramp,
+      issues,
+      warnings,
+    };
+  }
+
   const bodyFontSize = Number(snapshot.bodyFontSize) || 0;
   const h1FontSize = Number(snapshot.h1FontSize) || 0;
   const h1BodyRatio = bodyFontSize > 0 && h1FontSize > 0
@@ -321,10 +472,14 @@ export function analyzeCraftMetrics(snapshot = {}) {
     : null;
 
   const cliches = [];
+  const softCliches = [];
   const clicheTexts = Array.isArray(snapshot.clicheTexts) ? snapshot.clicheTexts : [];
   const combinedCopy = clicheTexts.join('\n');
   for (const { label, re } of AI_COPY_PATTERNS) {
     if (re.test(combinedCopy)) cliches.push(label);
+  }
+  for (const { label, re } of AI_SOFT_COPY_PATTERNS) {
+    if (re.test(combinedCopy)) softCliches.push(label);
   }
 
   let uiEmojiCount = Number.isFinite(Number(snapshot.uiEmojiCount))
@@ -350,12 +505,24 @@ export function analyzeCraftMetrics(snapshot = {}) {
   const heroPillCount = Math.max(0, Number(snapshot.heroPillCount) || 0);
   const uniformCardCount = Math.max(0, Number(snapshot.uniformCardCount) || 0);
   const glassCardCount = Math.max(0, Number(snapshot.glassCardCount) || 0);
+  const cardInCardCount = Math.max(0, Number(snapshot.cardInCardCount) || 0);
+  const stackedStickyCount = Array.isArray(snapshot.rawTopBars)
+    ? countCoexistingTopBars(snapshot.rawTopBars)
+    : Math.max(0, Number(snapshot.stackedStickyCount) || 0);
+  const transitionAllCount = Array.isArray(snapshot.rawControlTransitions)
+    ? snapshot.rawControlTransitions.filter(([p, d]) => hasTransitionAll(p, d)).length
+    : Math.max(0, Number(snapshot.transitionAllCount) || 0);
+  const aboveFoldHeroFail = Boolean(snapshot.aboveFoldHeroFail);
+  const missingImgDimensions = Math.max(0, Number(snapshot.missingImgDimensions) || 0);
 
   const issues = [];
   const warnings = [];
 
   if (cliches.length) {
     issues.push(`copy cliché de IA: ${cliches.slice(0, 3).join(', ')}`);
+  }
+  if (softCliches.length) {
+    warnings.push(`fórmula retórica repetida de IA: ${softCliches.join(', ')}`);
   }
   if (uiEmojiCount >= 3) {
     issues.push(`${uiEmojiCount} emojis decorativos en titulares/botones`);
@@ -367,6 +534,9 @@ export function analyzeCraftMetrics(snapshot = {}) {
   }
   if (aiPurpleGlow) {
     issues.push('estética IA genérica (fondo oscuro + degradado morado/índigo-cian)');
+  }
+  if (aboveFoldHeroFail) {
+    issues.push('h1 queda por debajo del primer pliegue en escritorio');
   }
   if (h1BodyRatio !== null && h1BodyRatio < 1.8) {
     issues.push(`escala tipográfica débil (h1/body = ${h1BodyRatio}× < 1.8×)`);
@@ -391,11 +561,33 @@ export function analyzeCraftMetrics(snapshot = {}) {
   } else if (heroPillCount > 3) {
     warnings.push(`varias pastillas en portada (${heroPillCount})`);
   }
+  if (cardInCardCount >= 2) {
+    issues.push(`${cardInCardCount} tarjetas anidadas dentro de otra tarjeta`);
+  } else if (cardInCardCount === 1) {
+    warnings.push('1 tarjeta anidada dentro de otra tarjeta');
+  }
+  if (stackedStickyCount >= 2) {
+    issues.push(`${stackedStickyCount} barras fijas/sticky apiladas en top: 0`);
+  }
+  if (transitionAllCount >= 4) {
+    issues.push(`${transitionAllCount} controles usan transition: all`);
+  } else if (transitionAllCount > 0) {
+    warnings.push(`${transitionAllCount} control(es) usa(n) transition: all`);
+  }
+  if (mobileSmallInputs > 0) {
+    issues.push(`${mobileSmallInputs} campo(s) de formulario en móvil con fuente <16 px (dispara zoom iOS)`);
+  }
+  if (mobileEdgeCramp > 0) {
+    warnings.push(`${mobileEdgeCramp} bloque(s) de texto pegado(s) al borde móvil (<8 px)`);
+  }
   if (uniformCardCount >= 9) {
     warnings.push(`posible muro de tarjetas idénticas (${uniformCardCount})`);
   }
   if (glassCardCount >= 5) {
     warnings.push(`abuso de glassmorphism (${glassCardCount} paneles con blur)`);
+  }
+  if (missingImgDimensions > 0) {
+    warnings.push(`${missingImgDimensions} imagen(es) visible(s) sin width/height ni aspect-ratio`);
   }
   if (h1FontSize > 0 && snapshot.h1TextWrap && snapshot.h1TextWrap !== 'balance') {
     warnings.push('h1 sin text-wrap: balance');
@@ -415,12 +607,19 @@ export function analyzeCraftMetrics(snapshot = {}) {
     uiEmojiCount,
     gradientH1,
     aiPurpleGlow,
+    aboveFoldHeroFail,
     tinyTextNodes,
     wideProseCount,
     centeredProseRatio,
     heroPillCount,
     uniformCardCount,
     glassCardCount,
+    cardInCardCount,
+    stackedStickyCount,
+    transitionAllCount,
+    missingImgDimensions,
+    mobileSmallInputs,
+    mobileEdgeCramp,
     issues,
     warnings,
   };
@@ -670,8 +869,8 @@ export async function runReviewSite(argv = process.argv.slice(2)) {
       // Capture top-of-page view before any canvas locator screenshot can scroll the document
       const image = await page.screenshot({ animations: 'disabled', timeout: 12000 });
 
-      const collectCraft = label === 'escritorio';
-      const evalResult = await page.evaluate((withCraft) => {
+      const craftScope = label === 'escritorio' ? 'desktop' : (label === 'movil' ? 'mobile' : null);
+      const evalResult = await page.evaluate((craftModeScope) => {
         const shown = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
         const visible = (query) => [...document.querySelectorAll(query)].filter(shown);
         const unnamed = visible('button,a[href],[role="button"]').filter((e) =>
@@ -734,19 +933,78 @@ export async function runReviewSite(argv = process.argv.slice(2)) {
           ? [...telemetry.state.contextLostEvents]
           : [];
 
+        const isVisuallyHidden = (el, cs) => {
+          const r = el.getBoundingClientRect();
+          if (r.width <= 1 && r.height <= 1) return true;
+          if (cs.opacity === '0' || cs.clip === 'rect(0px, 0px, 0px, 0px)' || cs.clipPath === 'inset(50%)') return true;
+          return false;
+        };
+
         let craftSnapshot = null;
-        if (withCraft) {
-          const isVisuallyHidden = (el, cs) => {
-            const r = el.getBoundingClientRect();
-            if (r.width <= 1 && r.height <= 1) return true;
-            if (cs.opacity === '0' || cs.clip === 'rect(0px, 0px, 0px, 0px)' || cs.clipPath === 'inset(50%)') return true;
+        if (craftModeScope === 'mobile') {
+          const isInHiddenOverlayOrScroller = (el) => {
+            if (el.closest('[aria-hidden="true"],dialog:not([open]),[data-lead-drawer]:not([data-open="true"]),[data-stagger-drawer]:not([data-open="true"])')) {
+              return true;
+            }
+            let p = el.parentElement;
+            while (p && p !== document.body && p !== document.documentElement) {
+              const pcs = getComputedStyle(p);
+              if (/^(?:auto|scroll|hidden|clip)$/.test(pcs.overflowX) && p.scrollWidth > p.clientWidth + 2) {
+                return true;
+              }
+              p = p.parentElement;
+            }
             return false;
           };
-          const parseRgbLuma = (str) => {
-            const m = String(str || '').match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?/i);
-            if (!m) return null;
-            if (m[4] !== undefined && Number(m[4]) === 0) return null;
-            return (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) / 255;
+          let mobileSmallInputs = 0;
+          for (const el of visible('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]),select,textarea').slice(0, 120)) {
+            const cs = getComputedStyle(el);
+            if (isVisuallyHidden(el, cs) || isInHiddenOverlayOrScroller(el)) continue;
+            if ((parseFloat(cs.fontSize) || 16) < 15.5) mobileSmallInputs++;
+          }
+          let mobileEdgeCramp = 0;
+          for (const el of visible('h1,h2,p').slice(0, 120)) {
+            if (el.closest('header,nav,footer,[data-sticky-dock],[data-marquee]')) continue;
+            if (isInHiddenOverlayOrScroller(el)) continue;
+            if (el.innerText.trim().length < 24) continue;
+            const cs = getComputedStyle(el);
+            if (isVisuallyHidden(el, cs)) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width < 100 || r.right <= 0 || r.left >= innerWidth) continue;
+            const textLeft = r.left + (parseFloat(cs.paddingLeft) || 0);
+            const textRightGap = (innerWidth - r.right) + (parseFloat(cs.paddingRight) || 0);
+            if (textLeft < 7.5 || textRightGap < 7.5) mobileEdgeCramp++;
+          }
+          craftSnapshot = {
+            mobile: true,
+            width: innerWidth,
+            mobileSmallInputs,
+            mobileEdgeCramp,
+          };
+        } else if (craftModeScope === 'desktop') {
+          const parseColor = (str) => {
+            const s = String(str || '').trim();
+            if (!s || s === 'transparent' || s === 'none') return null;
+            let m = s.match(/rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)/i);
+            if (m) {
+              const a = m[4] === undefined ? 1 : (m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4]));
+              if (!(a > 0)) return null;
+              return (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) / 255;
+            }
+            m = s.match(/color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+%?))?\s*\)/i);
+            if (m) {
+              const a = m[4] === undefined ? 1 : (m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4]));
+              if (!(a > 0)) return null;
+              return 0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3]);
+            }
+            m = s.match(/oklch\(\s*([\d.]+%?)\s+[\d.]+\s+[\d.]+(?:deg|rad|grad|turn)?(?:\s*\/\s*([\d.]+%?))?\s*\)/i);
+            if (m) {
+              const a = m[2] === undefined ? 1 : (m[2].endsWith('%') ? parseFloat(m[2]) / 100 : parseFloat(m[2]));
+              if (!(a > 0)) return null;
+              const l = m[1].endsWith('%') ? parseFloat(m[1]) / 100 : parseFloat(m[1]);
+              return Number.isFinite(l) ? l : null;
+            }
+            return null;
           };
           const hasDarkGradientStop = (bgImg) => {
             if (!/gradient\(/i.test(bgImg || '')) return false;
@@ -771,8 +1029,10 @@ export async function runReviewSite(argv = process.argv.slice(2)) {
           };
 
           const bodyCs = getComputedStyle(document.body);
-          const h1 = visible('h1')[0] || null;
+          const h1 = visible('h1').find((el) => !isVisuallyHidden(el, getComputedStyle(el))) || null;
           const h1Cs = h1 ? getComputedStyle(h1) : null;
+          const h1Rect = h1 ? h1.getBoundingClientRect() : null;
+          const aboveFoldHeroFail = Boolean(h1 && h1Cs && h1Rect && h1Rect.top >= innerHeight - 20);
           const gradientH1 = Boolean(
             h1Cs &&
             (h1Cs.backgroundClip === 'text' || h1Cs.webkitBackgroundClip === 'text') &&
@@ -784,7 +1044,7 @@ export async function runReviewSite(argv = process.argv.slice(2)) {
           let aiPurpleGlow = false;
           for (const el of heroCandidates) {
             const cs = getComputedStyle(el);
-            const luma = parseRgbLuma(cs.backgroundColor);
+            const luma = parseColor(cs.backgroundColor);
             const isDarkSurface = (luma !== null && luma < 0.16) || hasDarkGradientStop(cs.backgroundImage);
             if (isDarkSurface && hasPurpleGradient(cs.backgroundImage)) {
               aiPurpleGlow = true;
@@ -834,7 +1094,7 @@ export async function runReviewSite(argv = process.argv.slice(2)) {
             if (r.top < 0 || r.top > innerHeight || r.height < 16 || r.height > 42 || r.width < 36 || r.width > 260) continue;
             const cs = getComputedStyle(el);
             const rad = parseFloat(cs.borderTopLeftRadius) || 0;
-            const hasBgOrBorder = (parseRgbLuma(cs.backgroundColor) !== null) || (parseFloat(cs.borderTopWidth) > 0);
+            const hasBgOrBorder = (parseColor(cs.backgroundColor) !== null) || (parseFloat(cs.borderTopWidth) > 0 && parseColor(cs.borderTopColor) !== null);
             if (rad >= 16 && hasBgOrBorder) heroPillCount++;
           }
 
@@ -846,8 +1106,8 @@ export async function runReviewSite(argv = process.argv.slice(2)) {
             if (r.width < 140 || r.height < 90 || r.width > 560) continue;
             const cs = getComputedStyle(el);
             const rad = Math.round(parseFloat(cs.borderTopLeftRadius) || 0);
-            const hasShadow = cs.boxShadow && cs.boxShadow !== 'none';
-            const hasBorder = parseFloat(cs.borderTopWidth) > 0;
+            const hasShadow = Boolean(cs.boxShadow && cs.boxShadow !== 'none' && !/^\s*inset\b/i.test(cs.boxShadow));
+            const hasBorder = parseFloat(cs.borderTopWidth) > 0 && parseColor(cs.borderTopColor) !== null;
             const hasBlur = /blur\(/i.test(cs.backdropFilter || cs.webkitBackdropFilter || '');
             if (hasBlur) glassCardCount++;
             if (rad >= 8 && (hasShadow || hasBorder)) {
@@ -856,6 +1116,100 @@ export async function runReviewSite(argv = process.argv.slice(2)) {
             }
           }
           const uniformCardCount = cardClusters.size ? Math.max(...cardClusters.values()) : 0;
+
+          const cardNodes = new Map();
+          const cardCandidates = [...visible('article,li').slice(0, 200), ...visible('div').slice(0, 500)];
+          for (const el of cardCandidates) {
+            if (cardNodes.has(el)) continue;
+            if (el.closest('header,nav,dialog,table,form,fieldset,[data-sticky-dock],[data-accordion-gallery],[data-before-after],[role="tabpanel"]')) continue;
+            if (el.matches('[data-craft-media]')) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width < 140 || r.height < 80 || r.width > 680) continue;
+            const cs = getComputedStyle(el);
+            if (isVisuallyHidden(el, cs)) continue;
+            const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+            const hasShadow = Boolean(cs.boxShadow && cs.boxShadow !== 'none' && !/^\s*inset\b/i.test(cs.boxShadow));
+            const hasAllBorders =
+              parseFloat(cs.borderTopWidth) > 0 &&
+              parseFloat(cs.borderRightWidth) > 0 &&
+              parseFloat(cs.borderBottomWidth) > 0 &&
+              parseFloat(cs.borderLeftWidth) > 0 &&
+              parseColor(cs.borderTopColor) !== null;
+            if (rad >= 6 && (hasAllBorders || hasShadow)) {
+              cardNodes.set(el, r);
+            }
+          }
+          let cardInCardCount = 0;
+          for (const [el, r] of cardNodes) {
+            let p = el.parentElement;
+            while (p) {
+              if (cardNodes.has(p)) {
+                const pr = cardNodes.get(p);
+                if (pr.width - r.width >= 12 || pr.height - r.height >= 12) {
+                  cardInCardCount++;
+                }
+                break;
+              }
+              p = p.parentElement;
+            }
+          }
+
+          const topPinned = [];
+          for (const el of visible('header,nav,div,section,aside').slice(0, 320)) {
+            if (el.matches('[data-scroll-progress]')) continue;
+            const cs = getComputedStyle(el);
+            if (isVisuallyHidden(el, cs)) continue;
+            if (cs.position !== 'sticky' && cs.position !== 'fixed') continue;
+            const topPx = cs.top === 'auto' ? NaN : parseFloat(cs.top);
+            if (!Number.isFinite(topPx) || topPx < -4 || topPx > 120) continue;
+            const r = el.getBoundingClientRect();
+            if (r.height < 24 || r.height > 140 || r.width < innerWidth * 0.5) continue;
+            if (cs.position === 'fixed' && (r.top < -4 || r.top > 140)) continue;
+            if (topPinned.some((item) => item.el.contains(el))) continue;
+            for (let i = topPinned.length - 1; i >= 0; i--) {
+              if (el.contains(topPinned[i].el)) topPinned.splice(i, 1);
+            }
+            const parentRect = (el.parentElement || document.body).getBoundingClientRect();
+            topPinned.push({
+              el,
+              position: cs.position,
+              top: topPx,
+              rectTop: r.top,
+              containerTop: parentRect.top + scrollY,
+              containerBottom: parentRect.bottom + scrollY,
+            });
+          }
+          const rawTopBars = topPinned.map(({ position, top, rectTop, containerTop, containerBottom }) => ({
+            position,
+            top,
+            rectTop,
+            containerTop,
+            containerBottom,
+          }));
+
+          const rawControlTransitions = [];
+          for (const el of visible('a[href],button,[role="button"],input,select,textarea,summary').slice(0, 160)) {
+            const cs = getComputedStyle(el);
+            if (isVisuallyHidden(el, cs)) continue;
+            rawControlTransitions.push([cs.transitionProperty || '', cs.transitionDuration || '']);
+          }
+
+          let missingImgDimensions = 0;
+          for (const img of visible('img').slice(0, 120)) {
+            const r = img.getBoundingClientRect();
+            if (r.width < 48 || r.height < 48) continue;
+            const hasAttr = parseInt(img.getAttribute('width') || '', 10) > 0 && parseInt(img.getAttribute('height') || '', 10) > 0;
+            const cs = getComputedStyle(img);
+            const container = img.parentElement?.tagName === 'PICTURE' ? img.parentElement.parentElement : img.parentElement;
+            const parentCs = container ? getComputedStyle(container) : null;
+            const hasAr = (cs.aspectRatio && cs.aspectRatio !== 'auto') || (parentCs?.aspectRatio && parentCs.aspectRatio !== 'auto');
+            const isBoxConstrained = cs.position === 'absolute' || (
+              (cs.objectFit === 'cover' || cs.objectFit === 'contain') &&
+              parentCs &&
+              (parentCs.height !== 'auto' || parentCs.maxHeight !== 'none')
+            );
+            if (!hasAttr && !hasAr && !isBoxConstrained) missingImgDimensions++;
+          }
 
           craftSnapshot = {
             width: innerWidth,
@@ -866,6 +1220,7 @@ export async function runReviewSite(argv = process.argv.slice(2)) {
             h1TextWrap: h1Cs ? h1Cs.textWrap || '' : '',
             gradientH1,
             aiPurpleGlow,
+            aboveFoldHeroFail,
             clicheTexts,
             uiEmojiTexts,
             tinyTextNodes,
@@ -875,6 +1230,10 @@ export async function runReviewSite(argv = process.argv.slice(2)) {
             heroPillCount,
             uniformCardCount,
             glassCardCount,
+            cardInCardCount,
+            rawTopBars,
+            rawControlTransitions,
+            missingImgDimensions,
           };
         }
 
@@ -900,7 +1259,7 @@ export async function runReviewSite(argv = process.argv.slice(2)) {
           contextLostEvents,
           craftSnapshot,
         };
-      }, collectCraft);
+      }, craftScope);
 
       for (const msg of evalResult.contextLostEvents) {
         errors.add(msg.slice(0, 140));
@@ -919,7 +1278,7 @@ export async function runReviewSite(argv = process.argv.slice(2)) {
       console.log(label, JSON.stringify(entry));
       if (stats.overflow > 1 || stats.broken || stats.unnamed || canvasBlank || errors.size) process.exitCode = 2;
       if (craftMode && entry.craft) {
-        console.log('oficio', JSON.stringify(entry.craft));
+        console.log(label === 'escritorio' ? 'oficio' : `oficio-${label}`, JSON.stringify(entry.craft));
         if (!entry.craft.ok) process.exitCode = 2;
       }
 

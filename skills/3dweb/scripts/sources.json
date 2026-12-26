@@ -106,5 +106,35 @@
     "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
     "folder": "copywriting",
     "sha256": "8c69097a081eb85c9596044c2c200c9b117bf9f1620659f568c499a4db3dbdc6"
+  },
+  "emil-design-eng": {
+    "repo": "emilkowalski/skills",
+    "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+    "folder": "emil-design-eng",
+    "sha256": "bd78f01436a5b6609611d75c66b809bdc013f4ce8e1e82557aa58c465b296dab"
+  },
+  "better-ui": {
+    "repo": "jakubkrehel/skills",
+    "commit": "fbe6ed9e134a8179a079e416c3111af30b0c13f5",
+    "folder": "better-ui",
+    "sha256": "fbf60c01d52bdc523bfaef3fdc38f2d20213ba40d8589dd8fa8049274feec440"
+  },
+  "better-layout": {
+    "repo": "jakubkrehel/skills",
+    "commit": "fbe6ed9e134a8179a079e416c3111af30b0c13f5",
+    "folder": "better-layout",
+    "sha256": "3139b07b0670ee817edc6d2974f103c808b0c5c0e765c6ac13203b3ffbe11bbc"
+  },
+  "better-typography": {
+    "repo": "jakubkrehel/skills",
+    "commit": "fbe6ed9e134a8179a079e416c3111af30b0c13f5",
+    "folder": "better-typography",
+    "sha256": "eedc0273ca4aa0395884ce440d40772c21ecd0e5b3819b1ce29a5135ee4598d7"
+  },
+  "core-web-vitals": {
+    "repo": "addyosmani/web-quality-skills",
+    "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+    "folder": "core-web-vitals",
+    "sha256": "15eb8c98cfa5553882bea344bd6739d8fc2ee9583982a7daf78713ae316695aa"
   }
 }

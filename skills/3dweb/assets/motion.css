@@ -1,7 +1,9 @@
 /* Select the effects you need. Set --fx-fill and --fx-focus to match the page. */
 [data-fx] {
-  --fx-ease: cubic-bezier(.2, .75, .25, 1);
+  --fx-ease: cubic-bezier(.23, 1, .32, 1);
   --fx-active: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: transform 110ms var(--fx-ease);
 }
 [data-fx]:focus-visible {
@@ -150,6 +152,7 @@
   transition-property: transform;
 }
 [data-lead-panel] {
+  overscroll-behavior: contain;
   transition-duration: 480ms;
   transition-delay: 0ms;
 }
@@ -450,6 +453,9 @@
   55% { transform: rotate(9deg); }
   75% { transform: rotate(-5deg); }
   100% { transform: rotate(0deg); }
+}
+[data-stagger-panel] {
+  overscroll-behavior: contain;
 }
 [data-stagger-drawer]:not([data-open="true"]) [data-stagger-panel] {
   pointer-events: none;

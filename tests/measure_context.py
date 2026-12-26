@@ -3,7 +3,7 @@
 Run offline budget checks with:
   python tests/measure_context.py --budgets
 
-Run full o200k_base token comparison (when tiktoken + 19 specialists exist) with:
+Run full o200k_base token comparison (when tiktoken + 24 specialists exist) with:
   uv run --with tiktoken tests/measure_context.py
 """
 import argparse

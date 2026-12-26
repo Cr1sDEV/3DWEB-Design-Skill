@@ -295,18 +295,84 @@ class Sandbox(unittest.TestCase):
             self.assertIn(token, oficio_out)
         self.assertEqual(
             prepare.select(["oficio"], react=False),
-            ["unslop", "frontend-design", "unslop-anything", "copywriting"],
+            ["unslop", "frontend-design", "copywriting", "better-ui", "better-typography"],
         )
+        self.assertEqual(len(prepare.PASSAGES), 24)
+        self.assertEqual(set(prepare.PASSAGES), set(prepare.SOURCES) | {prepare.BRIEF})
+        self.assertIn("emil-design-eng", prepare.select(["motion"], react=False))
+        self.assertIn("core-web-vitals", prepare.select(["perf"], react=False))
+        self.assertIn("core-web-vitals", prepare.select(["audit"], react=False))
         craft_css = (REPO / "skills/3dweb/assets/craft.css").read_text(encoding="utf-8")
         for selector in (
             "[data-craft-page]", "[data-craft-display]", "[data-craft-prose]",
             "[data-craft-num]", "[data-craft-kicker]", "[data-craft-band]",
             "[data-craft-rule]", "[data-craft-split]", "[data-craft-spec-list]",
             "[data-craft-index]", "[data-craft-button]", "[data-craft-grain]",
+            "[data-craft-media]", "[data-craft-overlay]", "[data-craft-field]",
+            "[data-craft-table]", "overscroll-behavior: contain",
+            "scroll-padding-block-start", "touch-action: manipulation",
+            "box-sizing: border-box", "forced-colors: active",
             "prefers-reduced-motion: reduce",
         ):
             self.assertIn(selector, craft_css)
+        for preset in ("editorial", "estudio", "clinica", "industrial", "boutique", "saas"):
+            self.assertIn(f'[data-craft-preset="{preset}"]', craft_css)
         self.assertNotIn("cursor: none", craft_css)
+        self.assertNotIn("overflow-x: clip", craft_css)
+
+        # Verify WCAG 2.1 AA+ (>= 4.5:1) contrast mathematically across all craft.css presets and dark-theme combos
+        def _rel_lum(hex_color):
+            r, g, b = (int(hex_color[i:i + 2], 16) / 255.0 for i in (1, 3, 5))
+            lin = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+            return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+
+        def _contrast(c1, c2):
+            l1, l2 = _rel_lum(c1), _rel_lum(c2)
+            return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+
+        def _extract_tokens(block_prefix):
+            m = re.search(re.escape(block_prefix) + r"\s*\{([^}]*)\}", craft_css)
+            self.assertIsNotNone(m, f"Bloque ausente en craft.css: {block_prefix}")
+            return dict(re.findall(r"(--craft-[a-z-]+)\s*:\s*(#[0-9a-fA-F]{6})\b", m.group(1)))
+
+        base_tokens = _extract_tokens(":where([data-craft-page])")
+        dark_tokens = _extract_tokens(':where([data-craft-page][data-craft-theme="dark"]:not([data-craft-preset="estudio"]))')
+        themes_to_check = {"default": base_tokens, "dark": {**base_tokens, **dark_tokens}}
+        for preset in ("editorial", "estudio", "clinica", "industrial", "boutique", "saas"):
+            p_toks = {**base_tokens, **_extract_tokens(f':where([data-craft-page][data-craft-preset="{preset}"])')}
+            themes_to_check[preset] = p_toks
+            if preset != "estudio":
+                combo = {**p_toks, **dark_tokens}
+                m_override = re.search(
+                    re.escape(f':where([data-craft-page][data-craft-preset="{preset}"][data-craft-theme="dark"])') + r"\s*\{([^}]*)\}",
+                    craft_css,
+                )
+                if m_override:
+                    combo.update(dict(re.findall(r"(--craft-[a-z-]+)\s*:\s*(#[0-9a-fA-F]{6})\b", m_override.group(1))))
+                themes_to_check[f"{preset}+dark"] = combo
+
+        for theme_name, tok in themes_to_check.items():
+            for fg_k, bg_k in (
+                ("--craft-ink", "--craft-ground"),
+                ("--craft-ink", "--craft-surface"),
+                ("--craft-muted", "--craft-ground"),
+                ("--craft-muted", "--craft-surface"),
+                ("--craft-muted", "--craft-sunken"),
+                ("--craft-accent-ink", "--craft-accent"),
+                ("--craft-accent", "--craft-ground"),
+                ("--craft-accent", "--craft-surface"),
+                ("--craft-accent", "--craft-sunken"),
+            ):
+                ratio = _contrast(tok[fg_k], tok[bg_k])
+                self.assertGreaterEqual(
+                    ratio,
+                    4.5,
+                    f"WCAG AA contrast fail in {theme_name}: {fg_k} ({tok[fg_k]}) on {bg_k} ({tok[bg_k]}) = {ratio:.2f}:1",
+                )
+
+        motion_css = (REPO / "skills/3dweb/assets/motion.css").read_text(encoding="utf-8")
+        self.assertIn("overscroll-behavior: contain", motion_css)
+        self.assertIn("touch-action: manipulation", motion_css)
 
     def test_all_reference_sections_are_reachable_and_urls_preserved_in_cases(self):
         import re
@@ -447,13 +513,13 @@ class Sandbox(unittest.TestCase):
             script = base / "3dweb/scripts/prepare.py"
             for focus in prepare.FOCUSES:
                 output = self.run_script(script, "--focus", focus, "--offline")
-                self.assertNotIn("Consulta ", output)
+                self.assertNotIn("Consultar ", output)
                 self.assertNotIn(prepare.REACT, output)
                 self.assertLess(len(output), 8000)
         (self.cache / prepare.REACT).rename(self.home / "reserva")
         output = self.run_script(script, "--react")
         self.assertIn(prepare.REACT, output)
-        self.assertNotIn("Consulta ", output)
+        self.assertNotIn("Consultar ", output)
         self.assertTrue((self.cache / prepare.REACT / "SKILL.md").exists())
 
     @unittest.skipUnless(shutil.which("node"), "requiere Node.js")

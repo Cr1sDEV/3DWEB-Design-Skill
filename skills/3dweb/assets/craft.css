@@ -1,21 +1,34 @@
 /* Opt-in editorial craft foundation for 3DWEB. Override tokens on your page root to match the brand. */
+:where(html[data-craft-page], html:has([data-craft-page])) {
+  scroll-padding-block-start: var(--craft-nav-h, 72px);
+}
+
 :where([data-craft-page]) {
   --craft-ground: #f6f3ec;
   --craft-surface: #ffffff;
   --craft-sunken: #ece7dc;
   --craft-ink: #16181d;
-  --craft-muted: #525866;
-  --craft-accent: #b8242a;
+  --craft-muted: #505664;
+  --craft-accent: #9f1d22;
   --craft-accent-ink: #ffffff;
   --craft-hairline: color-mix(in srgb, var(--craft-ink) 14%, transparent);
   --craft-hairline-strong: color-mix(in srgb, var(--craft-ink) 26%, transparent);
+  --craft-media-outline: oklch(0 0 0 / 0.1);
+  --craft-shadow-ring:
+    0 0 0 1px var(--craft-hairline),
+    0 1px 2px -0.5px oklch(0 0 0 / 0.05),
+    0 4px 10px -2px oklch(0 0 0 / 0.04);
   --craft-font-display: ui-serif, Georgia, "Iowan Old Style", "Times New Roman", serif;
   --craft-font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --craft-font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --craft-measure: 64ch;
   --craft-radius-sm: 6px;
   --craft-radius-md: 12px;
-  --craft-ease: cubic-bezier(.2, .75, .25, 1);
+  --craft-inset: 6px;
+  --craft-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --craft-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --craft-ease: var(--craft-ease-out);
+  color-scheme: light;
   background: var(--craft-ground);
   color: var(--craft-ink);
   font-family: var(--craft-font-body);
@@ -25,14 +38,122 @@
   -webkit-font-smoothing: antialiased;
 }
 
-:where([data-craft-page][data-craft-theme="dark"]) {
+/* Six curated studio presets (60/30/10 tinted neutrals, WCAG AA+ >=4.5:1 across all pairs) */
+:where([data-craft-page][data-craft-preset="editorial"]) {
+  --craft-ground: #f6f3ec;
+  --craft-surface: #ffffff;
+  --craft-sunken: #ebe5d8;
+  --craft-ink: #16181d;
+  --craft-muted: #505664;
+  --craft-accent: #9f1d22;
+  --craft-accent-ink: #ffffff;
+  --craft-font-display: ui-serif, Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --craft-radius-sm: 4px;
+  --craft-radius-md: 8px;
+}
+
+:where([data-craft-page][data-craft-preset="estudio"]) {
+  --craft-ground: #111214;
+  --craft-surface: #191b1f;
+  --craft-sunken: #0b0c0e;
+  --craft-ink: #f2efe9;
+  --craft-muted: #a8adb8;
+  --craft-accent: #d49b38;
+  --craft-accent-ink: #14120c;
+  --craft-hairline: color-mix(in srgb, var(--craft-ink) 14%, transparent);
+  --craft-hairline-strong: color-mix(in srgb, var(--craft-ink) 28%, transparent);
+  --craft-media-outline: oklch(1 0 0 / 0.12);
+  --craft-font-display: "Helvetica Neue", "Avenir Next", ui-sans-serif, system-ui, sans-serif;
+  --craft-radius-sm: 6px;
+  --craft-radius-md: 12px;
+  color-scheme: dark;
+}
+
+:where([data-craft-page][data-craft-preset="clinica"]) {
+  --craft-ground: #f3f6f4;
+  --craft-surface: #ffffff;
+  --craft-sunken: #e4ece7;
+  --craft-ink: #13221d;
+  --craft-muted: #455c54;
+  --craft-accent: #175c4b;
+  --craft-accent-ink: #ffffff;
+  --craft-font-display: ui-serif, "Iowan Old Style", Georgia, serif;
+  --craft-radius-sm: 8px;
+  --craft-radius-md: 14px;
+}
+
+:where([data-craft-page][data-craft-preset="industrial"]) {
+  --craft-ground: #eef0f2;
+  --craft-surface: #f9fafb;
+  --craft-sunken: #e1e5e9;
+  --craft-ink: #14171c;
+  --craft-muted: #4c5460;
+  --craft-accent: #b0330d;
+  --craft-accent-ink: #ffffff;
+  --craft-font-display: "SF Pro Display", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --craft-radius-sm: 3px;
+  --craft-radius-md: 6px;
+}
+
+:where([data-craft-page][data-craft-preset="boutique"]) {
+  --craft-ground: #f8f2e8;
+  --craft-surface: #fffdf9;
+  --craft-sunken: #ede2d2;
+  --craft-ink: #241914;
+  --craft-muted: #665348;
+  --craft-accent: #8f3920;
+  --craft-accent-ink: #fffdf9;
+  --craft-font-display: ui-serif, "Palatino Linotype", Georgia, serif;
+  --craft-radius-sm: 6px;
+  --craft-radius-md: 12px;
+}
+
+:where([data-craft-page][data-craft-preset="saas"]) {
+  --craft-ground: #f7f8fa;
+  --craft-surface: #ffffff;
+  --craft-sunken: #edf0f4;
+  --craft-ink: #111827;
+  --craft-muted: #4b5563;
+  --craft-accent: #1d4ed8;
+  --craft-accent-ink: #ffffff;
+  --craft-font-display: "Plus Jakarta Sans", "Instrument Sans", "Avenir Next", "Segoe UI", ui-sans-serif, sans-serif;
+  --craft-radius-sm: 6px;
+  --craft-radius-md: 10px;
+}
+
+/* Dark theme preserves WCAG AA+ contrast for focus outlines, links & primary CTAs (estudio keeps its warm obsidian palette) */
+:where([data-craft-page][data-craft-theme="dark"]:not([data-craft-preset="estudio"])) {
   --craft-ground: #101216;
   --craft-surface: #181b22;
   --craft-sunken: #0b0c0f;
   --craft-ink: #f3f0e8;
   --craft-muted: #a6adbb;
+  --craft-accent: #f07167;
+  --craft-accent-ink: #160a09;
   --craft-hairline: color-mix(in srgb, var(--craft-ink) 14%, transparent);
   --craft-hairline-strong: color-mix(in srgb, var(--craft-ink) 28%, transparent);
+  --craft-media-outline: oklch(1 0 0 / 0.12);
+  color-scheme: dark;
+}
+
+:where([data-craft-page][data-craft-preset="clinica"][data-craft-theme="dark"]) {
+  --craft-accent: #4fd1b5;
+  --craft-accent-ink: #071a16;
+}
+
+:where([data-craft-page][data-craft-preset="industrial"][data-craft-theme="dark"]) {
+  --craft-accent: #f27b4b;
+  --craft-accent-ink: #1a0a04;
+}
+
+:where([data-craft-page][data-craft-preset="boutique"][data-craft-theme="dark"]) {
+  --craft-accent: #e8926d;
+  --craft-accent-ink: #1c0d07;
+}
+
+:where([data-craft-page][data-craft-preset="saas"][data-craft-theme="dark"]) {
+  --craft-accent: #60a5fa;
+  --craft-accent-ink: #0a1324;
 }
 
 /* Editorial typography craft */
@@ -82,6 +203,11 @@
   background: var(--craft-surface);
 }
 
+[data-craft-rule="elevated"] {
+  border: 1px solid transparent;
+  box-shadow: var(--craft-shadow-ring);
+}
+
 [data-craft-split] {
   display: grid;
   grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
@@ -91,6 +217,80 @@
 
 [data-craft-split="reverse"] {
   grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+}
+
+[data-craft-split] > *,
+[data-craft-index] > li > *,
+[data-craft-spec-list] > li > * {
+  min-width: 0;
+}
+
+/* Media frame with pure neutral 10% inset outline & dynamic concentric inner radius */
+[data-craft-media] {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--craft-radius-inner, max(2px, calc(var(--craft-radius-md) - var(--craft-inset))));
+  background: var(--craft-sunken);
+}
+
+:where([data-craft-media] > :is(img, picture, video, canvas), [data-craft-media] > picture > img) {
+  display: block;
+  width: 100%;
+}
+
+:where([data-craft-media] > :is(img, video), [data-craft-media] > picture > img) {
+  height: auto;
+}
+
+[data-craft-media]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--craft-media-outline, oklch(0 0 0 / 0.1));
+  pointer-events: none;
+}
+
+/* Scroll-contained overlays, popovers & native dialogs (scale 0.95 entry, never scale 0) */
+[data-craft-overlay] {
+  box-sizing: border-box;
+  overscroll-behavior: contain;
+  border: 1px solid var(--craft-hairline);
+  border-radius: var(--craft-radius-md);
+  background: var(--craft-surface);
+  color: var(--craft-ink);
+  box-shadow: var(--craft-shadow-ring);
+}
+
+dialog[data-craft-overlay][open] {
+  animation: craft-pop-in 180ms var(--craft-ease-out) both;
+}
+
+dialog[data-craft-overlay="drawer"][open] {
+  animation: craft-drawer-in 260ms var(--craft-ease-drawer) both;
+}
+
+@keyframes craft-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes craft-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Hairline-ruled technical ledger (alternative to repetitive feature cards) */
@@ -126,7 +326,7 @@
   gap: 0.75rem 1.25rem;
   padding-block: clamp(1rem, 2.2vw, 1.5rem);
   border-bottom: 1px solid var(--craft-hairline);
-  transition: border-color 180ms var(--craft-ease);
+  transition: border-color 180ms var(--craft-ease-out);
 }
 
 [data-craft-index] > li::before {
@@ -138,8 +338,94 @@
   padding-top: 0.25rem;
 }
 
-/* Tactile controls with optical height & crisp focus */
+/* Accessible form fields (>= 16px inputs prevent iOS zoom, 1lh helper prevents layout shift) */
+[data-craft-field] {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+[data-craft-field] > label {
+  font-size: max(0.875rem, 14px);
+  font-weight: 600;
+  color: var(--craft-ink);
+}
+
+[data-craft-field] :is(
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="hidden"]),
+  select,
+  textarea
+) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.625rem 0.85rem;
+  border: 1px solid var(--craft-hairline-strong);
+  border-radius: var(--craft-radius-sm);
+  background: var(--craft-surface);
+  color: var(--craft-ink);
+  font: inherit;
+  font-size: max(1rem, 16px);
+  line-height: 1.4;
+  touch-action: manipulation;
+  transition: border-color 160ms var(--craft-ease-out), box-shadow 160ms var(--craft-ease-out);
+}
+
+[data-craft-field] :is(input, select, textarea):focus-visible {
+  outline: 3px solid var(--craft-accent);
+  outline-offset: 2px;
+  border-color: var(--craft-accent);
+}
+
+[data-craft-field] :is(input, select, textarea):disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background: var(--craft-sunken);
+}
+
+[data-craft-field] [data-craft-help] {
+  min-height: 1.4em;
+  min-height: 1lh;
+  font-size: max(0.8125rem, 13px);
+  color: var(--craft-muted);
+}
+
+/* Editorial / SaaS data tables (horizontal rules only, tabular numerics, non-wrapping headers) */
+[data-craft-table-wrap] {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+[data-craft-table] {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: max(0.9rem, 14px);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+[data-craft-table] :is(th, td) {
+  padding: 0.75rem 0.9rem;
+  text-align: start;
+  border-bottom: 1px solid var(--craft-hairline);
+  vertical-align: baseline;
+}
+
+[data-craft-table] thead th {
+  font-weight: 600;
+  color: var(--craft-muted);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--craft-hairline-strong);
+}
+
+[data-craft-table] :is(th, td)[data-craft-num] {
+  text-align: end;
+}
+
+/* Tactile controls with optical height, touch hygiene & crisp focus */
 [data-craft-button] {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -154,7 +440,14 @@
   font-size: max(0.875rem, 14px);
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 160ms var(--craft-ease), border-color 160ms var(--craft-ease), transform 110ms var(--craft-ease);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms var(--craft-ease-out), border-color 160ms var(--craft-ease-out), transform 110ms var(--craft-ease-out);
+}
+
+[data-craft-button] > svg,
+[data-craft-field] svg {
+  flex-shrink: 0;
 }
 
 [data-craft-button="primary"] {
@@ -168,8 +461,13 @@
   outline-offset: 3px;
 }
 
+[data-craft-button]:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 @media (hover: hover) and (pointer: fine) {
-  [data-craft-button]:not(:disabled, [aria-disabled="true"]):hover {
+  [data-craft-button]:not([data-craft-button="primary"], :disabled, [aria-disabled="true"]):hover {
     border-color: var(--craft-ink);
   }
   [data-craft-button="primary"]:not(:disabled, [aria-disabled="true"]):hover {
@@ -181,7 +479,7 @@
 }
 
 [data-craft-button]:not(:disabled, [aria-disabled="true"]):active {
-  transform: scale(0.985);
+  transform: scale(0.97);
 }
 
 /* Subtle tactile paper/film grain (never heavy noise, zero pointer capture) */
@@ -208,12 +506,27 @@
   }
 }
 
+@media (forced-colors: active) {
+  [data-craft-grain]::after {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-craft-button],
-  [data-craft-index] > li {
+  [data-craft-index] > li,
+  [data-craft-field] :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="hidden"]),
+    select,
+    textarea
+  ) {
     transition: none;
   }
-  [data-craft-button]:active {
+  dialog[data-craft-overlay][open],
+  dialog[data-craft-overlay="drawer"][open] {
+    animation: none;
+  }
+  [data-craft-button]:not(:disabled, [aria-disabled="true"]):active {
     transform: none;
   }
   [data-craft-grain]::after {
