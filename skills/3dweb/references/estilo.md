@@ -23,3 +23,4 @@ Parte del contenido, visitante, frecuencia y confianza; respeta identidad de mar
 - Alterna densidad donde cambie la intención; elimina tarjetas o efectos sin evidencia y repite solo al comparar.
 - Si cambiando el nombre sirve para otra marca, reemplaza lo genérico por un rasgo propio.
 - En boutiques/gastronomía local (`--case fuego-rosa|panaderia`), usa packshots `[data-packshot]` (`multiply`) o contraste madera/crema con `[data-scallop]`.
+- Si superpones tipografía y escena (`[data-depth-stage]`), añade scrim `≥4,5:1` sobre foto/nubes, usa `scrollHeader` (`[data-scroll-header]`) para el contraste de la barra fija al hacer scroll y mantén `≥12 px` en filtros y rótulos accionables.

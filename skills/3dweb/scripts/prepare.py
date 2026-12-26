@@ -40,8 +40,13 @@ FOCUSES = {
     "componentes": ("componentes", "Selección y opciones", "Carruseles 3D"),
     "carrusel": ("componentes", "Carruseles 3D", "Fondos WebGL"),
     "micro": ("componentes", "Navegación y micro-UX", "Texto cinético"),
+    "conversion": ("conversion", "Metáfora y apertura", "Prueba interactiva y precios", "Guardrails de conversión"),
 }
-CASES = ("cassian", "seasats", "aurora", "samara", "silencio", "abdulsamad", "fuego-rosa", "panaderia", "eugenetkv", "healthus", "rebellion", "otros")
+CASES = (
+    "cassian", "seasats", "aurora", "samara", "silencio", "abdulsamad",
+    "fuego-rosa", "panaderia", "eugenetkv", "healthus", "rebellion",
+    "malva", "twokeys", "furrow", "aura", "halvo", "nonna", "otros",
+)
 PROFILES = {
     "tienda": {
         "titulo": "Tienda y configurador 3D",
@@ -56,12 +61,12 @@ PROFILES = {
     "saas": {
         "titulo": "SaaS, producto digital e IA",
         "opciones": (
-            ("A · Recomendada", "`Light Rays` (fondo único) + `autoTabs` (`Plan/Write/Ship`) + `edgeGlow` (`[data-border-glow]`) + `signalOrb` si hay asistente."),
-            ("B · Expresiva", "`Plasma` satinado + `scrollStack` de casos + `Feedback Widget` + `peekRating` + `foldSend`."),
-            ("C · Ligera", "Fondo estático limpio + `Animated Content` sutil + `rubberSegment` + `foldSend` accesible."),
+            ("A · Recomendada", "`scrollHeader` + `autoTabs` (`Plan/Write/Ship`) + `roiCalculator` (presets + slider) + matriz `[data-compare-col=\"best\"]` + `billingSwitch` (`Mensual | Anual`) + `edgeGlow` (`--case furrow`)."),
+            ("B · Expresiva", "`Light Rays` o `Plasma` (fondo único) + `[data-fanned-deck]` de agentes/casos + replay de flujo interactivo + `signalOrb` + `foldSend`."),
+            ("C · Ligera", "Fondo estático limpio + `billingSwitch` + `[data-faq-item]` nativo + `rubberSegment` + `foldSend` accesible."),
         ),
-        "evitar": "Mezclar `Plasma` + `Particle Rays` + `Light Rays`, ocultamiento de contenido sin JS o exceso de blur.",
-        "foco": "--focus propio carrusel micro",
+        "evitar": "Mezclar `Plasma` + `Particle Rays` + `Light Rays`, nav transparente sin contraste al scroll, microtexto `<12 px` u ocultamiento sin JS.",
+        "foco": "--focus propio conversion micro --case furrow",
     },
     "portafolio": {
         "titulo": "Portafolio y estudio creativo",
@@ -106,12 +111,42 @@ PROFILES = {
     "local": {
         "titulo": "Comercio local, boutique y gastronomía",
         "opciones": (
-            ("A · Recomendada", "Portada fotográfica con hotspots `+` (`[data-hotspot]`) + `[data-packshot]` (`multiply`) + modal `Estudio 3D` + `localBag` descargable con deshacer (`--case fuego-rosa`)."),
-            ("B · Expresiva", "Letrero SVG + borde festoneado (`[data-scallop]`) + visor 3D en portada con pausa/zoom + `viewFilter` (`startViewTransition`) + `localBag` copiable (`--case panaderia`)."),
+            ("A · Recomendada", "Portada fotográfica con `scrollHeader` + hotspots `+` (`[data-hotspot]`) + `[data-packshot]` (`multiply`) + modal `Estudio 3D` + `localBag` descargable con deshacer (`--case fuego-rosa`)."),
+            ("B · Expresiva", "Letrero SVG o carta sensorial (`--case panaderia|nonna`) + `[data-scallop]` + `viewFilter` + `slotPicker` de mesa/retiro + configurador de vale regalo + `stickyDock` seguro."),
             ("C · Ligera", "Fotos `4:3` limpias + `rubberSegment` + `localBag` para retiro en mostrador y botón «Cómo llegar» sin WebGL obligatorio."),
         ),
-        "evitar": "Checkout falso en tiendas de retiro local, fondos blancos sin fundir sobre tarjetas tintadas o visores 3D sin pausa ni teclado.",
-        "foco": "--focus tienda micro --case fuego-rosa",
+        "evitar": "Checkout falso en tiendas de retiro local, nav transparente sin contraste al scroll, `stickyDock` tapando el footer o visores 3D sin pausa ni teclado.",
+        "foco": "--focus tienda conversion micro --case fuego-rosa",
+    },
+    "clinica": {
+        "titulo": "Clínicas, medicina estética, dental y salud local",
+        "opciones": (
+            ("A · Recomendada", "Hero con credenciales colegiadas (`Nº col.`, registro, reseñas reales) + `scrollHeader` + triaje sincronizado con `slotPicker` (`Mañana/Tarde`) + `beforeAfter` ético con descargo + `stickyDock` oculto en footer (`--case malva`)."),
+            ("B · Expresiva", "Triaje visual sobre modelo 3D o mapa de zonas + equipamiento certificado con `[data-hotspot]` + `beforeAfter` con pestañas de tratamiento + `stickyDock` seguro."),
+            ("C · Ligera", "Foto clínica con scrim + buscador/filtros de tratamiento + `beforeAfter` con `<input type=\"range\">` + formulario breve de 2–3 campos con `foldSend` y mapa sin WebGL."),
+        ),
+        "evitar": "`stickyDock` solapando el formulario/footer, fotos Antes/Después sin consentimiento ni descargo, microtexto `<12 px` o afirmaciones clínicas sin respaldo verificable.",
+        "foco": "--focus conversion ux --rubro clinica --case malva",
+    },
+    "servicios": {
+        "titulo": "Inmobiliaria, automoción, fitness y servicios a medida",
+        "opciones": (
+            ("A · Recomendada", "Apertura con metáfora del rubro (`[data-depth-stage]` o selector de unidad/vehículo/horario) + `scrollHeader` + `roiCalculator` o `billingSwitch` (`Mensual | Trimestral`) + `slotPicker` (`Libre/Ocupado → Avisarme`) + `stickyDock` seguro (`--case twokeys`)."),
+            ("B · Expresiva", "Visor 3D/tour 360° bajo demanda (`--case aura|twokeys`) + `[data-fanned-deck]` de resultados/servicios + ficha deslizable sincronizada con el formulario de reserva."),
+            ("C · Ligera", "Galería editorial con fichas tabulares + `billingSwitch` + `[data-faq-item]` nativo + formulario prellenado con `foldSend` sin WebGL."),
+        ),
+        "evitar": "Nav transparente ilegible sobre foto, tablas semanales sin vista por día en móvil, arrastres sin botón/teclado o `stickyDock` cubriendo tarjetas inferiores.",
+        "foco": "--focus conversion style --case twokeys",
+    },
+    "b2b": {
+        "titulo": "Consultoras, despachos legales y agencias B2B",
+        "opciones": (
+            ("A · Recomendada", "Apertura en lenguaje llano + `scrollHeader` + pestañas de especialidades/socios (`autoTabs`) + matriz `[data-compare-col=\"best\"]` + `roiCalculator` + `[data-faq-item]` + `foldSend`."),
+            ("B · Expresiva", "Formulario conversacional tipo Mad-Libs con etiquetas accesibles y firma opcional + `[data-fanned-deck]` de casos (`--case halvo`) + agenda `slotPicker` con asesor nombrado."),
+            ("C · Ligera", "Arquitectura editorial sobria con casos atribuibles, métricas verificables, `[data-faq-item]` nativo y contacto directo sin animaciones continuas."),
+        ),
+        "evitar": "Jerga vacía sin evidencia, cifras o logotipos inventados, subtítulos grises bajo `4,5:1` o pestañas laterales demasiado estrechas en móvil.",
+        "foco": "--focus conversion empresa --rubro legal",
     },
 }
 LIMIT = 32 * 1024 * 1024
@@ -266,6 +301,7 @@ ROUTES = {
     "componentes": ["frontend-design", "unslop", "accessibility"],
     "carrusel": ["threejs-performance", "accessibility"],
     "micro": ["unslop", "accessibility"],
+    "conversion": ["cro", "copywriting", "accessibility"],
 }
 PASSAGES = {
     BRIEF: r"1\. (?:Define el resultado|Identifica quién).*?\.",
@@ -288,8 +324,12 @@ PASSAGES = {
     "threejs-asset-pipeline": r"Draco output needs [^\n]+",
     "threejs-react-three-fiber": r".'demand'. renders only after React changes or .invalidate\(\).",
 }
-SECTORS = ("teclados", "electronica", "audio", "muebles", "calzado", "mandos", "bolsos",
-           "relojes", "bicicletas", "gafas", "sofas", "joyas", "textiles", "cosmetica", "gastronomia", "salud", "musica")
+SECTORS = (
+    "teclados", "electronica", "audio", "muebles", "calzado", "mandos", "bolsos",
+    "relojes", "bicicletas", "gafas", "sofas", "joyas", "textiles", "cosmetica",
+    "gastronomia", "salud", "musica",
+    "inmobiliaria", "clinica", "restaurante", "fitness", "automocion", "bodas", "legal", "saas",
+)
 
 
 def select(focuses, react):

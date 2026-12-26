@@ -36,14 +36,16 @@ function mkEl(extra = {}) {
 }
 
 describe('ui-kit modular architecture & bug fixes', () => {
-  it('ui-kit.mjs barrel re-exports all 22 primitives', () => {
+  it('ui-kit.mjs barrel re-exports all 28 primitives', () => {
     const expected = [
       'circularCarousel', 'codeSlots', 'rubberSegment', 'spotlightGrid', 'scrollStack',
       'foldSend', 'tearTicket', 'signalOrb', 'targetReticle', 'localBag', 'viewFilter',
       'optionWheel', 'edgeGlow', 'autoTabs', 'accordionGallery', 'peekRating',
       'bellToggle', 'staggeredDrawer', 'tiltedCard', 'magnetPull', 'dialogLightDismiss',
-      'inViewPause',
+      'inViewPause', 'beforeAfter', 'billingSwitch', 'roiCalculator', 'stickyDock',
+      'slotPicker', 'scrollHeader',
     ];
+    assert.equal(Object.keys(barrel).length, expected.length);
     for (const name of expected) {
       assert.equal(typeof barrel[name], 'function', `missing export ${name}`);
     }

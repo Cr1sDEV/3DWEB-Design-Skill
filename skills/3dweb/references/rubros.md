@@ -69,3 +69,35 @@ Clínicas, salud digital, biotech y agencias médicas (`--case healthus`): emble
 ## Musica
 
 Sellos discográficos, artistas y festivales (`--case rebellion`): escenario 3D teatral con objeto protagonista o ficha de catálogo, matriz hover con vídeo mudo bajo demanda y equivalente táctil/foco, inversión de tema por ruta, preloader saltable sin repetición, cero audio automático y texto duplicado de botones con `aria-hidden="true"`.
+
+## Inmobiliaria
+
+[Aura Residencies](https://kolpusites.com/es/aura-residencies/) (`--case aura`) y [Sightline](https://kolpusites.com/es/sightline/): selector de fachada con leyenda Disponible/Reservada/Vendida, tour 360° bajo demanda, avance de obra, coordenadas y formulario prellenado con la vivienda.
+
+## Clinica
+
+[Malva](https://kolpusites.com/es/malva/) (`--case malva`), Halo Dental y Fulcro: triaje por objetivo/zona o síntoma ligado al CTA y formulario, barra `Nº col.`/registro sanitario, Antes/Después ético con fotos reales y consentimiento, equipo certificado, agenda Mañana/Tarde y dock WhatsApp oculto en footer.
+
+## Restaurante
+
+[Nonna](https://kolpusites.com/es/nonna/) (`--case nonna`) y [Tallow](https://kolpusites.com/es/tallow/): apertura sensorial con plato o proceso, carta escaneable con doble precio `copa|botella` en vinos, reserva directa de mesa, reseñas locales y configurador interactivo de vales regalo.
+
+## Fitness
+
+[Vega Training](https://kolpusites.com/es/vega-training/): horario semanal con estado `Libre → Reservar` / `Ocupado → Avisarme`, planes con cambio `Mensual | Trimestral -15%`, casos reales con métricas verificables y prueba gratuita de 1 campo.
+
+## Automocion
+
+[Twokeys](https://kolpusites.com/es/twokeys/) (`--case twokeys`) y [Autoescuela Km0](https://kolpusites.com/es/autoescuela-km0/): visor 3D o selector de categoría/permiso, inspección por puntos, inventario en ficha deslizable, calculadora de cuota inversa filtrando stock, tasador por matrícula/estado y agenda de prueba con asesor.
+
+## Bodas
+
+[Olive & Oath](https://kolpusites.com/es/olive-oath/) y eventos a medida: apertura editorial o sobre interactivo, acordeón de paquetes con consulta contextual, galería de sedes con ficha `aforo/temporada`, calendario de hitos por mes y FAQ nativo.
+
+## Legal
+
+[Whitlock](https://kolpusites.com/es/whitlock/) y consultoras B2B: lenguaje llano anti-jerga, pestañas de especialidades y socios, casos reales sin humo y formulario conversacional tipo Mad-Libs accesible con firma opcional.
+
+## Saas
+
+[Furrow](https://kolpusites.com/es/furrow/) (`--case furrow`), [Kortex](https://kolpusites.com/es/kortex/), Asqua, Zenit y Moss: demo viva o replay de flujo/chat con `Repetir`, conmutador `Antes | Con producto` en agenda o KPIs, calculadora ROI de presets + slider, matriz comparativa destacada y precios mensual/anual.

@@ -69,11 +69,13 @@ class Sandbox(unittest.TestCase):
             self.assertTrue((base / "3dweb/assets/stage-choreo.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/ui-kit.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/ui/commerce.mjs").is_file())
+            self.assertTrue((base / "3dweb/assets/ui/conversion.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/ui/galleries.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/ui/inputs.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/ui/navigation.mjs").is_file())
             self.assertTrue((base / "3dweb/assets/ui/pointer.mjs").is_file())
             self.assertTrue((base / "3dweb/references/componentes.md").is_file())
+            self.assertTrue((base / "3dweb/references/conversion.md").is_file())
             self.assertTrue((base / "3dweb/references/pasos.md").is_file())
             self.assertTrue((base / "3dweb/scripts/review_glb.mjs").is_file())
             self.run_script(base / "3dweb/scripts/prepare.py", "--check", code=1)
@@ -91,6 +93,8 @@ class Sandbox(unittest.TestCase):
         installed = project / ".agents/skills/3dweb"
         self.assertTrue((installed / "SKILL.md").is_file())
         self.assertTrue((installed / "assets/ui/navigation.mjs").is_file())
+        self.assertTrue((installed / "assets/ui/conversion.mjs").is_file())
+        self.assertTrue((installed / "references/conversion.md").is_file())
         self.assertFalse((project / ".agents/skills/mejorar-preguntas").exists())
         self.assertTrue((self.cache / "mejorar-preguntas/SKILL.md").is_file())
 
@@ -148,10 +152,14 @@ class Sandbox(unittest.TestCase):
                          (prepare.HERE.parent / "assets/stage-choreo.mjs").read_bytes())
         self.assertEqual((current / "assets/ui-kit.mjs").read_bytes(),
                          (prepare.HERE.parent / "assets/ui-kit.mjs").read_bytes())
+        self.assertEqual((current / "assets/ui/conversion.mjs").read_bytes(),
+                         (prepare.HERE.parent / "assets/ui/conversion.mjs").read_bytes())
         self.assertEqual((current / "assets/ui/navigation.mjs").read_bytes(),
                          (prepare.HERE.parent / "assets/ui/navigation.mjs").read_bytes())
         self.assertEqual((current / "references/componentes.md").read_bytes(),
                          (prepare.HERE.parent / "references/componentes.md").read_bytes())
+        self.assertEqual((current / "references/conversion.md").read_bytes(),
+                         (prepare.HERE.parent / "references/conversion.md").read_bytes())
         self.assertEqual((current / "references/pasos.md").read_bytes(),
                          (prepare.HERE.parent / "references/pasos.md").read_bytes())
         self.assertFalse(self.google.exists())
@@ -197,6 +205,12 @@ class Sandbox(unittest.TestCase):
         self.assertLess(len(ui_out), 4200, f"componentes+micro exceeded 4200 chars ({len(ui_out)})")
         for token in ("magnetPull", "codeSlots", "cursor: none", "accordionGallery"):
             self.assertIn(token, ui_out)
+        conv_out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--focus", "conversion")
+        self.assertLess(len(conv_out), 2300, f"conversion exceeded 2300 chars ({len(conv_out)})")
+        self.assertNotIn("https://", conv_out)
+        for token in ("beforeAfter", "billingSwitch", "roiCalculator", "stickyDock", "slotPicker", "scrollHeader", "data-depth-stage", "data-faq-item"):
+            self.assertIn(token, conv_out)
+        self.assertEqual(prepare.select(["conversion"], react=False), ["cro", "copywriting", "accessibility"])
 
     def test_all_reference_sections_are_reachable_and_urls_preserved_in_cases(self):
         import re
@@ -218,8 +232,17 @@ class Sandbox(unittest.TestCase):
                 )
         case_out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--case", "fuego-rosa")
         self.assertIn("https://cr1sdev.github.io/Demos-Web/fuego-rosa/", case_out)
+        malva_out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--case", "malva")
+        self.assertIn("https://kolpusites.com/es/malva/", malva_out)
+        aura_out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--case", "aura")
+        self.assertIn("https://kolpusites.com/es/aura-residencies/", aura_out)
+        aurora_out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--case", "aurora")
+        self.assertIn("## Aurora", aurora_out)
+        self.assertNotIn("aura-residencies", aurora_out)
         rubro_out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--rubro", "teclados")
         self.assertIn("https://clavhello.com/", rubro_out)
+        clinica_out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--rubro", "clinica")
+        self.assertIn("https://kolpusites.com/es/malva/", clinica_out)
         list_out = self.run_script(prepare.HERE / "prepare.py", "--list")
         for key in ("focus:", "propose:", "rubro:", "case:", "specialists:"):
             self.assertIn(key, list_out)
@@ -1533,6 +1556,9 @@ console.log('stage-choreo scrollSpine assertions passed');
         self.assertIn("stage-choreo scrollSpine assertions passed", result.stdout)
 
     def test_propose_profiles_offer_three_curated_options(self):
+        for expected in ("clinica", "servicios", "b2b"):
+            self.assertIn(expected, prepare.PROFILES)
+        outputs = {}
         for kind in prepare.PROFILES:
             out = self.run_script(prepare.HERE / "prepare.py", "--offline", "--propose", kind)
             self.assertIn("A ·", out, kind)
@@ -1541,6 +1567,13 @@ console.log('stage-choreo scrollSpine assertions passed');
             self.assertIn("Evitar:", out, kind)
             self.assertIn("Pregunta al usuario", out, kind)
             self.assertLess(len(out), 2000, f"{kind} proposal exceeded 2000 chars ({len(out)})")
+            outputs[kind] = out
+        for token in ("beforeAfter", "slotPicker", "stickyDock", "--case malva"):
+            self.assertIn(token, outputs["clinica"])
+        for token in ("scrollHeader", "roiCalculator", "billingSwitch", "--case twokeys"):
+            self.assertIn(token, outputs["servicios"])
+        for token in ("scrollHeader", "roiCalculator", "data-compare-col", "--rubro legal"):
+            self.assertIn(token, outputs["b2b"])
 
     @unittest.skipUnless(shutil.which("node"), "requiere Node.js")
     def test_ui_kit_module_carousel_code_slots_micro_and_reticle(self):

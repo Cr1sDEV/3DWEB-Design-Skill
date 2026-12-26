@@ -68,6 +68,42 @@ Elige por tarea; las medidas son de la referencia, no reglas fijas.
 
 **Adaptación.** Marca como `aria-hidden="true"` cualquier capa de texto duplicada en botones de barrido (evita doble lectura), mantén el logo enlazando a `/` (no a `/404`), precarga vídeos solo por intención o inactividad, guarda en `sessionStorage` si se saltó el preloader para no repetirlo, ofrece equivalente táctil/foco para reveals en hover y respeta `prefers-reduced-motion`.
 
+## Malva · clínica estética, triaje y dock seguro
+
+[Malva](https://kolpusites.com/es/malva/). Alabastro (`#F8F8F8`), lavanda (`#E8E0F8`), índigo médico (`#282068`) y WhatsApp (`#25D366`), sans geométrica e itálica editorial. La portada concentra prueba verificable (`4,9 ★`, `Nº col.`, registro `CS-1847`) y búsqueda rápida; siguen triaje `Por objetivo | Por zona` sincronizado al CTA, equipo colegiado, equipo certificado `CE`, Antes/Después con descargo ético (`Fotos reales · Sin retoque · Con consentimiento`), bonos, agenda `Mañana | Tarde` y dock inferior.
+
+**Adaptación.** Usa `beforeAfter`, `slotPicker` y `stickyDock` de [ui-kit.mjs](../assets/ui-kit.mjs) ([conversion.mjs](../assets/ui/conversion.mjs)) con `[data-before-after]`, `[data-sticky-dock]` y `[data-fanned-deck]` de [motion.css](../assets/motion.css). Oculta el dock con `IntersectionObserver` (`hideNear`) cerca del formulario o footer respetando `env(safe-area-inset-bottom)` para no tapar tarjetas ni botones, ofrece `<input type="range">` y teclado en Antes/Después, y aplana el abanico en móvil y `prefers-reduced-motion`.
+
+## Twokeys · automoción, cuota inversa y agenda
+
+[Twokeys](https://kolpusites.com/es/twokeys/). Aluminio claro (`#E8E8F0`), azul medianoche (`#081030`) y cobalto (`#1B4FD8`) con grotesca rotunda, cifras tabulares y reseñas verificadas en cabecera. Combina coche 3D giratorio con precio contado/cuota, inspección de 160 puntos, inventario en tablero de llaves filtrable que abre ficha deslizable (garantía y desglose), calculadora inversa de cuota mensual (`48–120` meses) filtrando stock compatible en vivo, tasador por matrícula + estado, agenda de prueba con asesor por día/hora y dock inferior.
+
+**Adaptación.** Usa `roiCalculator`, `slotPicker`, `stickyDock` y `scrollHeader` de [ui-kit.mjs](../assets/ui-kit.mjs) ([conversion.mjs](../assets/ui/conversion.mjs)) con `[data-sticky-dock]` y `[data-scroll-header]` de [motion.css](../assets/motion.css). Protege el giro 3D con `touch-action: pan-y`, póster estático y botones/teclado para no bloquear el scroll móvil; oculta el dock con `hideNear` sobre calculadora y footer, añade `<label>` reales en matrícula y gestión de foco/`Escape` en la ficha deslizable.
+
+## Furrow · SaaS/IA, calculadora ROI y comparativa
+
+[Furrow](https://kolpusites.com/es/furrow/). Blanco puro (`#FCFCFC`) y salvia (`#ECF4EC`) con bosque oscuro (`#0C2414`), esmeralda (`#1C5C3C`) y lima (`#B8F254`), sans editorial y KPIs tabulares. Abre con panel emergente y notificaciones inclinadas; sigue un flujo de 4 pasos ligado a una bandeja viva, calculadora ROI con 3 presets (`600 / 3.000 / 12.000`) + deslizador y barra de puntos, y matriz comparativa con columna destacada (`Best fit`), etiquetas de estado y `Fit score %`.
+
+**Adaptación.** Usa `roiCalculator`, `billingSwitch` (añadiendo cambio mensual/anual) y `scrollHeader` de [ui-kit.mjs](../assets/ui-kit.mjs) ([conversion.mjs](../assets/ui/conversion.mjs)) con `[data-scroll-header]`, `[data-compare-col="best"]` y `[data-faq-item]` de [motion.css](../assets/motion.css). Evita que la barra fija choque con titulares oscuros activando fondo/contraste al hacer scroll, contiene o apila las píldoras inclinadas en móvil sin desborde horizontal y respeta contraste `≥4,5:1` sobre acentos lima y `prefers-reduced-motion`.
+
+## Aura · inmobiliaria 3D y selector de fachada
+
+[Aura Residencies](https://kolpusites.com/es/aura-residencies/). Obsidiana (`#080808`), topo crepuscular (`#887870`) y cierre alabastro (`#F2EFE9`) con display geométrica fina enmascarada detrás de la torre. La portada reúne estado de obra (`35% · Entrega 2028`), coordenadas GPS y precio de partida; sigue un selector interactivo de fachada (`Disponible / Reservada / Vendida`) que actualiza ficha técnica y lanza un tour 360° de 6 estancias con zoom, zonas comunes y formulario prellenado con la vivienda elegida.
+
+**Adaptación.** Usa `[data-depth-stage]` y `[data-scroll-header]` de [motion.css](../assets/motion.css) junto a `scrollHeader` (invirtiendo tema al entrar el cierre claro) y `slotPicker` de [ui-kit.mjs](../assets/ui-kit.mjs). Duplica las zonas clicables de la fachada en una lista de `<button>` accesibles para móvil y teclado, sube los microtextos de portada a `≥12 px` con scrim sobre cielo claro y carga cada panorámica 360° bajo demanda al elegir estancia con alternativa estática en `prefers-reduced-motion`.
+
+## Halvo · portafolio editorial y abanico 3D
+
+[Halvo](https://kolpusites.com/es/halvo/). Papel editorial cálido (`#ECECE4`), filetes (`#C4C4BC`), carbón (`#1C1C1C`) y giro a cobalto (`#344484`), con serif expresiva en itálica y telemetría mono. Enlaza portada con cinta 3D de miniaturas, abanico interactivo de proyectos filtrado por categoría con contadores (`All 22`), píldora de brief directo integrada en la vitrina, barra flotante que invierte contraste al cambiar a fondo cobalto y cuadrícula de vídeos redondeados.
+
+**Adaptación.** Usa `[data-fanned-deck]`, `[data-depth-stage]` y `[data-scroll-header]` de [motion.css](../assets/motion.css) con `scrollHeader` (`themeSections` para el cambio papel→cobalto) y `viewFilter` de [ui-kit.mjs](../assets/ui-kit.mjs). Evita que la cinta 3D cruce sobre el titular, eleva los filtros y contadores a `≥12 px` con contraste `≥4,5:1` y áreas táctiles `≥44 px`, usa póster estático con carga bajo intención en los vídeos y aplana el abanico en móvil y `prefers-reduced-motion`.
+
+## Nonna · restaurante, carta dual y vale regalo
+
+[Nonna](https://kolpusites.com/es/nonna/). Rojo tomate (`#C81808`), pergamino cálido (`#F8F0F0`) y tinta espresso (`#281008`), con serif suave robusta, ilustraciones de trazo y marcos Polaroid. Abre con plato protagonista, doble CTA (`Resérvame una mesa` / `Ver la carta`) y cinta de precios; continúa con carta de vinos en doble columna `copa | botella`, reseñas de barrio y configurador de vales regalo (`30–120 €`) que actualiza en vivo la etiqueta física antes de comprar.
+
+**Adaptación.** Usa `scrollHeader`, `slotPicker` (reserva de mesa) y `billingSwitch` (importes del vale o modo de carta) de [ui-kit.mjs](../assets/ui-kit.mjs) ([conversion.mjs](../assets/ui/conversion.mjs)) con `[data-scroll-header]`, `[data-faq-item]` y `[data-marquee]` de [motion.css](../assets/motion.css). Da fondo opaco o esmerilado a la barra fija al hacer scroll sobre el rojo saturado, evita marcas de agua manuscritas detrás del texto cuerpo (`≥4,5:1`), pausa la cinta al pasar el puntero/foco y apaga movimiento en `prefers-reduced-motion`.
+
 ## Otros usos
 
 - [AirPods Pro](https://www.apple.com/airpods-pro/): acerca detalle constructivo explicando el efecto en uso.
